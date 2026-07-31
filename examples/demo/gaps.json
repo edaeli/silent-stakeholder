@@ -117,45 +117,49 @@
         },
         "framing": {
           "candidate_pool": 5,
-          "coverage_margin": -0.785434,
+          "coverage_margin": -0.726819,
           "coverage_threshold": 0.5,
           "eligible": true,
+          "job_corpus_scope": 5,
           "job_coverage": 1.0,
+          "job_coverage_corpus": 1.0,
           "job_item_id": "R000002",
+          "job_item_id_corpus": "R000002",
           "job_item_index": 1,
           "job_matched_terms": [
             "edit",
             "preserve",
-            "transition",
-            "acros"
+            "transition"
+          ],
+          "job_matched_terms_corpus": [
+            "edit",
+            "preserve",
+            "transition"
           ],
           "job_missing_terms": [],
           "job_probe": [
             "edit",
             "preserve",
-            "transition",
-            "acros"
+            "transition"
           ],
           "margin_floor": 0.1,
           "misunderstood": false,
-          "probe_size": 4,
-          "rationale": "symptom coverage 21% (1/4 terms), job coverage 100% (4/4); no one-sided majority at the 50% cutoff",
-          "symptom_coverage": 0.214566,
-          "symptom_item_id": "R000002",
-          "symptom_item_index": 1,
+          "probe_size": 3,
+          "rationale": "symptom coverage 27% (1/3 terms), job coverage 100% (3/3); no one-sided majority at the 50% cutoff",
+          "symptom_coverage": 0.273181,
+          "symptom_item_id": "R000001",
+          "symptom_item_index": 0,
           "symptom_matched_terms": [
-            "page"
+            "fail"
           ],
           "symptom_missing_terms": [
             "chang",
-            "save",
-            "fail"
+            "save"
           ],
           "symptom_probe": [
             "chang",
             "save",
-            "fail",
-            "page"
+            "fail"
           ]
         },
         "priority_is_low": true,
@@ -371,10 +375,14 @@
           "coverage_margin": 0.130694,
           "coverage_threshold": 0.5,
           "eligible": true,
+          "job_corpus_scope": 5,
           "job_coverage": 0.0,
+          "job_coverage_corpus": 0.0,
           "job_item_id": null,
+          "job_item_id_corpus": null,
           "job_item_index": null,
           "job_matched_terms": [],
+          "job_matched_terms_corpus": [],
           "job_missing_terms": [
             "activity",
             "audience",
@@ -648,10 +656,14 @@
           "coverage_margin": 1.0,
           "coverage_threshold": 0.5,
           "eligible": true,
+          "job_corpus_scope": 5,
           "job_coverage": 0.0,
+          "job_coverage_corpus": 0.0,
           "job_item_id": null,
+          "job_item_id_corpus": null,
           "job_item_index": null,
           "job_matched_terms": [],
+          "job_matched_terms_corpus": [],
           "job_missing_terms": [
             "background",
             "failur",
@@ -890,10 +902,14 @@
           "coverage_margin": 0.0,
           "coverage_threshold": 0.5,
           "eligible": true,
+          "job_corpus_scope": 5,
           "job_coverage": 0.0,
+          "job_coverage_corpus": 0.0,
           "job_item_id": null,
+          "job_item_id_corpus": null,
           "job_item_index": null,
           "job_matched_terms": [],
+          "job_matched_terms_corpus": [],
           "job_missing_terms": [
             "chang",
             "content",
