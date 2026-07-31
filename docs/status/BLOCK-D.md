@@ -25,9 +25,63 @@ Both audit P0s in this lane are now **closed**; one smaller item remains.
    nothing succeeded, need text actually from offline frames. Manifest also
    records `code_version` (git SHA) and `embedding.requested_backend` alongside
    the actual class.
-3. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
-   page chrome carrying no model or user content, so they are safe today, but
-   they are a standing invitation to interpolate untrusted text later.
+3. ~~UI shows no decision evidence~~ — **fixed.** Audit item #4 listed six
+   requirements; the first pass only did two. Each gap card now carries a
+   *"Why this verdict — open the arithmetic"* expander rendering the
+   `score_breakdown` (formula, terms, and the not-a-probability caveat),
+   `weakest_assumption` with what would change it, `counterevidence`, and
+   `verdict_stability`. A borderline verdict raises a warning naming the gate,
+   the flip target, and the margin. The pipeline already computed all of this;
+   the UI simply never showed it.
+4. ~~No stale-artifact detection~~ — **fixed.** `stale_artifact_reasons()`
+   recomputes `pipeline_config_sha256` and `inference_contract_sha256` against
+   the checkout and blocks with a red banner on mismatch. Tested in both
+   directions — a fresh artifact must pass and a drifted hash must be caught.
+5. ~~No committed UI test coverage~~ — **fixed.** `tests/test_app_safety.py`
+   (4 tests) pins: every shipped `public_planning_state` resolves to a
+   non-grey colour, stale detection works both ways, the raw-signal-text
+   fallback stays deleted, and every shipped fixture span verifies.
+6. ~~Score defense not renderable (backlog P1.4)~~ — **fixed.** The Confidence
+   tab now shows `feature_diagnostics`: which features are constant on this run,
+   which discriminate, the evidence-score spread, and
+   **`weight_on_constant_features` — 65% on the real run.** The pipeline already
+   measured this; leaving it unrendered meant a judge would find it before we
+   showed it. Reporting it beats renormalizing it away, which the integration
+   backlog lists as an explicit non-goal.
+7. ~~Challenge mode searched only the top-k~~ — **partly fixed** (backlog P1.3).
+   It now searches the **full inventory**, reports term coverage, cited-signal
+   count, nearest roadmap item, score, and *why a below-cut need was cut*; a
+   no-match is reported as a measured recall miss with the best coverage
+   achieved. **Still lexical, not semantic** — filed as `REQ-D-05`, because the
+   proper fix needs a shared retrieval helper so the UI never loads model
+   weights.
+8. ~~Unaudited raw-HTML sites~~ — **closed.** One of the six
+   `unsafe_allow_html` sites did interpolate artifact content
+   (`public_planning_state`) into markup; it is now `html.escape`d. The other
+   five are static literals or the `<style>` block. Dead `.gap-card`/`.quote`/
+   `.mono` CSS removed — leftovers from the raw-HTML evidence rendering that
+   native components replaced. `tests/test_app_safety.py` walks the AST and
+   fails on any unescaped interpolation into an `unsafe_allow_html` call;
+   mutation-checked by removing the escape and confirming the test fails.
+9. **"Why this rank" tab** — rank score decomposes into `evidence × priority`,
+   both recorded per gap, so any ordering opens into arithmetic instead of an
+   assertion. Detects and warns when the two factors *disagree*: on the
+   sentence-transformers run, #3 carries a higher evidence score than #2 and
+   ranks lower purely on the priority proxy. Test pins that `rank_score` really
+   equals that product on the shipped fixture.
+10. **Issue-draft export (loop closure, backlog P2.1)** — every gap exports as a
+    reviewable markdown draft with verification-gated quotes, acceptance
+    criteria, weakest assumption, counterevidence and provenance to the commit
+    SHA. **Files nothing** — pinned by a test that greps the draft path for
+    network and issue-creation calls. Dedupe keys on a hash of the cited-signal
+    ID set, not the title, so rewording cannot file a duplicate — the exact
+    failure `review/TECHNIQUES.md` records against nshany. Excerpts capped at 8
+    signals × 220 chars: the strongest real gap cites 398 signals (72k chars
+    unrendered), and a downloadable file of verbatim reviews is a
+    redistribution vector the corpus licence does not permit.
+9. **Still open, not block-d's:** source diversity `div` is structurally 0.0 on
+   a single-source corpus (`REQ-D-05` §2 — lead for weighting, block-a for a
+   lawful second source).
 
 ## Done
 

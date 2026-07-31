@@ -27,6 +27,77 @@ corpus" below. Don't conflate the two: one is the synthetic demo fixture
 (shareable, already committed), the other is the real product corpus (not
 committed, license-restricted).
 
+## WordPress, sentence-transformers backend — 2 MISUNDERSTOOD, **both survive review**
+
+> AI pre-review by block-d. Does **not** satisfy the two-reviewer protocol.
+
+`out/wordpress-st` — 2,974 signals / 774 roadmap items, offline (no LLM),
+`--embedding sentence-transformers` (`BAAI/bge-small-en-v1.5`), pool 10.
+
+This is the backend `REQ-main-4` says the shipped artifacts used. Every earlier
+block-d run used `hashing`, which is why they reported zero. **Same corpus, same
+code, same thresholds — only the embedder differs:**
+
+| backend | needs | verdict split |
+|---|---|---|
+| `hashing` | 5 | 2 IGNORED / 3 U-P / **0 MISUNDERSTOOD** |
+| `sentence-transformers` | 6 | 0 IGNORED / 4 U-P / **2 MISUNDERSTOOD** |
+
+Both fire deterministically from the framing gate (`misunderstood: true`,
+`adjudication` unset), both are `DEFENSIBLE`, neither is borderline on the
+similarity gate.
+
+### `Ge8ce84f342e3` — "Lossless drafting and publishing" — **agree, strongest result we have**
+
+Matched item `Raf3b5d01ed4e`: *"Perceived content loss when users mistakenly
+overwrite published posts…"*
+
+- symptom coverage **0.536** (`save`, `chang`)
+- job coverage **0.143**, missing `preserve`, `transition`, `acros`
+- **398 verified quotes**
+
+Blind question — *does this address what the user is trying to DO, or only what
+they reported?* Answer: **symptom_only, and unusually cleanly.** The roadmap
+frames it as *perceived* loss caused by users *mistakenly overwriting* — a
+UX-perception and user-error framing. The need is preserving edits **across
+drafting, syncing and publishing transitions** — a data-integrity job. The
+roadmap is fixing how loss is *perceived*; users need it not to *happen*. That is
+the definition of the verdict, and 398 verified quotes stand behind it.
+
+### `G3775ca1ab59e` — "Dependable account and self-hosted access" — agree, but thin
+
+Matched item `R6943f50bc142`: *"Login: passwordless users can't use Magic Links
+to associate social accounts."*
+
+- symptom coverage **0.517** (`sign`, `connect`)
+- job coverage **0.469**, missing only `authoriz`, `authentication`
+- 139 verified quotes
+
+The argument holds — a narrow Magic-Links/social-account bug against a need about
+opening *every authorized site* without repeated auth failures. But **job coverage
+is 0.469 against a 0.5 cutoff**: a 0.031 margin from failing the one-sided
+majority test and becoming "no clear framing". Present it second, and say the
+margin out loud.
+
+> **`verdict_stability` does not capture this.** Both rows report `stable`,
+> because that field measures distance to the `low` *similarity* gate. A
+> MISUNDERSTOOD's real fragility is its **coverage margin against
+> `framing_coverage`**, which is not reported anywhere. Filed as `REQ-D-04`.
+
+### ⚠️ Do not simply adopt the backend that produces MISUNDERSTOOD
+
+`config/pipeline.json` declares `hashing` the shipped default;
+`REQ-main-4` says the shipped artifacts used sentence-transformers. That
+contradiction is unresolved and **lead-owned**.
+
+Choosing sentence-transformers *now, having seen that it yields two
+MISUNDERSTOOD and hashing yields none*, is precisely the move
+`review/gpt_rewews/integration-backlog.md` prohibits: *"Do not choose a
+threshold, merge, or exclusion after seeing which value creates a nicer result."*
+
+The defensible presentation is the **sensitivity table above**, with a stated
+pre-registered default — not a quiet switch to the flattering backend.
+
 ## WordPress `--llm` run, 2026-07-31 — 3 MISUNDERSTOOD, **2 rejected on review**
 
 > **This is an AI pre-review by block-d, not an adjudicated human label.** It does
@@ -35,14 +106,23 @@ committed, license-restricted).
 > slide, and to hand the human reviewers a much shorter job.
 
 Source: `out/wordpress-llm/gaps.json` (2,974 signals / 774 roadmap items,
-`gemini-3.5-flash-lite`, `SC_SAMPLES=1`, pool 10). Not committed —
-license-restricted.
+`gemini-3.5-flash-lite`, pool 10). Not committed — license-restricted.
 
-| gap | framing gate | symptom cov | job cov | verdict source | review |
-|---|---|---|---|---|---|
-| `G21f9ee01d91b` | fired | 0.540 | 0.230 | deterministic | **weakly agree** |
-| `G4be04c00c022` | fired | 0.603 | 0.141 | deterministic | **reject** |
-| `G4208b45c1d4e` | **did not fire** | 0.182 | 0.000 | **LLM adjudicator** | **reject** |
+**Re-measured at `fd0b699` with `SC_SAMPLES=3`** (self-consistency restored from
+1). The count fell from 3 to 2:
+
+| gap | framing gate | symptom cov | job cov | verdict source | review | `SC=3` |
+|---|---|---|---|---|---|---|
+| `G21f9ee01d91b` | fired | 0.540 | 0.230 | deterministic | **weakly agree** | still present |
+| `G4be04c00c022` | fired | 0.603 | 0.141 | deterministic | **reject** | **gone** |
+| `G4208b45c1d4e` | **did not fire** | 0.182 | 0.000 | **LLM adjudicator** | **reject** | **still present, identical** |
+
+Two things that tells us. Raising self-consistency removed the
+generic-vocabulary false positive, so the extra samples are doing real work.
+It did **not** touch the adjudicator one — that verdict never came from the
+sampled extraction path, so sampling cannot fix it (`REQ-D-03`).
+
+**Current honest count: 2 MISUNDERSTOOD, 1 defensible, 1 known false positive.**
 
 ### `G4208b45c1d4e` — reject. The deterministic gate said no.
 
