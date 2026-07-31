@@ -70,12 +70,16 @@ live re-run here:
   never positive — a representation bug, not a threshold to tune.
 - **Shipped fix** (`docs/status/BLOCK-C.md`, superseding an earlier "1 of 34" design-phase prototype
   number): reformulating the comparison as disjoint, IDF-weighted framing probes + one-sided majority
-  coverage. Measured on the *current* corpus (2,974 signals / 774 roadmap items, 6-need output) at the
+  coverage. On the *real WordPress* corpus (2,974 signals / 774 roadmap items, 6-need output) at the
   **pre-registered, shipping retrieval pool of 10: MISUNDERSTOOD fires 0 times.** The runner-up
   ("Dependable account…") sits at symptom similarity 0.46 vs. job similarity 0.22 — close, but under
-  the majority. Full pool-sensitivity table in §5. The 100%-adjudication must-ship is therefore
-  satisfied vacuously (nothing ships as MISUNDERSTOOD); the runner-up is adjudicated as a "why it
-  missed" exhibit instead — tracked in `docs/MISUNDERSTOOD_REVIEW.md`.
+  the majority; still pending its full text to adjudicate properly. Full pool-sensitivity table in §5.
+- **Real, verified illustration (demo corpus, not WordPress):** block-d's `src.run analyze` run over
+  synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict — "Recoverable media uploads"
+  matched to a roadmap item that only warns about a failed upload (100% symptom-term coverage, 0%
+  job-term coverage, both measured the same way). Hand-checked and agreed with in
+  `docs/MISUNDERSTOOD_REVIEW.md` — this is what "walk me through a MISUNDERSTOOD gap" should point to
+  on stage, clearly labeled as the demo corpus, not WordPress.
 
 Shape of the per-gap walkthrough once the live data is on screen:
 
@@ -139,15 +143,17 @@ run before the actual defense if time allows (`python -m src.run analyze ...` as
   costs more time than this sprint has. We ship an honest **uncalibrated evidence score** everywhere
   — artifact and UI both say so — and put the effort into 100%-adjudicating MISUNDERSTOOD instead.
   That is a genuine rigor position, not a shortcut: "we did not claim calibration we did not earn."
-- **Nothing ships as MISUNDERSTOOD at the current retrieval depth.** At the pre-registered pool of
-  10, MISUNDERSTOOD fires 0 times — the 100%-adjudication must-ship is satisfied vacuously. Don't
-  overstate this as "the branch doesn't work": tests prove it fires and discriminates (flip/swap
-  cases), and the runner-up sits at 0.46 vs. 0.22, one clear step from the majority. Adjudicated as
-  a "why it missed" exhibit instead of a real verdict — `docs/MISUNDERSTOOD_REVIEW.md`.
-- **Demo fixture bug (in progress, block-d):** `examples/demo/gaps.json` currently asserts a
-  MISUNDERSTOOD verdict on rows whose fields don't even match the real `Gap` schema
-  (`src/schema.py`) — independently confirmed while hand-checking (`docs/MISUNDERSTOOD_REVIEW.md`).
-  Being fixed by regenerating the demo from a real pipeline run, not by hand-editing the fixture.
+- **On the real WordPress corpus, nothing ships as MISUNDERSTOOD at the current retrieval depth.**
+  At the pre-registered pool of 10, MISUNDERSTOOD fires 0 times there. Don't overstate this as "the
+  branch doesn't work": tests prove it fires and discriminates (flip/swap cases), the WordPress
+  runner-up sits at 0.46 vs. 0.22 (one clear step from the majority, still pending its full text to
+  adjudicate), and — separately — the demo corpus already shipped a real, hand-checked MISUNDERSTOOD
+  verdict (§4) proving the mechanism works end to end on genuine pipeline output.
+- **Demo fixture bug: fixed.** `examples/demo/gaps.json` used to assert a MISUNDERSTOOD verdict on
+  rows whose fields didn't even match the real `Gap` schema — found while hand-checking
+  (`docs/MISUNDERSTOOD_REVIEW.md`), independently confirmed and extended by block-d (three more
+  crash-level bugs), and fixed by regenerating the fixture from the real pipeline
+  (`examples/regenerate_demo.py`), with regression tests added so it can't drift back silently.
 - **Historical review vintage.** 2016–2017 reviews vs. a 2026 roadmap snapshot. Framed as
   historical-to-archive analysis, not present-day market research (`docs/DEFENSE_PLAYBOOK.md`).
 
