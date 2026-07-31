@@ -55,6 +55,21 @@ Use the Hugging Face parquet file or the richer upstream CSV locally:
 - [Hugging Face dataset card](https://huggingface.co/datasets/sealuzh/app_reviews)
 - [upstream review CSV](https://raw.githubusercontent.com/sealuzh/user_quality/master/csv_files/reviews.csv)
 
+> ### ⚠️ Do not substitute a "permissively licensed" mirror of this corpus
+>
+> Searching Hugging Face for an app-review dataset with a usable license turns up
+> **`Sharathhebbar24/app_reviews_modded`, tagged `license: mit`**. It has **exactly 288,065 rows** —
+> identical to the corpus above, plus one added column. It is a re-upload, and **an uploader cannot
+> grant MIT on data they do not own the rights to.**
+>
+> Committing our corpus on the strength of that tag would publish unlicensed review text *while we
+> believed we were clear* — worse than the current position, where we at least know we are blocked.
+> Use the two links above and keep the data untracked.
+>
+> Rule of thumb: if a permissively-tagged dataset's row count matches an unlicensed upstream, it is
+> the unlicensed upstream. Full survey of every alternative we checked, and why none of them work:
+> [`docs/DATA_LICENSE_SURVEY.md`](docs/DATA_LICENSE_SURVEY.md).
+
 The published parquet contains 288,065 reviews. Local profiling finds exactly 3,200 WordPress Android
 rows and 2,974 deterministic signals after collapsing 226 exact text-and-rating duplicates.
 

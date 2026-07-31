@@ -122,6 +122,15 @@ the team should know:
   answer. Legitimate alternative if wanted: user-filed GitHub issue bodies —
   but circularity risk, since issues are the roadmap side.
 
+**Warning propagated** into the three files block-e owns: `README.md` (right
+under the dataset links, where people actually go looking), `docs/DATA_CARD.md`
+(canonical data doc), and the survey. Filed **`REQ-E-05`** for the two that
+matter more and aren't mine: `data/CLAUDE.md` (the boundary contract) and
+**`.claude/agents/ingest-engineer.md`** — that one is the real risk, because it
+has `WebFetch` and is briefed to acquire the corpus, so it could reach the MIT
+mirror and treat the tag as authoritative with no human seeing the row-count
+coincidence. A human reads a README warning; an autonomous ingest run does not.
+
 Filed **`REQ-E-04`**: the licence blocker is two fields (`Signal.text`,
 `quotes[].span`), not every field. A quote-stripped export would let us commit
 real verdicts/coverage/scores — our own measurements plus public GitHub text —
