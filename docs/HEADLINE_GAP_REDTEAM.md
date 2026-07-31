@@ -93,6 +93,18 @@ than presenting it as self-evident.
 
 Two things to disclose rather than wait to be caught (both from audit 2):
 `Signal.text` is whitespace-normalised at ingest, so quotes are *"exact modulo
-whitespace"*; and this gap cites 398 signals = **13.4% of the corpus**, which
-invites the over-merged-cluster question. Cluster cohesion for this need has **not**
-been checked — the obvious remaining follow-up.
+whitespace"*; and this gap cites 398 signals = **13.4% of the corpus**.
+
+**Cluster cohesion is now checked too** — `docs/CLUSTER_COHESION_AUDIT.md`. The
+merge (10 clusters into one need) is defensible: cohesion 0.806 sits mid-range in a
+0.772–0.856 band across the six needs, and the cluster does not split (best
+silhouette 0.101, below the 0.15 over-merge bar). The audit also defused a false
+alarm worth knowing about — five need pairs exceed the `cluster-quality` skill's
+"0.9 centroid cosine = duplicate needs" threshold, but random *disjoint* subsets of
+the same sizes reach **0.993**, so every real pair is more separated than chance
+(`REQ-E-09`). Anyone running that check on us will see 0.957 and need this answer.
+
+One caveat to state proactively: the cluster's draft/publish vocabulary
+concentrates in about **237** of the 398 signals; the other ~161 read as general
+feedback. So say *"398 signals, with the core failure vocabulary in about 237 of
+them, and here is that split"* rather than defending all 398 as equally probative.

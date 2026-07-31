@@ -375,6 +375,42 @@ today**; two coincidental hits on one item would have been enough.
 Remaining follow-up nobody has done: **cluster cohesion for this need** — it cites
 398 signals = 13.4% of the corpus, which invites the over-merged-umbrella question.
 
+## ✅ Cluster cohesion checked — merge defensible, and a false alarm defused
+
+Last open follow-up from the red-team. `docs/CLUSTER_COHESION_AUDIT.md`.
+
+The headline need has `merged_need_count: 10` — an umbrella by construction. Per
+`cluster-quality`, merging is the correct fix for over-fragmentation *if* the
+merged clusters were one concept. They were:
+
+- **Cohesion 0.806**, mid-range in a 0.772–0.856 band across all six needs. If ten
+  clusters had been glued together wrongly this would be the loosest of the six;
+  it is tighter than two smaller ones.
+- **No clean sub-split.** Best silhouette 0.101 at k=2 — inside the skill's "weak
+  sub-structure, typical of short text" band, below the 0.15 over-merge bar.
+
+**⚠️ And a false alarm that would have cost us on stage.** Five need pairs breach
+`cluster-quality`'s *"no two centroids above ~0.9 cosine"* rule (max **0.957**).
+Read literally, the run is broken. Control — random **disjoint** subsets at the
+same six sizes, 12 trials: **mean 0.993, min 0.979, 100% above 0.90.** Individual
+reviews sit at 0.573; their 100+-member averages at 0.99. So the threshold is not
+just tight, it is **unreachable on this corpus** — every real pair is *below* the
+random floor, i.e. more separated than chance. Filed **`REQ-E-09`**: the criterion
+needs a random baseline, otherwise it sends someone merging six good needs into
+fewer and contradicts the ≥5-distinct-needs criterion two lines below it. This is
+a live red-team vector — anyone who runs that check gets 0.957 and a documented
+rule saying it means duplicates.
+
+**One caveat to state proactively:** the draft/publish vocabulary concentrates in
+~237 of the 398 signals (`draft, error, update, publish, won`); the other ~161 read
+as general feedback (`like, good, add, option`). Silhouette says that is not a
+clean two-need split, but "398 signals" is a cluster size, not 398 crisp
+draft-loss reports. Say *"398, with the core failure vocabulary in about 237, and
+here is the split"* rather than defending all 398 equally.
+
+Verdict untouched — the 398 quotes all verify exactly, and MISUNDERSTOOD rests on
+roadmap coverage, not cluster size.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
