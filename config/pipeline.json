@@ -20,7 +20,7 @@
     "framing_coverage": 0.5,
     "min_probe_terms": 3,
     "candidate_pool": 10,
-    "note": "framing_coverage=0.5 is a majority, not a tuned constant. symptom_delta is retained for the legacy similarity-difference path and is not used by the framing gate."
+    "note": "framing_coverage=0.5 is a majority, not a tuned constant. symptom_delta is VESTIGIAL: the similarity-difference verdict path it fed was removed (it was unreachable by construction), and it now affects no decision anywhere; it is retained only so cached artifacts and existing constructors keep parsing. low=0.38/high=0.62 are UNFITTED defaults - no adjudicated labels exist to tune them on. `low` is load-bearing and its sensitivity is documented in docs/status/BLOCK-C.md; `high` is unreachable on the current corpus (max observed similarity 0.458)."
   },
   "confidence": {
     "calibrator": "auto",

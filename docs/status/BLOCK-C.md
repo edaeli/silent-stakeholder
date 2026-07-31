@@ -43,6 +43,113 @@ the design-phase measurement it was. Your 100%-adjudication must-ship is
 currently satisfied vacuously (nothing ships as MISUNDERSTOOD); adjudicate the
 runner-up anyway as the "why it missed the majority" exhibit.
 
+## 📊 CANONICAL RANKING — real WordPress corpus (unblocks Block E's "why #1")
+
+Block E's defense drill found *"why is this #1"* unanswerable: no real-corpus
+ranking is committed anywhere, and the artifacts cannot be committed because
+they carry verbatim review text under an unresolved license. This table is the
+**derived** answer — scores, counts, and coverages only, **no review text** —
+so it is safe to publish and to put on a slide.
+
+Run: `src.run analyze --input-dir data/processed/wordpress-open --as-of
+2026-08-01T00:00:00Z`, offline/deterministic, 2,974 signals × 774 roadmap items.
+**Supersedes every 21/13/0 and 34-need figure still in the docs.**
+
+| # | Latent need | Verdict | Evidence score | Priority proxy | Rank score | Signals | Neg share | Sym cov | Job cov |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Dependable account and self-hosted access | IGNORED | 0.702 | 13.28 | **9.320** | 106 | 0.887 | 0.460 | 0.216 |
+| 2 | Lossless drafting and publishing | IGNORED | 0.651 | 12.36 | 8.043 | 484 | 0.624 | 0.424 | 0.143 |
+| 3 | Recoverable media uploads | UNDER-PRIORITIZED | 0.648 | 11.47 | 7.436 | 120 | 0.708 | 0.284 | 0.203 |
+| 4 | Flexible mobile formatting and customization | UNDER-PRIORITIZED | 0.697 | 9.10 | 6.345 | 40 | 0.475 | 0.102 | 0.102 |
+| 5 | Unambiguous multi-site management | UNDER-PRIORITIZED | 0.651 | 9.34 | 6.087 | 45 | 0.533 | 0.175 | 0.434 |
+
+6 gaps total, 5 ranked. **3 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD.**
+`calibrated_confidence` is `null` by design — no adjudicated labels, so we
+report an evidence score and say so.
+
+**Answer to "why is #1 first?"** — verbatim from the artifact:
+`priority proxy 13.28 × evidence score 0.702 = 9.320; not a probability`.
+
+**The stronger point to make with this table:** #1 rests on **106** signals
+while #2 rests on **484**. If we ranked by frequency, #2 would lead. #1 wins on
+*intensity* — an 0.887 negative share against #2's 0.624 — which is exactly the
+claim that we rank inferred need, not complaint volume. That single comparison
+is the best available rebuttal to "you just counted complaints."
+
+**Weakest row, say it before a judge finds it:** #4 has only 40 supporting
+signals and a 0.475 negative share — the thinnest evidence in the top five, and
+its symptom/job coverages (0.102 vs 0.102) are effectively tied, meaning the
+framing gate can say nothing about it either way.
+
+## 🚨 The `low` threshold is load-bearing and unfitted — say this before a judge finds it
+
+`low = 0.38` decides IGNORED vs everything else. **Nobody fitted it.** It is a
+default, and the entire headline verdict split swings on it:
+
+| `low` | verdict split |
+|---|---|
+| 0.28 | 6 UNDER-PRIORITIZED, **0 IGNORED** |
+| 0.32 | 4 UNDER-PRIORITIZED, 2 IGNORED |
+| 0.36 | 3 / 3 |
+| **0.38 — SHIPPING** | **3 IGNORED / 3 UNDER-PRIORITIZED** |
+| 0.42 | 5 IGNORED, 1 UNDER-PRIORITIZED |
+| 0.46 | **6 IGNORED**, 0 UNDER-PRIORITIZED |
+
+Move it ±0.08 and the result inverts. The one mild comfort: **0.36 and 0.38 give
+identical splits**, so we sit on a small plateau rather than a knife edge — but
+the plateau is narrow.
+
+**We are NOT moving it.** Choosing a threshold after seeing which one produces a
+nicer split is the exact fitting-to-the-answer move we refuse elsewhere. We ship
+the default and disclose the curve.
+
+**Stage answer:** *"It's a default, and it's load-bearing — here is the full
+sensitivity curve. We ship the unfitted value rather than one picked after
+seeing the outcome. Fixing this properly needs adjudicated labels, which we
+don't have — which is the same reason we report an evidence score instead of a
+calibrated probability. This is our single biggest methodological gap and we'd
+rather show you the curve than a number we can't justify."*
+
+### Second finding: `COVERED` is structurally unreachable
+Max observed similarity is **0.458**; `high` is 0.62 and the midpoint fallback
+is 0.50. **The system cannot currently output COVERED at all** — it can only
+ever report gaps, never confirm the roadmap serves a need. Disclose it if asked
+"would you recognise a need that IS covered?" — on this corpus, no.
+
+### → Block E: the highest-value use of your labels just changed
+Don't spend the 30 labels on calibration (we've already decided not to claim
+it). Spend ~20 of them adjudicating **"is this need genuinely absent from the
+roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
+fit `low` defensibly and convert the biggest hole above into a strength. It is
+worth more than any other labelling we could do.
+
+## 🔬 What the evidence score is actually made of (pre-empt this question)
+
+`gaps.json` now carries `metadata.feature_diagnostics` on every gap. Measured on
+the shipping run:
+
+| | features | note |
+|---|---|---|
+| **Constant — zero discriminating power** | `agree`=0.75, `div`=0.0, `selfc`=0.5 | **57.9% of live weight** |
+| **Actually varying** | `cons` (0.257), `sent` (0.257), `vol` (0.033), `rec` (~0) | `sent`/`rec` are weighted 0 by design |
+
+**So the evidence score is, in practice, almost entirely the consistency
+feature**, and its total range across all six gaps is **0.064**.
+
+We did **not** renormalize the constants away — that would hide the score's real
+dynamic range. They are named in the artifact instead.
+
+**Stage answer if asked "what work is each feature doing?":** *"Three of seven
+are constant on this run and we say so in the artifact. That is a property of
+the data, not a bug: `div` needs more than one signal source and we have one;
+`selfc` needs LLM sampling and this run is deterministic. Both come alive the
+moment we add a source or run with the model. Today the score is mostly
+consistency, its range is 0.064, and that is why we rank on the priority proxy —
+which spans 7.1 to 13.3 — and why we call it an evidence score rather than a
+probability."*
+
+That answer is stronger than a wide-looking score we could not decompose.
+
 ## ⚠️ Honesty constraint for the deck → Block E, and the demo → Block D
 
 The regenerated `examples/demo/` fixture now shows **all three verdicts,

@@ -543,6 +543,51 @@ def plot_reliability(
     return target.resolve()
 
 
+def _attach_feature_diagnostics(
+    results: Sequence[dict[str, Any]], settings: ConfidenceConfig
+) -> None:
+    """Record which features actually discriminated across the scored set.
+
+    Answers, from the artifact alone, the question "what work is each feature
+    doing?" -- including the uncomfortable part, which is the point.
+    """
+
+    if len(results) < 2:
+        return
+    weights = settings.weights
+    constant: dict[str, float] = {}
+    varying: dict[str, float] = {}
+    for name in FEATURE_NAMES:
+        values = [float(row["features"][name]) for row in results]
+        spread = max(values) - min(values)
+        if spread <= 1e-9:
+            constant[name] = round(values[0], 6)
+        else:
+            varying[name] = round(spread, 6)
+
+    live = {n: w for n, w in weights.items() if w > 0}
+    live_total = sum(live.values())
+    dead_weight = sum(w for n, w in live.items() if n in constant)
+    scores = [float(row["metadata"]["evidence_score"]) for row in results]
+
+    diagnostics = {
+        "constant_features": constant,
+        "discriminating_features": varying,
+        "weight_on_constant_features": (
+            round(dead_weight / live_total, 4) if live_total else 0.0
+        ),
+        "evidence_score_range": round(max(scores) - min(scores), 6),
+        "note": (
+            "Constant features carry no discriminating information on this set. "
+            "On a single-source offline run this is expected: 'div' requires more "
+            "than one signal source and 'selfc' requires LLM sampling. They are "
+            "reported, not silently renormalized away."
+        ),
+    }
+    for row in results:
+        row["metadata"]["feature_diagnostics"] = diagnostics
+
+
 def score_gaps(
     gaps: Sequence[Mapping[str, Any] | Any],
     *,
@@ -581,6 +626,16 @@ def score_gaps(
         row["metadata"] = metadata
         results.append(row)
         raw_scores.append(raw)
+    # A feature that is constant across every scored gap carries zero
+    # discriminating information, however much weight it is given.  On a
+    # single-source offline run that is a property of the data, not a bug:
+    # `div` is 0 because the corpus has one source, and `selfc` is flat because
+    # no LLM sampling ran.  Both come alive with a second source or real
+    # sampling.  We surface it rather than renormalize it away, so the score's
+    # real dynamic range is visible in the artifact instead of being something
+    # a reader has to discover.
+    _attach_feature_diagnostics(results, settings)
+
     calibrated = calibrator.predict(raw_scores) if calibrator is not None else None
     signal_lookup = {
         str(signal_row.get("id")): signal_row
