@@ -653,7 +653,11 @@ def verdict_stability(
 
 
 def _validate_adjudication(
-    result: Mapping[str, Any], item: Mapping[str, Any], allowed_id: str
+    result: Mapping[str, Any],
+    item: Mapping[str, Any],
+    allowed_id: str,
+    *,
+    framing: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     verdict = str(result.get("verdict") or "").upper()
     roadmap_id = str(result.get("roadmap_id") or "")
@@ -661,6 +665,15 @@ def _validate_adjudication(
     rationale = str(result.get("rationale") or "")
     if verdict not in GAP_VERDICTS:
         raise ValueError(f"invalid gap verdict: {verdict!r}")
+    if verdict == "MISUNDERSTOOD" and framing is not None and not framing.get("misunderstood"):
+        # The framing gate is the sole authority for this verdict (REQ-D-03):
+        # the adjudicator may resolve IGNORED/UNDER-PRIORITIZED/COVERED ambiguity,
+        # but it must not be able to create a MISUNDERSTOOD the deterministic,
+        # auditable lexical rule already declined.
+        raise ValueError(
+            "adjudicator returned MISUNDERSTOOD but the framing gate declined it: "
+            f"{framing.get('rationale')!r}"
+        )
     if roadmap_id != allowed_id:
         raise ValueError(f"adjudicator cited {roadmap_id!r}, expected {allowed_id!r}")
     if not quote or quote not in roadmap_text(item):
@@ -791,6 +804,7 @@ def detect_gaps(
                     ),
                     item,
                     matched_id,
+                    framing=framing,
                 )
                 verdict = adjudicated["verdict"]
                 rationale = adjudicated["rationale"]
