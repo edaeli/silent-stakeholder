@@ -44,6 +44,8 @@ Priority order, highest first:
 
 ## Before freezing demo artifacts
 
-Green suite offline, then `python -m src.run demo`, then hand the output to the
-`evidence-auditor` agent. Passing tests prove the mechanism; the auditor checks
-the judgment calls tests cannot.
+Green suite offline, then `python -m src.run demo`, then run `release-evidence`
+followed by `artifact-red-team`. Passing tests prove the mechanism; the release
+gate checks reproducibility and artifact/UI integrity, while the independent
+red-team checks the judgment calls tests cannot. Use `evidence-auditor` only for
+a deliberately narrow citation-only check.

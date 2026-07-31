@@ -116,9 +116,24 @@ def get_app(key: str | None = None) -> AppTarget:
 class ThresholdSettings:
     """Similarity gates for the verdict tree, as stored in ``pipeline.json``.
 
-    ``low``/``high`` bracket the ambiguous band where a model adjudicates;
-    ``symptom_delta`` is how much better a roadmap item must match the surface
-    complaint than the underlying job before we call it MISUNDERSTOOD.
+    ``low``/``high`` bracket the ambiguous band where a model adjudicates.
+
+    The MISUNDERSTOOD verdict is decided by *framing coverage*, not by a
+    similarity difference.  Comparing two cosine scores could never work here:
+    cosine grows with probe length, so the longer "job" text beat the shorter
+    "symptom" text on all 34 gaps and the branch was unreachable by
+    construction.  Instead we split a need into two disjoint, equal-size term
+    probes -- words unique to the symptom, and words unique to the job -- and
+    ask how much of each the roadmap actually covers.  That is length-fair by
+    construction and independent of the embedding backend.
+
+    ``framing_coverage``  fraction of a probe's IDF mass a roadmap item must
+                          cover to count as addressing that framing (0.5 = a
+                          majority, deliberately not a tuned constant).
+    ``min_probe_terms``   below this the symptom and job are not lexically
+                          separable, so the need is ineligible for
+                          MISUNDERSTOOD rather than being guessed at.
+    ``candidate_pool``    retrieval depth, not a decision threshold.
 
     This is the *loader* type only.  :mod:`src.gaps` owns the runtime
     ``GapThresholds`` dataclass that the verdict gate consumes; use
@@ -130,6 +145,9 @@ class ThresholdSettings:
     low: float = 0.38
     high: float = 0.62
     symptom_delta: float = 0.12
+    framing_coverage: float = 0.5
+    min_probe_terms: int = 3
+    candidate_pool: int = 10
 
     def to_gap_thresholds(self) -> Any:
         """Build the runtime threshold object used by :func:`src.gaps.detect_gaps`."""
@@ -140,6 +158,9 @@ class ThresholdSettings:
             low=self.low,
             high=self.high,
             misunderstood_delta=self.symptom_delta,
+            framing_coverage=self.framing_coverage,
+            min_probe_terms=self.min_probe_terms,
+            candidate_pool=self.candidate_pool,
         )
 
 
@@ -184,6 +205,9 @@ class PipelineConfig:
                 low=float(thresholds.get("low", 0.38)),
                 high=float(thresholds.get("high", 0.62)),
                 symptom_delta=float(thresholds.get("symptom_delta", 0.12)),
+                framing_coverage=float(thresholds.get("framing_coverage", 0.5)),
+                min_probe_terms=int(thresholds.get("min_probe_terms", 3)),
+                candidate_pool=int(thresholds.get("candidate_pool", 10)),
             ),
             confidence_weights=dict(confidence.get("default_weights", {})),
             min_isotonic_labels=int(confidence.get("min_isotonic_labels", 1000)),

@@ -19,9 +19,11 @@ git branch --show-current     # or: pwsh scripts/whoami.ps1
 |---|---|
 | `block-a` | `src/ingest.py`, `config/apps.json`, `scripts/` |
 | `block-b` | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
-| `block-c` | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `eval/`, `tests/test_gaps.py`, `tests/test_confidence.py` |
-| `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `tests/test_{verify,rank,run}.py` |
-| `main` | integration lead only |
+| `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/demo/`, `tests/test_{verify,rank,run}.py` |
+| `block-e` | `docs/`, `eval/*.json` label **data** only, `README.md`, `PLAN.md` — never a `.py` file |
+| `main` | integration lead — also owns `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `tests/test_{gaps,confidence}.py` |
+
+(`block-c` has no teammate; its files belong to the lead on `main`.)
 
 Always writable by anyone: `docs/status/BLOCK-<X>.md` (yours alone),
 `docs/contracts/`, `docs/blocks/`.

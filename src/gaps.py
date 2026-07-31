@@ -46,6 +46,11 @@ class GapThresholds:
     misunderstood_delta: float = 0.12
     low_priority_age_days: int = 365
     distant_due_days: int = 183
+    # Framing-coverage gate for MISUNDERSTOOD.  See ThresholdSettings in
+    # src/config.py for why a similarity difference cannot work here.
+    framing_coverage: float = 0.5
+    min_probe_terms: int = 3
+    candidate_pool: int = 10
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.low < self.high <= 1.0:
@@ -54,6 +59,12 @@ class GapThresholds:
             raise ValueError("misunderstood_delta must be in [0, 2]")
         if self.low_priority_age_days < 0 or self.distant_due_days < 0:
             raise ValueError("day thresholds cannot be negative")
+        if not 0.0 < self.framing_coverage <= 1.0:
+            raise ValueError("framing_coverage must be in (0, 1]")
+        if self.min_probe_terms < 1:
+            raise ValueError("min_probe_terms must be positive")
+        if self.candidate_pool < 1:
+            raise ValueError("candidate_pool must be positive")
 
 
 class GeminiGapAdjudicator:

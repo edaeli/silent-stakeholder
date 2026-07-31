@@ -68,6 +68,44 @@ _POSITIVE = {
     "works",
 }
 _INTENSIFIERS = {"absolutely", "always", "extremely", "really", "totally", "very"}
+# Friction markers rescue a high-rated review that still reports a struggle.
+# "Great app but uploads fail" is a 5-star review carrying a real need; dropping
+# it on rating alone would discard some of the most articulate evidence we have.
+# Contrast and desiderative words carry that signal more reliably than polarity,
+# so these are kept separate from ``_NEGATIVE`` rather than folded into it.
+_FRICTION_MARKERS = {
+    "annoying",
+    "although",
+    "but",
+    "confusing",
+    "except",
+    "hard",
+    "however",
+    "hoping",
+    "issue",
+    "issues",
+    "lack",
+    "lacks",
+    "unless",
+    "unfortunately",
+    "wish",
+    "yet",
+}
+_FRICTION_PHRASES = re.compile(
+    r"\b(?:"
+    r"would (?:be )?(?:nice|love|prefer|like)"
+    r"|(?:it|that)'?s a shame"
+    r"|only (?:complaint|downside|issue|problem)"
+    r"|needs? (?:to|a|an|more|better)"
+    r"|should (?:be|have|support|allow)"
+    r"|no way to"
+    r"|can'?t (?:seem to|find|get|figure)"
+    r"|if only"
+    r"|other than that"
+    r"|the only thing"
+    r")\b",
+    re.IGNORECASE,
+)
 _STOPWORDS = {
     "a",
     "about",
@@ -158,6 +196,14 @@ class NeedConfig:
     llm_samples: int = 3
     llm_temperature: float = 0.7
     random_seed: int = 42
+    # Defaults live here rather than in ``config/pipeline.json`` only because that
+    # file is outside this change's lane; see
+    # docs/contracts/REQ-main-2-friction-and-merge-thresholds.md for the keys to
+    # promote once the lead applies the contract.
+    friction_filter: bool = True
+    praise_rating_floor: int = 4
+    merge_similar_needs: bool = True
+    merge_similarity: float = 0.9
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.cluster_similarity <= 1.0:
@@ -168,6 +214,10 @@ class NeedConfig:
             raise ValueError("max_signals_per_cluster must be positive")
         if self.llm_samples < 1:
             raise ValueError("llm_samples must be positive")
+        if not 1 <= self.praise_rating_floor <= 5:
+            raise ValueError("praise_rating_floor must be in [1, 5]")
+        if not -1.0 <= self.merge_similarity <= 1.0:
+            raise ValueError("merge_similarity must be in [-1, 1]")
 
 
 class GeminiNeedExtractor:
@@ -228,6 +278,95 @@ class GeminiNeedExtractor:
             "inventing product facts, and make the root cause explicitly a "
             "hypothesis.\n"
             f"Candidate aspects: {', '.join(aspects)}\nEvidence:\n{evidence}"
+        )
+        response = self.client.models.generate_content(
+            model=self.model,
+            contents=prompt,
+            config={
+                "temperature": temperature,
+                "max_output_tokens": self.max_output_tokens,
+                "response_mime_type": "application/json",
+                "response_json_schema": schema,
+            },
+        )
+        return json.loads(response.text)
+
+
+class StructuredNeedMerger(Protocol):
+    def propose_groups(
+        self,
+        *,
+        needs: Sequence[Mapping[str, Any]],
+        allowed_need_ids: Sequence[str],
+        temperature: float,
+    ) -> Mapping[str, Any]:
+        """Return groupings of redundant need IDs. Evidence is never returned."""
+
+
+class GeminiNeedMerger:
+    """Proposes which needs are redundant. It never carries the evidence itself.
+
+    The model sees need *titles* and returns only need IDs; the union of
+    ``supporting_signal_ids`` is computed in code afterwards. That is deliberate:
+    asking a model to "combine the evidence IDs so no evidence is lost" makes
+    evidence integrity a matter of model compliance, when it can instead be a
+    property of the merge function. A dropped ID then becomes impossible rather
+    than unlikely.
+    """
+
+    def __init__(self, client: Any, model: str, *, max_output_tokens: int = 1200):
+        self.client = client
+        self.model = model
+        self.max_output_tokens = max_output_tokens
+
+    def propose_groups(
+        self,
+        *,
+        needs: Sequence[Mapping[str, Any]],
+        allowed_need_ids: Sequence[str],
+        temperature: float,
+    ) -> Mapping[str, Any]:
+        schema = {
+            "type": "object",
+            "properties": {
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "canonical_need_id": {
+                                "type": "string",
+                                "enum": list(allowed_need_ids),
+                            },
+                            "member_need_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": list(allowed_need_ids),
+                                },
+                            },
+                        },
+                        "required": ["canonical_need_id", "member_need_ids"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["groups"],
+            "additionalProperties": False,
+        }
+        catalog = "\n".join(
+            f"{need['id']}: {need.get('latent_need', '')} — {need.get('jtbd_statement', '')}"
+            for need in needs
+        )
+        prompt = (
+            "Review this list of unmet user needs. Identify duplicates or highly "
+            "overlapping needs and group them so each group becomes one stronger "
+            "need. Two needs belong together only if they describe the same "
+            "underlying job; a shared topic is not enough. Leave a need out of "
+            "every group if it is distinct.\n"
+            "Return only need IDs. Supporting evidence is combined automatically "
+            "and must not be listed.\n"
+            f"Needs:\n{catalog}"
         )
         response = self.client.models.generate_content(
             model=self.model,
@@ -622,11 +761,292 @@ def _select_consensus(results: Sequence[dict[str, Any]]) -> tuple[dict[str, Any]
     return chosen, best_count / len(results)
 
 
+def has_friction_language(text: str) -> bool:
+    """True when the text reports a struggle, not only a verdict."""
+
+    tokens = set(_tokens(text))
+    if tokens & _FRICTION_MARKERS or tokens & _NEGATIVE:
+        return True
+    return bool(_FRICTION_PHRASES.search(text or ""))
+
+
+def is_friction_signal(
+    signal: Mapping[str, Any] | Any, *, praise_rating_floor: int = 4
+) -> bool:
+    """Keep a signal only if it can plausibly evidence an unmet need.
+
+    A high rating alone is not proof of satisfaction — it is proof of a verdict.
+    Reviews at or above the praise floor survive only when they also carry
+    friction language. Anything unrated is kept: absence of a rating is not
+    evidence of praise, and silently discarding it would bias the corpus.
+    """
+
+    row = _mapping(signal)
+    rating = row.get("rating")
+    try:
+        value = float(rating) if rating is not None else None
+    except (TypeError, ValueError):
+        value = None
+    if value is None or value < praise_rating_floor:
+        return True
+    return has_friction_language(str(row.get("text") or ""))
+
+
+def partition_friction_signals(
+    signals: Sequence[Mapping[str, Any] | Any], *, praise_rating_floor: int = 4
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split signals into (friction-bearing, praise-only), preserving order."""
+
+    kept: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for signal in signals:
+        row = _mapping(signal)
+        target = (
+            kept
+            if is_friction_signal(row, praise_rating_floor=praise_rating_floor)
+            else dropped
+        )
+        target.append(row)
+    return kept, dropped
+
+
+def _score_need(
+    analyses: Sequence[Mapping[str, Any]], support_count: int, total: int
+) -> dict[str, float]:
+    """Derive the ODI-shaped scores. Shared so merged needs cannot drift."""
+
+    mean_sentiment = float(np.mean([float(row["sentiment"]) for row in analyses]))
+    mean_intensity = float(np.mean([float(row["intensity"]) for row in analyses]))
+    negative_share = float(
+        np.mean([1.0 if float(row["sentiment"]) < -0.05 else 0.0 for row in analyses])
+    )
+    importance = min(
+        10.0,
+        3.5
+        + 4.0 * (math.log1p(support_count) / math.log1p(max(1, total)))
+        + 2.5 * mean_intensity,
+    )
+    satisfaction = max(0.0, min(10.0, 5.0 * (mean_sentiment + 1.0)))
+    return {
+        "importance": importance,
+        "satisfaction": satisfaction,
+        "opportunity_score": opportunity_score(importance, satisfaction),
+        "mean_sentiment": mean_sentiment,
+        "mean_intensity": mean_intensity,
+        "negative_share": negative_share,
+    }
+
+
+def _need_text(need: Mapping[str, Any]) -> str:
+    return " ".join(
+        str(need.get(key) or "")
+        for key in ("latent_need", "jtbd_statement", "symptom")
+    )
+
+
+def _validate_merge_groups(
+    result: Mapping[str, Any], allowed_need_ids: Sequence[str]
+) -> list[list[str]]:
+    """Re-check the model's groupings in code (evidence-contract defense 2)."""
+
+    if not isinstance(result, Mapping) or "groups" not in result:
+        raise ValueError("merge proposal missing 'groups'")
+    allowed = set(allowed_need_ids)
+    groups: list[list[str]] = []
+    seen: set[str] = set()
+    for group in result["groups"]:
+        members = list(dict.fromkeys(map(str, _mapping(group).get("member_need_ids", []))))
+        unknown = sorted(set(members).difference(allowed))
+        if unknown:
+            raise ValueError(f"merge proposal cited unknown need IDs: {', '.join(unknown)}")
+        if len(members) < 2:
+            continue
+        repeated = sorted(seen.intersection(members))
+        if repeated:
+            raise ValueError(f"merge proposal reused need IDs: {', '.join(repeated)}")
+        seen.update(members)
+        groups.append(members)
+    return groups
+
+
+def _merge_partition(
+    need_ids: Sequence[str], pairs: Sequence[tuple[str, str]]
+) -> list[list[str]]:
+    """Partition needs by transitive closure of the redundancy pairs.
+
+    Union-find rather than greedy sweeping: the resulting partition depends only
+    on the set of pairs, not on the order they were discovered, which is what
+    keeps the merge deterministic across runs.
+    """
+
+    parent = {need_id: need_id for need_id in need_ids}
+
+    def find(node: str) -> str:
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    for left, right in pairs:
+        root_left, root_right = find(left), find(right)
+        if root_left != root_right:
+            first, second = sorted((root_left, root_right))
+            parent[second] = first
+
+    grouped: dict[str, list[str]] = {}
+    for need_id in need_ids:
+        grouped.setdefault(find(need_id), []).append(need_id)
+    return list(grouped.values())
+
+
+def _merge_need_group(
+    group: Sequence[Mapping[str, Any]],
+    signal_by_id: Mapping[str, Mapping[str, Any]],
+    total: int,
+) -> dict[str, Any]:
+    """Fold redundant needs into one, keeping every supporting signal ID."""
+
+    ordered = sorted(
+        group, key=lambda need: (-float(need.get("opportunity_score") or 0.0), str(need["id"]))
+    )
+    primary = ordered[0]
+    union_ids = sorted({
+        str(signal_id)
+        for need in ordered
+        for signal_id in need.get("supporting_signal_ids", [])
+    })
+    if not union_ids:
+        raise ValueError("merged need would carry no evidence")
+
+    analyses = [
+        analyze_sentiment(signal_by_id[signal_id])
+        for signal_id in union_ids
+        if signal_id in signal_by_id
+    ]
+    scores = _score_need(analyses, len(union_ids), total) if analyses else None
+
+    aspects: list[str] = []
+    for need in ordered:
+        for aspect in _mapping(need.get("metadata") or {}).get("aspects", []):
+            if aspect not in aspects:
+                aspects.append(aspect)
+
+    timestamps = [
+        parsed
+        for parsed in (
+            _parse_timestamp(signal_by_id[signal_id].get("timestamp"))
+            for signal_id in union_ids
+            if signal_id in signal_by_id
+        )
+        if parsed is not None
+    ]
+
+    merged = dict(primary)
+    metadata = dict(_mapping(primary.get("metadata") or {}))
+    merged["supporting_signal_ids"] = union_ids
+    merged["cluster_id"] = _stable_id("C", *union_ids)
+    merged["id"] = _stable_id("N", str(primary["latent_need"]).casefold(), *union_ids)
+    if scores is not None:
+        merged["importance"] = round(scores["importance"], 6)
+        merged["satisfaction"] = round(scores["satisfaction"], 6)
+        merged["opportunity_score"] = round(scores["opportunity_score"], 6)
+        metadata["mean_sentiment"] = round(scores["mean_sentiment"], 6)
+        metadata["mean_sentiment_intensity"] = round(scores["mean_intensity"], 6)
+        metadata["negative_share"] = round(scores["negative_share"], 6)
+    metadata["aspects"] = aspects[:6]
+    metadata["support_count"] = len(union_ids)
+    metadata["merged_from"] = [str(need["id"]) for need in ordered]
+    metadata["merged_need_count"] = len(ordered)
+    metadata["self_consistency"] = round(
+        min(
+            float(_mapping(need.get("metadata") or {}).get("self_consistency", 1.0))
+            for need in ordered
+        ),
+        6,
+    )
+    metadata["llm_failures"] = sum(
+        int(_mapping(need.get("metadata") or {}).get("llm_failures", 0)) for need in ordered
+    )
+    metadata["temporal_scope"] = {
+        "evidence_start": min(timestamps).isoformat() if timestamps else None,
+        "evidence_end": max(timestamps).isoformat() if timestamps else None,
+    }
+    merged["metadata"] = metadata
+    return merged
+
+
+def merge_redundant_needs(
+    needs: Sequence[Mapping[str, Any]],
+    *,
+    signal_by_id: Mapping[str, Mapping[str, Any]],
+    total: int,
+    embedder: Embedder | None = None,
+    similarity_threshold: float = 0.9,
+    merger: StructuredNeedMerger | None = None,
+    temperature: float = 0.0,
+) -> list[dict[str, Any]]:
+    """Collapse needs that describe the same job, losing no evidence IDs.
+
+    The union of supporting signal IDs is computed here rather than requested
+    from a model, so the "no evidence is lost" property holds by construction
+    and is testable. An optional ``merger`` may only *propose* groupings.
+    """
+
+    rows = [dict(need) for need in needs]
+    if len(rows) < 2:
+        return rows
+    need_ids = [str(row["id"]) for row in rows]
+
+    vectors = (embedder or HashingEmbedder()).encode([_need_text(row) for row in rows])
+    similarity = cosine_similarity_matrix(vectors, vectors)
+    pairs: list[tuple[str, str]] = [
+        (need_ids[left], need_ids[right])
+        for left in range(len(rows))
+        for right in range(left + 1, len(rows))
+        if float(similarity[left, right]) >= similarity_threshold
+    ]
+
+    llm_groups = 0
+    if merger is not None:
+        try:
+            proposal = merger.propose_groups(
+                needs=[
+                    {
+                        "id": row["id"],
+                        "latent_need": row.get("latent_need", ""),
+                        "jtbd_statement": row.get("jtbd_statement", ""),
+                    }
+                    for row in rows
+                ],
+                allowed_need_ids=need_ids,
+                temperature=temperature,
+            )
+            for members in _validate_merge_groups(proposal, need_ids):
+                llm_groups += 1
+                for member in members[1:]:
+                    pairs.append((members[0], member))
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError, RuntimeError):
+            llm_groups = 0
+
+    by_id = {str(row["id"]): row for row in rows}
+    merged: list[dict[str, Any]] = []
+    for group in _merge_partition(need_ids, pairs):
+        if len(group) == 1:
+            merged.append(by_id[group[0]])
+            continue
+        merged.append(
+            _merge_need_group([by_id[member] for member in group], signal_by_id, total)
+        )
+    merged.sort(key=lambda need: (-float(need["opportunity_score"]), str(need["id"])))
+    return merged
+
+
 def infer_needs(
     signals: Sequence[Mapping[str, Any] | Any],
     *,
     embedder: Embedder | None = None,
     extractor: StructuredNeedExtractor | None = None,
+    merger: StructuredNeedMerger | None = None,
     config: NeedConfig | None = None,
 ) -> list[dict[str, Any]]:
     """Infer stable, ID-grounded latent needs.
@@ -642,6 +1062,20 @@ def infer_needs(
         raise ValueError("every signal must have a non-empty id")
     if len(ids) != len(set(ids)):
         raise ValueError("signal ids must be unique")
+
+    # Scores stay normalized against the *whole* corpus, not the friction subset.
+    # Dividing by the smaller post-filter count would raise every importance
+    # score purely because satisfied users were removed, which is an artifact a
+    # judge would rightly attack.
+    total = max(1, len(signal_rows))
+    dropped_praise: list[dict[str, Any]] = []
+    if settings.friction_filter:
+        signal_rows, dropped_praise = partition_friction_signals(
+            signal_rows, praise_rating_floor=settings.praise_rating_floor
+        )
+    if not signal_rows:
+        return []
+
     clusters = cluster_signals(
         signal_rows,
         embedder=embedder,
@@ -659,7 +1093,6 @@ def infer_needs(
     if settings.max_needs is not None:
         eligible = eligible[: settings.max_needs]
 
-    total = max(1, len(signal_rows))
     needs: list[dict[str, Any]] = []
     for cluster in eligible:
         cluster = cluster[: settings.max_signals_per_cluster]
@@ -698,20 +1131,12 @@ def infer_needs(
             for signal, analysis in zip(cluster, analyses, strict=True)
             if str(signal["id"]) in set(supporting_ids)
         ]
-        mean_sentiment = float(
-            np.mean([float(row["sentiment"]) for row in selected_analyses])
-        )
-        mean_intensity = float(
-            np.mean([float(row["intensity"]) for row in selected_analyses])
-        )
-        importance = min(
-            10.0,
-            3.5
-            + 4.0 * (math.log1p(len(supporting_ids)) / math.log1p(total))
-            + 2.5 * mean_intensity,
-        )
-        satisfaction = max(0.0, min(10.0, 5.0 * (mean_sentiment + 1.0)))
-        opportunity = opportunity_score(importance, satisfaction)
+        scores = _score_need(selected_analyses, len(supporting_ids), total)
+        mean_sentiment = scores["mean_sentiment"]
+        mean_intensity = scores["mean_intensity"]
+        importance = scores["importance"]
+        satisfaction = scores["satisfaction"]
+        opportunity = scores["opportunity_score"]
         cluster_id = _stable_id("C", *sorted(supporting_ids))
         need_id = _stable_id(
             "N",
@@ -745,17 +1170,9 @@ def infer_needs(
                     "support_count": len(supporting_ids),
                     "mean_sentiment": round(mean_sentiment, 6),
                     "mean_sentiment_intensity": round(mean_intensity, 6),
-                    "negative_share": round(
-                        float(
-                            np.mean(
-                                [
-                                    1.0 if float(row["sentiment"]) < -0.05 else 0.0
-                                    for row in selected_analyses
-                                ]
-                            )
-                        ),
-                        6,
-                    ),
+                    "negative_share": round(scores["negative_share"], 6),
+                    "friction_filter": settings.friction_filter,
+                    "praise_signals_dropped": len(dropped_praise),
                     "self_consistency": round(self_consistency, 6),
                     "llm_samples": settings.llm_samples if extractor else 0,
                     "llm_failures": failures,
@@ -777,6 +1194,16 @@ def infer_needs(
                     },
                 },
             }
+        )
+    if settings.merge_similar_needs:
+        needs = merge_redundant_needs(
+            needs,
+            signal_by_id={str(row["id"]): row for row in signal_rows},
+            total=total,
+            embedder=embedder,
+            similarity_threshold=settings.merge_similarity,
+            merger=merger,
+            temperature=settings.llm_temperature,
         )
     needs.sort(key=lambda need: (-float(need["opportunity_score"]), str(need["id"])))
     return needs

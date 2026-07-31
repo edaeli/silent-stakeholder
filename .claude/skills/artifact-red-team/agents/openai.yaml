@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firecode Artifact Red Team"
+  short_description: "Audit claims, citations, confidence, and demo risk"
+  default_prompt: "Use $artifact-red-team to independently audit Firecode artifacts before release."

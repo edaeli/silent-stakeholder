@@ -1,5 +1,21 @@
 # BLOCK B — Latent need quality
 
+> ## ⚡ STATUS UPDATE (lead, after merge `26f172f`)
+>
+> The **admissibility gate and redundant-cluster merge already landed on `main`**
+> (commit `824853e` + `tests/test_needs_friction.py`). Measured result on the
+> real corpus: 34 needs → **6 needs, 6 distinct titles**, top gaps 4 → **5**, and
+> a new need surfaced ("Flexible mobile formatting and customization").
+> **Run `git fetch origin && git merge origin/main` FIRST, then verify instead of
+> re-implementing.** Your remaining work:
+>
+> 1. One junk survivor still passes the gate: **"Reliable more"**. Kill the cause,
+>    not the name.
+> 2. Titles are still categories, not jobs — step 3 below is still open.
+> 3. The `_OFFLINE_DOMAINS` expansion (step 4) is still open and is now the
+>    highest-value item: more domains → richer symptom/job text → directly
+>    improves the MISUNDERSTOOD verdict the lead is building.
+
 **Branch:** `block-b` · **Repo:** https://github.com/GEV44/silent-stakeholder
 
 You own, and may write, **only** these:

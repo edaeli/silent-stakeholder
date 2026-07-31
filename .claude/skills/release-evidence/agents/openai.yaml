@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firecode Release Evidence"
+  short_description: "Verify artifacts, ranking, manifests, and demo"
+  default_prompt: "Use $release-evidence to validate a Firecode run before release or demonstration."

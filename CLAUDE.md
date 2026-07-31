@@ -2,8 +2,9 @@
 
 > ## CODEX RECONCILIATION — 2026-07-31
 >
-> Fetch `origin/main` before launching repair blocks. Commit `a625923` is the
-> current integration tip. The deterministic WordPress run now yields five
+> Fetch `origin/main` before launching repair blocks. Commit `a625923` established
+> the sanitized-data boundary and deterministic WordPress baseline; the current
+> integration tip may be newer. That run yields five
 > distinct framed needs and both `IGNORED` and `UNDER-PRIORITIZED` verdicts; the
 > stale `out/wordpress-open` snapshot is not the current quality baseline.
 > Forty-eight tests, Ruff, compilation, demo regeneration, UI QA, and a repeated
@@ -16,16 +17,18 @@
 
 > ## ⚠️ ACTIVE PARALLEL BUILD — READ BEFORE WRITING ANY FILE
 >
-> Four AI agents work this repo simultaneously, on separate machines. **Your branch
+> Five AI agents work this repo simultaneously, on separate machines. **Your branch
 > is your identity.** Run `git branch --show-current`, then write only your files:
 >
 > | Branch | You own (exclusive write) |
 > |---|---|
 > | `block-a` | `src/ingest.py`, `config/apps.json`, `scripts/` |
 > | `block-b` | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
-> | `block-c` | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `eval/`, `tests/test_gaps.py`, `tests/test_confidence.py` |
-> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `tests/test_{verify,rank,run}.py` |
-> | `main` | integration lead only |
+> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/demo/`, `tests/test_{verify,rank,run}.py` |
+> | `block-e` | `docs/`, `eval/*.json` label **data**, `README.md`, `PLAN.md` — no `.py` at all |
+> | `main` | **integration lead only** — also owns `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `tests/test_{gaps,confidence}.py` (the MISUNDERSTOOD fix) |
+>
+> There is no teammate on `block-c`; that lane's files moved to the lead.
 >
 > Everything else belongs to someone else — **including `src/schema.py`,
 > `src/config.py`, `src/llm.py`, `src/io_utils.py`, `pyproject.toml`**, which are
@@ -105,3 +108,11 @@ python -m ruff check .
 python -m src.run demo
 streamlit run app.py
 ```
+
+### 🛑 REPOSITORY SYNC RULE
+BEFORE making any modifications to the codebase, and BEFORE creating any git commits, you MUST execute `./skill_git_sync.sh` to ensure you have the latest code from the team. Never start writing code without pulling first.
+
+It syncs with `git fetch` + `git merge` — never `git rebase`, which stays banned by
+`.claude/skills/parallel-git-protocol/SKILL.md` §4. On a conflict it aborts, leaves your
+branch untouched, and prints the filename to hand to the lead (§5). It never stashes
+untracked files, so ungitted `data/` is safe. Exit 1 means stop and escalate.

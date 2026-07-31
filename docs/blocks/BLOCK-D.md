@@ -6,6 +6,7 @@ You own, and may write, **only** these:
 
 - `src/verify.py`, `src/rank.py`, `src/run.py`
 - `app.py`
+- `examples/demo/` (you regenerate the stale fixture — it is yours)
 - `tests/test_verify.py`, `tests/test_rank.py`, `tests/test_run.py`
 - `docs/status/BLOCK-D.md` (yours alone)
 
