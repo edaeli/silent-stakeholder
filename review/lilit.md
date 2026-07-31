@@ -8,6 +8,27 @@ the field, but as of 19:39 their published deliverable is **hardcoded**.
 - 10 commits (3 → 10 since the 17:40 snapshot), 1 contributor, ~1,700 LOC
 - **Zero tests**
 
+## Update — 2026-07-31 22:35
+
+Four more commits, all carrying the same message as the previous five. Two changes:
+
+- **`analyzeLocally()` is gone.** The hardcoded five-gap fallback has been deleted from
+  `latent-need-detector.ts`. Real improvement — the output is no longer produced by a table of
+  constants.
+- **Confidence is still written by Gemini.** The prompt still seeds `"confidence": 85` and instructs
+  *"confidence MUST be an integer from 0-100"*; `evidence-verifier.ts:64` names the variable
+  `llmConf`. So they removed the hardcoded fallback and returned to the original defect rather than
+  fixing it.
+
+**Unresolved oddity:** `output/analysis.json` was last committed at 21:35, *after* the fallback was
+removed, yet still carries `[88, 82, 78, 70]` — the exact confidence set that was previously
+hardcoded. Either the artifact was not regenerated after the code change, or Gemini reproduced the
+old numbers to the point. Worth them explaining; a judge who diffs the history will find it.
+
+*(Correction to my earlier pass: I reported the literals as removed based on a `confidence: [0-9]`
+grep, which missed the quoted `"confidence": 85` form inside the prompt template. The number is
+still the model's.)*
+
 ## Update — 2026-07-31 19:39
 
 Seven commits between 18:47 and 19:39, five carrying the identical message

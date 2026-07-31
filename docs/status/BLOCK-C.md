@@ -331,6 +331,23 @@ naming the dead share on every gap — already shipped — is the honest
 disclosure; a narrower-looking score computed by hiding the constants would be
 less honest, not more.
 
+## Decision issued → Block D (REQ-D-05 pt.3: `rejected_alternative_explanations`)
+
+**Not now.** Real, well-scoped idea — `counterevidence` names dissenting
+signals and `weakest_assumption` names what would change the conclusion, but
+neither states a rival hypothesis for the same evidence and refutes it, which
+is a genuinely different question a skeptical judge can ask. If added, it
+belongs on the critique pass (`src/verify.py`, your lane) since that is
+already the stage that reasons about an alternative reading of the evidence,
+not a new field bolted onto `gaps.py`.
+
+Deferring anyway: eight merge-train cycles have now landed real, tested work
+in this lane on top of an `examples/demo/**` fixture that was never
+regenerated (`docs/contracts/REQ-main-5`), which means none of it has reached
+`main` yet. Adding a new cross-cutting field right now grows what's stuck
+behind that one blocker instead of shrinking it. Worth revisiting once a
+regen clears the backlog — the idea doesn't go stale, the queue does.
+
 ## Blocked / need from others
 
 **Both prior items resolved.** Block B's naming fix (`79b2bdf`) and off-target
