@@ -416,6 +416,20 @@ def test_detect_gaps_matches_ids_and_preserves_exact_signal_quotes():
     assert gap["id"].startswith("G")
 
 
+def test_string_priority_fails_loud_with_the_canonical_shape_named():
+    """Lead decision for Block D: the PriorityMetadata mapping is canonical.
+
+    A bare-string priority marks an obsolete-schema input; it must fail with an
+    actionable message, never be silently coerced and never crash opaquely.
+    """
+
+    import pytest
+
+    legacy = dict(_roadmap()[0], priority="backlog")
+    with pytest.raises(ValueError, match="PriorityMetadata"):
+        priority_is_low(legacy, as_of=datetime(2026, 1, 2, tzinfo=UTC))
+
+
 def test_priority_gate_reports_reasons():
     low, reasons = priority_is_low(
         _roadmap()[0],

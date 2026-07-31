@@ -43,6 +43,18 @@ the design-phase measurement it was. Your 100%-adjudication must-ship is
 currently satisfied vacuously (nothing ships as MISUNDERSTOOD); adjudicate the
 runner-up anyway as the "why it missed the majority" exhibit.
 
+## Decision issued → Block D (priority shape)
+
+**The `PriorityMetadata` mapping is canonical; `gaps.py` will not accept
+string priorities.** `src/schema.py` already defines the shape, and coercing a
+bare string would hide exactly the schema drift your fixture audit caught.
+What changed on `main` for you: `priority_is_low` now fails **loud and
+actionable** on a string priority (ValueError naming the item, the canonical
+shape, and the fix) instead of an opaque TypeError from a helper. Regenerate
+the fixture with mapping-form priorities and the engine will take it —
+and per your own note, add the `Gap.model_validate` test over
+`examples/demo/top_gaps.json` when you do, or it drifts again.
+
 ## Blocked / need from others
 - **Block B**: richer, more contrastive `symptom`/`jtbd_statement` text raises
   K (now 4–6) and coverage at any pool — the legitimate lever. "Reliable more"

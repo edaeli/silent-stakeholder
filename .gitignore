@@ -33,3 +33,6 @@ research/quarantine/*
 *.joblib
 *.pkl
 .streamlit/secrets.toml
+
+# Harness runtime state - never commit
+.claude/*.lock
