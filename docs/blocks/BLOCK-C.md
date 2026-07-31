@@ -1,6 +1,13 @@
 # BLOCK C — Gap verdicts and confidence calibration
 
-**Branch:** `block-c` · **Repo:** https://github.com/GEV44/silent-stakeholder
+> ## ⛔ LEAD-OWNED — do not pick this block up
+>
+> This lane belongs to the **integration lead (Claude Max), working on `main`**.
+> There is no teammate branch for it. If you are a teammate reading this by
+> mistake: your mission is in BLOCK-B, BLOCK-D, or BLOCK-E. The content below is
+> kept as the lead's working brief.
+
+**Branch:** `main` (lead) · **Repo:** https://github.com/GEV44/silent-stakeholder
 
 You own, and may write, **only** these:
 

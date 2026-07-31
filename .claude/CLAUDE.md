@@ -6,6 +6,9 @@ How agents working in this repo inherit the project's hard-won rules.
 
 Load these *before* editing the area they govern, not after something breaks.
 
+Load `firecode-agent-routing` before delegating. In a branch-based parallel
+session, load `parallel-git-protocol` first.
+
 | Skill | Governs |
 |---|---|
 | `evidence-contract` | Any prompt, response schema, or citation/evidence handling |
@@ -14,13 +17,21 @@ Load these *before* editing the area they govern, not after something breaks.
 | `gap-verdict-calibration` | Verdict tree, thresholds, confidence, calibration |
 | `defense-drill` | Demo prep and live-defense rehearsal |
 | `pipeline-ops` | Running, re-running, caching, debugging stages |
+| `parallel-git-protocol` | Branch identity, ownership, commits, resync, conflicts |
+| `cluster-quality` | Cluster stability, distinctness, noise, and generic-label checks |
+| `labeling-protocol` | Blind labels, adjudication, leakage control, calibration inputs |
+| `demo-ui` | Streamlit demo structure, scope visibility, and presentation UX |
+| `firecode-agent-routing` | Smallest-agent selection and compact lane capsules |
+| `release-evidence` | Fresh deterministic release, manifest, ranking, and UI checks |
+| `artifact-red-team` | One independent evidence-and-defense audit before release |
 
 **Do not load the built-in `claude-api` skill.** This project uses Gemini; that
 skill is for the wrong provider and its guidance will not apply.
 
 ## Agents (`.claude/agents/`)
 
-Four map to the team roles in `docs/TEAM.md`; two are quality gates.
+Three existing agents own the analytical stages; the release and audit agents
+provide read-only gates around their combined output.
 
 | Agent | Use for |
 |---|---|
@@ -30,10 +41,12 @@ Four map to the team roles in `docs/TEAM.md`; two are quality gates.
 | `evidence-auditor` | Verify every citation and quote before freezing artifacts |
 | `judge-simulator` | Adversarial ServiceTitan judge; red-team the ranked output |
 | `research-synthesizer` | Reconcile the Claude/Gemini/GPT research streams |
+| `release-evidence` | Read-only release gate over tests, artifacts, manifests, and UI |
+| `artifact-red-team` | Read-only combined evidence audit and judge simulation |
 
-Run `evidence-auditor` then `judge-simulator` before any demo freeze. They catch
-different failures: the auditor checks whether citations are *real*, the
-simulator checks whether the *argument* survives contact with a skeptic.
+Run `release-evidence`, then `artifact-red-team`, before any demo freeze. The
+older `evidence-auditor` and `judge-simulator` remain available for narrow checks,
+but do not run both when one `artifact-red-team` pass covers the same artifact set.
 
 ## `settings.json`
 
