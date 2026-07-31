@@ -32,15 +32,21 @@ def records(payload: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
     return []
 
 
+def is_demo_manifest(directory: Path) -> bool:
+    manifest = load_json(directory / "run_manifest.json", {})
+    return not isinstance(manifest, dict) or manifest.get("mode") == "demo_fixture"
+
+
 def artifact_dir() -> tuple[Path, bool]:
+    """Pick which cached run to read. Provenance (real vs. demo) is decided ONLY by
+    reading each candidate's run_manifest.json — never inferred from a file merely
+    existing in a directory, which previously let stale fixtures pass as real."""
     configured_value = os.getenv("FIRECODE_OUTPUT_DIR")
     if configured_value:
         configured = Path(configured_value)
-        return (
-            (configured, False)
-            if (configured / "top_gaps.json").exists()
-            else (DEMO_OUTPUT, True)
-        )
+        if (configured / "top_gaps.json").exists():
+            return configured, is_demo_manifest(configured)
+        return DEMO_OUTPUT, True
     candidates = [DEFAULT_OUTPUT]
     if DEFAULT_OUTPUT.exists():
         candidates.extend(
@@ -60,20 +66,16 @@ def artifact_dir() -> tuple[Path, bool]:
     else:
         configured = candidates[0] if candidates else DEFAULT_OUTPUT
     if (configured / "top_gaps.json").exists():
-        return configured, False
+        return configured, is_demo_manifest(configured)
     return DEMO_OUTPUT, True
 
 
 def verdict_color(verdict: str) -> str:
     return {
         "IGNORED": "#f05252",
-        "NO_PUBLIC_MATCH": "#f05252",
-        "UNDER_PRIORITIZED": "#f5a524",
-        "ACKNOWLEDGED_UNSCHEDULED": "#f5a524",
+        "UNDER-PRIORITIZED": "#f5a524",
         "MISUNDERSTOOD": "#8b5cf6",
-        "PARTIAL_COVERAGE_HYPOTHESIS": "#8b5cf6",
         "COVERED": "#10b981",
-        "PUBLIC_MATCH": "#10b981",
         "REVIEW_REQUIRED": "#64748b",
     }.get(verdict, "#64748b")
 
