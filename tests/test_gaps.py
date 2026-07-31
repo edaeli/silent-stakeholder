@@ -8,7 +8,10 @@ from src.gaps import (
     GapThresholds,
     detect_gaps,
     deterministic_verdict,
+    evaluate_framing,
+    framing_probes,
     priority_is_low,
+    roadmap_text,
     tune_thresholds,
 )
 
@@ -65,8 +68,175 @@ def _roadmap():
     ]
 
 
+# ---------------------------------------------------------------------------
+# Framing fixtures: a need whose symptom and job use disjoint vocabulary, one
+# roadmap item speaking only the symptom's language, one only the job's.
+# ---------------------------------------------------------------------------
+
+_COMMITTED = {
+    "tier": "high",
+    "score": 0.9,
+    "is_low_priority": False,
+    "has_explicit_priority": True,
+}
+
+
+def _framed_need(**overrides):
+    need = {
+        "id": "N0001",
+        "latent_need": "Trust that a post makes it out intact",
+        "jtbd_statement": (
+            "publish a finished draft dependably even when the connection drops midway"
+        ),
+        "symptom": "export screen crashes and the upload window freezes",
+        "supporting_signal_ids": ["S0001"],
+        "opportunity_score": 14,
+    }
+    need.update(overrides)
+    return need
+
+
+def _symptom_item():
+    return {
+        "id": "R1001",
+        "type": "issue",
+        "title": "Fix export screen crash",
+        "body": (
+            "The export screen crashes and the upload window freezes on large posts. "
+            "Crash logs attached."
+        ),
+        "state": "open",
+        "labels": ["bug"],
+        "milestone": "7.0",
+        "created_at": "2025-12-01T00:00:00Z",
+        "updated_at": "2026-01-02T00:00:00Z",
+        "priority": dict(_COMMITTED),
+    }
+
+
+def _job_item():
+    return {
+        "id": "R1002",
+        "type": "issue",
+        "title": "Preserve drafts when the connection drops",
+        "body": "Publish a finished draft even if the connection drops midway.",
+        "state": "open",
+        "labels": ["enhancement"],
+        "milestone": "7.0",
+        "created_at": "2025-12-01T00:00:00Z",
+        "updated_at": "2026-01-02T00:00:00Z",
+        "priority": dict(_COMMITTED),
+    }
+
+
+def _filler_item():
+    return {
+        "id": "R1003",
+        "type": "issue",
+        "title": "Notification settings",
+        "body": "Committed notification controls.",
+        "state": "open",
+        "labels": [],
+        "milestone": "7.0",
+        "created_at": "2025-12-01T00:00:00Z",
+        "updated_at": "2026-01-02T00:00:00Z",
+        "priority": dict(_COMMITTED),
+    }
+
+
+def _detect(needs, roadmap):
+    return detect_gaps(
+        needs,
+        roadmap,
+        signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+        thresholds=GapThresholds(low=0.05, high=0.95),
+        include_covered=True,
+        as_of=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+
+
+def test_misunderstood_fires_on_symptom_only_coverage_and_cites_the_proof():
+    gaps = _detect([_framed_need()], [_symptom_item(), _filler_item()])
+    assert len(gaps) == 1
+    gap = gaps[0]
+    assert gap["verdict"] == "MISUNDERSTOOD"
+    # The cited item is the symptom-covering one: the proof, not the retrieval argmax.
+    assert gap["matched_roadmap_id"] == "R1001"
+    framing = gap["metadata"]["framing"]
+    assert framing["eligible"] and framing["misunderstood"]
+    assert framing["symptom_coverage"] >= 0.5 > framing["job_coverage"]
+    # The roadmap quote must be an exact substring so src/verify.py accepts it.
+    quote = gap["evidence"].get("roadmap_quote")
+    assert quote and quote["span"] in roadmap_text(_symptom_item())
+
+
+def test_misunderstood_flips_off_when_the_job_is_also_addressed():
+    """V1 flip: reachability alone proves nothing; discrimination is the claim."""
+
+    gaps = _detect([_framed_need()], [_symptom_item(), _job_item()])
+    assert len(gaps) == 1
+    assert gaps[0]["verdict"] != "MISUNDERSTOOD"
+    framing = gaps[0]["metadata"]["framing"]
+    assert framing["job_coverage"] >= 0.5
+
+
+def test_misunderstood_does_not_fire_when_framings_are_swapped():
+    """V2 swap: the gate measures asymmetry, not magnitude."""
+
+    swapped = _framed_need(
+        symptom=(
+            "publish a finished draft dependably even when the connection drops midway"
+        ),
+        jtbd_statement="export screen crashes and the upload window freezes",
+    )
+    gaps = _detect([swapped], [_symptom_item(), _filler_item()])
+    assert len(gaps) == 1
+    assert gaps[0]["verdict"] != "MISUNDERSTOOD"
+
+
+def test_inseparable_framings_are_ineligible_not_guessed():
+    """A need whose symptom and job share vocabulary cannot be MISUNDERSTOOD."""
+
+    degenerate = _framed_need(
+        symptom="the export crashes",
+        jtbd_statement="export without crashing",
+    )
+    gaps = _detect([degenerate], [_symptom_item(), _filler_item()])
+    assert len(gaps) == 1
+    framing = gaps[0]["metadata"]["framing"]
+    assert not framing["eligible"]
+    assert gaps[0]["verdict"] != "MISUNDERSTOOD"
+
+
+def test_probes_are_disjoint_equal_size_and_deterministic():
+    need = _framed_need()
+    df: dict[str, int] = {}
+    first = framing_probes(need, df=df, total=0)
+    second = framing_probes(need, df=df, total=0)
+    assert first == second
+    symptom_probe, job_probe = first
+    assert len(symptom_probe) == len(job_probe) > 0
+    assert not set(symptom_probe) & set(job_probe)
+
+
+def test_framing_verdict_outranks_the_low_similarity_gate():
+    """A symptom-covering item can sit below ``low``; the citation still wins."""
+
+    fired = {"misunderstood": True, "rationale": "covers symptom terms only"}
+    verdict, rationale = deterministic_verdict(
+        similarity=0.01,
+        symptom_similarity=0.0,
+        latent_similarity=0.0,
+        low_priority=False,
+        thresholds=GapThresholds(low=0.3, high=0.7),
+        framing=fired,
+    )
+    assert verdict == "MISUNDERSTOOD"
+    assert "symptom" in rationale
+
+
 def test_verdict_tree_has_deterministic_boundaries():
-    thresholds = GapThresholds(low=0.3, high=0.7, misunderstood_delta=0.15)
+    thresholds = GapThresholds(low=0.3, high=0.7)
     assert deterministic_verdict(
         similarity=0.29,
         symptom_similarity=0.9,
@@ -74,13 +244,6 @@ def test_verdict_tree_has_deterministic_boundaries():
         low_priority=True,
         thresholds=thresholds,
     )[0] == "IGNORED"
-    assert deterministic_verdict(
-        similarity=0.8,
-        symptom_similarity=0.9,
-        latent_similarity=0.7,
-        low_priority=False,
-        thresholds=thresholds,
-    )[0] == "MISUNDERSTOOD"
     assert deterministic_verdict(
         similarity=0.8,
         symptom_similarity=0.8,
@@ -95,6 +258,35 @@ def test_verdict_tree_has_deterministic_boundaries():
         low_priority=False,
         thresholds=thresholds,
     )[0] == "COVERED"
+    # Without a framing result the old similarity delta must NOT resurrect
+    # MISUNDERSTOOD: it was unreachable by construction on real data.
+    assert deterministic_verdict(
+        similarity=0.8,
+        symptom_similarity=0.99,
+        latent_similarity=0.1,
+        low_priority=False,
+        thresholds=thresholds,
+    )[0] == "COVERED"
+
+
+def test_evaluate_framing_reports_an_auditable_trail():
+    from src.gaps import _framing_terms, build_document_frequencies
+
+    roadmap = [_symptom_item(), _filler_item()]
+    term_sets = [frozenset(_framing_terms(roadmap_text(item))) for item in roadmap]
+    df = build_document_frequencies(term_sets)
+    result = evaluate_framing(
+        _framed_need(),
+        candidate_indices=[0, 1],
+        roadmap_rows=roadmap,
+        roadmap_term_sets=term_sets,
+        df=df,
+        total=len(term_sets),
+        thresholds=GapThresholds(),
+    )
+    assert result["symptom_probe"] and result["job_probe"]
+    assert result["symptom_item_id"] == "R1001"
+    assert "cutoff" in result["rationale"]
 
 
 def test_detect_gaps_matches_ids_and_preserves_exact_signal_quotes():
@@ -118,13 +310,13 @@ def test_detect_gaps_matches_ids_and_preserves_exact_signal_quotes():
         _roadmap(),
         signals=signals,
         embedder=KeywordEmbedder(),
-        thresholds=GapThresholds(low=0.1, high=0.6, misunderstood_delta=0.05),
+        thresholds=GapThresholds(low=0.1, high=0.6),
         as_of=datetime(2026, 1, 2, tzinfo=UTC),
     )
     assert len(gaps) == 1
     gap = gaps[0]
     assert gap["matched_roadmap_id"] == "R0001"
-    assert gap["verdict"] in {"MISUNDERSTOOD", "UNDER-PRIORITIZED"}
+    assert gap["verdict"] == "UNDER-PRIORITIZED"
     assert gap["evidence"]["signal_ids"] == ["S0001", "S0002"]
     assert gap["evidence"]["quotes"][0]["span"] == signals[0]["text"]
     assert gap["id"].startswith("G")
@@ -145,24 +337,15 @@ def test_thresholds_are_tunable_from_labeled_examples():
         {"similarity": 0.1, "label": "IGNORED"},
         {
             "similarity": 0.8,
-            "symptom_similarity": 0.8,
-            "latent_similarity": 0.8,
             "priority_is_low": True,
             "label": "UNDER-PRIORITIZED",
         },
-        {
-            "similarity": 0.8,
-            "symptom_similarity": 0.95,
-            "latent_similarity": 0.7,
-            "label": "MISUNDERSTOOD",
-        },
+        {"similarity": 0.8, "label": "COVERED"},
     ]
     tuned, metrics = tune_thresholds(
         examples,
         low_grid=[0.2],
         high_grid=[0.6],
-        delta_grid=[0.1],
     )
     assert tuned.low == 0.2
     assert metrics["accuracy"] == 1.0
-
