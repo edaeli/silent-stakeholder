@@ -175,12 +175,33 @@ result and the ingestion counts both match `docs/status/BLOCK-C.md` exactly on a
 
 ---
 
-## 7. Appendix — does it scale? (PPSSPP)
+## 7. Appendix — does it scale? (PPSSPP) — run, and it's not a clean win
 
-Same pipeline, same thresholds, same weights, run unchanged on `hrydgard/ppsspp`
-(`org.ppsspp.ppsspp`, ~9,771 reviews, 1,358 open issues) — no per-app retuning. If it holds up
-there without new calibration, that's the generalization argument, not a second training target.
-Confidence on this run stays explicitly uncalibrated, same as WordPress.
+Ran it, 2026-07-31: same pipeline, same code, no retuning, `hrydgard/ppsspp`
+(`org.ppsspp.ppsspp`). Real counts: **9,771 reviews → 8,316 signals, 1,320 open roadmap items**
+(close to `PLAN.md`'s pre-registered estimate). **Do not present this as a scale-robustness win —
+it surfaced a real bug instead:**
+
+- **14 of 15 needs (93%) are junk**, all following the same "Reliable `<word>`" pattern
+  (`Reliable psp`, `Reliable sound`, `Reliable hai`, `Reliable download`, ... down to `Reliable
+  its`) — this is the exact praise-cluster-becomes-a-need defect block-b was assigned to fix on
+  WordPress. It clearly did **not** carry over to this corpus/embedding path: **all 15 gaps came
+  back IGNORED**, 0 UNDER-PRIORITIZED, 0 MISUNDERSTOOD — a verdict distribution that itself is a
+  red flag (WordPress, same code, produced a real 3/3/0 split; PPSSPP produced 15/0/0, driven by
+  near-empty framing-probe vocabulary on generic titles).
+- Only one need out of fifteen reads as legitimate: **"Responsive, crash-free mobile work"**
+  (symptom coverage 49%, job coverage 68%) — the one gap worth citing if this run comes up at all.
+- **Do not use this appendix on stage as-is.** If asked "did you run this on PPSSPP," the honest
+  answer is: *"Yes — and it exposed that the junk-need fix doesn't generalize past WordPress's
+  corpus/embedding path. We're not hiding that; here's the exact failure mode."* That is a more
+  defensible answer than a claimed clean scale-out, and it's the truth.
+- **Flagged for block-b**, not fixed here (not block-e's lane): the fix that cleaned up WordPress's
+  needs needs to be checked against a second corpus before anyone calls it done. Possible lead:
+  the deterministic hashing-embedding fallback (used for both runs, no `sentence-transformers`
+  installed) may be too weak to separate PPSSPP's larger, noisier review set into non-generic
+  clusters — worth testing with real embeddings before concluding the fix itself is wrong.
+
+Confidence on this run is `null` on every gap, same as WordPress — that part behaved correctly.
 
 ---
 

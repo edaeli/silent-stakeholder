@@ -15,6 +15,21 @@ locally. **None of it is committed or will be** — `data/CLAUDE.md` forbids
 it outright, and it stays under `data/processed/` and `out/`, both
 gitignored. Only aggregate facts and public roadmap text go into docs/.
 
+**Then ran PPSSPP (the scale appendix) the same way — and it's a real
+finding, not a clean win.** 9,771 reviews -> 8,316 signals, 1,320 open
+roadmap items (matches `PLAN.md`'s estimate). **14 of 15 needs (93%) are
+junk**, all following the "Reliable `<word>`" pattern (`Reliable psp`,
+`Reliable sound`, `Reliable hai`, ... down to `Reliable its`) — the exact
+praise-cluster-becomes-a-need defect block-b fixed on WordPress. **It does
+not generalize to this corpus.** All 15 gaps came back IGNORED (0/0 for the
+other two verdicts) — itself a red flag, since WordPress produced a real
+3/3/0 split on the same code. Only one PPSSPP need is legitimate
+("Responsive, crash-free mobile work"). Updated `docs/SLIDES.md` §7 to
+report this honestly instead of claiming scale-robustness — see there for
+the full writeup and a possible lead (the deterministic hashing-embedding
+fallback may be too weak for PPSSPP's larger, noisier corpus; untested with
+real embeddings).
+
 This resolves almost every open item from the last two passes:
 - Real ranked top-5 now known (verdict, score, similarity, matched roadmap
   item) — answers "why is this #1."
@@ -63,18 +78,27 @@ below the top-5 cut either way.
   (`docs/blocks/BLOCK-E.md` decision) — confidence stays uncalibrated by
   design, not by omission (`calibrated_confidence: null` on every gap,
   confirmed in the real output too).
-- Flagging (not blocking): the "Reliable more" need above, for whoever owns
-  need-quality (block-b) to take a look at if there's time.
+- **Flagging for block-b (real bug, not mine to fix): the junk-need fix
+  does not generalize to PPSSPP** — 14/15 needs are "Reliable `<word>`"
+  junk there, vs. a clean 6/6 on WordPress with the same code. Worth
+  checking before anyone cites PPSSPP as a scale-robustness result. The
+  earlier WordPress-only flag ("Reliable more") was the same pattern in
+  miniature — this PPSSPP run makes it unambiguous that it's a real,
+  reproducible defect, not one odd cluster.
 
 ## Numbers others depend on
 - Worklist: **30 of 30 target pairs**, real WordPress data —
   `eval/labeling_worklist.json`.
-- Real verdict split (6 needs): 3 IGNORED / 3 UNDER-PRIORITIZED / 0
-  MISUNDERSTOOD. Top 5 by rank (score/verdict/need): see
+- WordPress real verdict split (6 needs): 3 IGNORED / 3 UNDER-PRIORITIZED /
+  0 MISUNDERSTOOD. Top 5 by rank (score/verdict/need): see
   `docs/SLIDES.md` §4.
-- All 6 gaps' matched roadmap items are state=open, priority tier=low.
+- All 6 WordPress gaps' matched roadmap items are state=open, priority
+  tier=low.
 - MISUNDERSTOOD: 0 on real WordPress corpus (confirmed independently); 1
   real verified example from the ExamplePress demo corpus
   (`Ga2525612f63f`, agree with verdict).
+- **PPSSPP: 9,771 reviews / 8,316 signals / 1,320 open roadmap items. 15
+  needs, 14 junk (93%), all 15 gaps IGNORED. Do not cite as a
+  scale-robustness result** — see `docs/SLIDES.md` §7.
 - No calibration is being pursued this sprint — confidence stays
   uncalibrated by design.
