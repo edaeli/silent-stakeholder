@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -194,6 +196,282 @@ def need_symptom_text(need: Mapping[str, Any] | Any) -> str:
     return symptom or str(row.get("latent_need") or "")
 
 
+def need_jtbd_text(need: Mapping[str, Any] | Any) -> str:
+    row = _mapping(need)
+    jtbd = str(row.get("jtbd_statement") or row.get("jtbd") or "").strip()
+    return jtbd or str(row.get("latent_need") or "")
+
+
+# ---------------------------------------------------------------------------
+# Framing coverage: the deterministic MISUNDERSTOOD gate
+# ---------------------------------------------------------------------------
+#
+# MISUNDERSTOOD means the roadmap answers what users *reported*, not what they
+# were *trying to do*.  Comparing two cosine scores cannot detect that: cosine
+# grows with probe length, so the longer latent+JTBD text out-scored the short
+# symptom text on every real gap (delta was negative on 34 of 34) and the old
+# similarity-difference branch was unreachable by construction.  Row-wise
+# normalization flips it the other way (fires on 34 of 34), because the shorter
+# probe's score row has lower variance.
+#
+# The replacement changes the formulation instead of the constant: split a need
+# into two *disjoint, equal-size* term probes -- words unique to the symptom
+# and words unique to the job -- and measure how much of each probe's IDF mass
+# the roadmap actually covers.  Equal probe size makes the comparison
+# length-fair with nothing to normalize; disjointness makes the probes
+# competing hypotheses rather than two views of one topic.  The embedding only
+# selects the candidate pool; the decision itself is lexical, deterministic,
+# and auditable term by term -- which also makes the verdict invariant to the
+# embedding backend.
+#
+# A need whose symptom and job share all their vocabulary gets an empty probe
+# and is *ineligible* rather than guessed at: if the two framings are not
+# separable, "the roadmap confused one for the other" is not a claim we can
+# support.  This is also what keeps template-generated junk needs out of the
+# MISUNDERSTOOD verdict entirely.
+
+_FRAMING_TOKEN_RE = re.compile(r"[a-z][a-z0-9'-]+")
+
+# Function words only.  Deliberately NOT included: "cannot", "without",
+# "every", "always", "never", "again" -- negation and repetition words carry
+# real framing signal in user needs.
+_FRAMING_STOPWORDS = frozenset(
+    ["a", "about", "above", "after", "all", "also", "am", "an", "and", "any", "are", "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but", "by", "could", "did", "do", "does", "doing", "down", "during", "each", "few", "for", "from", "further", "get", "gets", "had", "has", "have", "having", "he", "her", "here", "hers", "him", "his", "how", "i", "if", "in", "into", "is", "it", "its", "just", "me", "more", "most", "my", "no", "nor", "not", "now", "of", "off", "on", "once", "only", "or", "other", "our", "out", "over", "own", "same", "she", "should", "so", "some", "such", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this", "those", "through", "to", "too", "under", "until", "up", "very", "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will", "with", "would", "you", "your", "yours"]
+)
+
+# Tokens the need templates inject into nearly every symptom/jtbd string.
+# Left in place they would dominate probes by accident of phrasing.
+_TEMPLATE_TOKENS = frozenset(
+    ["app", "application", "apps", "feature", "features", "hypothesis", "issue", "issues", "need", "needed", "needs", "problem", "problems", "product", "report", "reported", "reports", "reliable", "reliably", "use", "used", "user", "users", "uses", "using", "want", "wanted", "wants"]
+)
+
+# Longest-first; a suffix is stripped only when at least four characters
+# remain, so stems stay prefix-substrings of their surface forms (which is
+# what lets quote search find them verbatim in roadmap text).
+_STEM_SUFFIXES = (
+    "ings",
+    "edly",
+    "ing",
+    "ers",
+    "ies",
+    "ied",
+    "est",
+    "es",
+    "ed",
+    "er",
+    "ly",
+    "s",
+)
+
+
+def _light_stem(token: str) -> str:
+    for suffix in _STEM_SUFFIXES:
+        if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+            return token[: -len(suffix)]
+    return token
+
+
+def _framing_terms(text: str) -> list[str]:
+    """Ordered, deduplicated content stems for one text."""
+
+    seen: dict[str, None] = {}
+    for raw in _FRAMING_TOKEN_RE.findall(str(text or "").casefold()):
+        token = raw.strip("'-")
+        if len(token) < 3 or token in _FRAMING_STOPWORDS or token in _TEMPLATE_TOKENS:
+            continue
+        stem = _light_stem(token)
+        if stem and stem not in _FRAMING_STOPWORDS and stem not in _TEMPLATE_TOKENS:
+            seen.setdefault(stem, None)
+    return list(seen)
+
+
+def build_document_frequencies(term_sets: Sequence[frozenset[str]]) -> dict[str, int]:
+    """Document frequency of every stem across the roadmap corpus."""
+
+    df: dict[str, int] = {}
+    for terms in term_sets:
+        for term in terms:
+            df[term] = df.get(term, 0) + 1
+    return df
+
+
+def _idf(term: str, df: Mapping[str, int], total: int) -> float:
+    return math.log((1.0 + total) / (1.0 + df.get(term, 0))) + 1.0
+
+
+def framing_probes(
+    need: Mapping[str, Any] | Any,
+    *,
+    df: Mapping[str, int],
+    total: int,
+    max_terms: int = 6,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Two disjoint, equal-size probes: symptom-only and job-only stems.
+
+    Shared vocabulary is removed from both sides and both probes are truncated
+    to the same size K, ranked by IDF over the roadmap corpus (ties broken
+    alphabetically, so the probes are fully deterministic).
+    """
+
+    symptom_terms = _framing_terms(need_symptom_text(need))
+    job_terms = _framing_terms(need_jtbd_text(need))
+    symptom_set, job_set = set(symptom_terms), set(job_terms)
+    symptom_only = [term for term in symptom_terms if term not in job_set]
+    job_only = [term for term in job_terms if term not in symptom_set]
+
+    def _rank(terms: list[str]) -> list[str]:
+        return sorted(terms, key=lambda term: (-_idf(term, df, total), term))
+
+    k = min(len(symptom_only), len(job_only), max_terms)
+    return tuple(_rank(symptom_only)[:k]), tuple(_rank(job_only)[:k])
+
+
+def term_coverage(
+    probe: Sequence[str],
+    item_terms: frozenset[str] | set[str],
+    *,
+    df: Mapping[str, int],
+    total: int,
+) -> tuple[float, list[str]]:
+    """Fraction of the probe's IDF mass present in one roadmap item.
+
+    Normalized by the probe's own mass, never the document's -- that is what
+    makes the score length-fair and comparable across the two framings.
+    """
+
+    if not probe:
+        return 0.0, []
+    matched = [term for term in probe if term in item_terms]
+    denominator = sum(_idf(term, df, total) for term in probe)
+    if denominator <= 0.0:
+        return 0.0, []
+    return sum(_idf(term, df, total) for term in matched) / denominator, matched
+
+
+def framing_quote(
+    item: Mapping[str, Any] | Any,
+    matched_terms: Sequence[str],
+    *,
+    df: Mapping[str, int],
+    total: int,
+) -> str:
+    """An exact-substring segment of the item containing the strongest match.
+
+    The span must survive :mod:`src.verify`'s exact-substring check, so every
+    candidate is verified with ``span in text`` before being returned and the
+    item title (the first line of ``roadmap_text``) is the final fallback.
+    """
+
+    text = roadmap_text(item)
+    if not text or not matched_terms:
+        return ""
+    ordered = sorted(matched_terms, key=lambda term: (-_idf(term, df, total), term))
+    lowered = text.lower()
+    for term in ordered:
+        position = lowered.find(term)
+        if position < 0:
+            continue
+        line_start = text.rfind("\n", 0, position) + 1
+        line_end = text.find("\n", position)
+        line_end = len(text) if line_end < 0 else line_end
+        sentence_start = text.rfind(". ", line_start, position)
+        sentence_start = line_start if sentence_start < 0 else sentence_start + 2
+        sentence_end = text.find(". ", position, line_end)
+        sentence_end = line_end if sentence_end < 0 else sentence_end + 1
+        span = text[sentence_start:sentence_end].strip()
+        if 0 < len(span) <= 240 and span in text:
+            return span
+        span = text[sentence_start : sentence_start + 240].strip()
+        if span and span in text:
+            return span
+    title = str(_mapping(item).get("title") or "").strip()
+    return title if title and title in text else ""
+
+
+def evaluate_framing(
+    need: Mapping[str, Any] | Any,
+    *,
+    candidate_indices: Sequence[int],
+    roadmap_rows: Sequence[Mapping[str, Any]],
+    roadmap_term_sets: Sequence[frozenset[str]],
+    df: Mapping[str, int],
+    total: int,
+    thresholds: GapThresholds,
+) -> dict[str, Any]:
+    """Run both framing retrievals over the candidate pool and decide.
+
+    MISUNDERSTOOD fires only when a majority of the *symptom's* distinctive
+    vocabulary is covered by some candidate while no candidate covers a
+    majority of the *job's* -- same measure, same cutoff, both sides.
+    """
+
+    symptom_probe, job_probe = framing_probes(need, df=df, total=total)
+    probe_size = len(symptom_probe)
+    result: dict[str, Any] = {
+        "eligible": probe_size >= thresholds.min_probe_terms,
+        "probe_size": probe_size,
+        "symptom_probe": list(symptom_probe),
+        "job_probe": list(job_probe),
+        "symptom_coverage": 0.0,
+        "job_coverage": 0.0,
+        "symptom_matched_terms": [],
+        "job_matched_terms": [],
+        "symptom_item_id": None,
+        "symptom_item_index": None,
+        "job_item_id": None,
+        "job_item_index": None,
+        "coverage_threshold": thresholds.framing_coverage,
+        "candidate_pool": len(candidate_indices),
+        "misunderstood": False,
+        "rationale": "",
+    }
+    if not result["eligible"]:
+        result["rationale"] = (
+            "symptom and job share too much vocabulary to separate "
+            f"({probe_size} distinctive terms < {thresholds.min_probe_terms}); "
+            "ineligible for MISUNDERSTOOD"
+        )
+        return result
+
+    for side, probe in (("symptom", symptom_probe), ("job", job_probe)):
+        best_cov, best_matched, best_index = 0.0, [], None
+        for index in candidate_indices:
+            coverage, matched = term_coverage(
+                probe, roadmap_term_sets[index], df=df, total=total
+            )
+            if coverage > best_cov:
+                best_cov, best_matched, best_index = coverage, matched, index
+        result[f"{side}_coverage"] = round(best_cov, 6)
+        result[f"{side}_matched_terms"] = best_matched
+        if best_index is not None:
+            result[f"{side}_item_index"] = int(best_index)
+            result[f"{side}_item_id"] = str(roadmap_rows[best_index].get("id") or "")
+
+    tau = thresholds.framing_coverage
+    symptom_hit = result["symptom_coverage"] >= tau
+    job_hit = result["job_coverage"] >= tau
+    result["misunderstood"] = bool(symptom_hit and not job_hit)
+    matched_n = len(result["symptom_matched_terms"])
+    job_n = len(result["job_matched_terms"])
+    if result["misunderstood"]:
+        result["rationale"] = (
+            f"roadmap item {result['symptom_item_id']} covers {matched_n} of "
+            f"{probe_size} terms distinctive to the reported symptom "
+            f"({result['symptom_coverage']:.0%} of IDF mass), while no candidate "
+            f"covers a majority of the job's {probe_size} distinctive terms "
+            f"(best {result['job_coverage']:.0%}); same measure, same "
+            f"{tau:.0%} cutoff, both sides"
+        )
+    else:
+        result["rationale"] = (
+            f"symptom coverage {result['symptom_coverage']:.0%} "
+            f"({matched_n}/{probe_size} terms), job coverage "
+            f"{result['job_coverage']:.0%} ({job_n}/{probe_size}); "
+            f"no one-sided majority at the {tau:.0%} cutoff"
+        )
+    return result
+
+
 def _snapshot_time(roadmap: Sequence[dict[str, Any]]) -> datetime | None:
     candidates: list[datetime] = []
     for item in roadmap:
@@ -258,17 +536,32 @@ def deterministic_verdict(
     latent_similarity: float,
     low_priority: bool,
     thresholds: GapThresholds,
+    framing: Mapping[str, Any] | None = None,
 ) -> tuple[str, str]:
-    """The complete offline verdict tree, including the ambiguous-band fallback."""
+    """The complete offline verdict tree, including the ambiguous-band fallback.
 
-    difference = symptom_similarity - latent_similarity
-    if similarity < thresholds.low:
-        return "IGNORED", "best roadmap similarity is below the low threshold"
-    if difference > thresholds.misunderstood_delta:
+    MISUNDERSTOOD is decided first, from framing coverage, and deliberately
+    sits *ahead of* the low-similarity gate: it is the only verdict backed by a
+    positive citation, and the aggregate cosine is exactly the number that used
+    to hide it (a symptom-covering item can sit below ``low`` because the
+    embedding scores the whole need text, not the framing).  The old
+    ``symptom_similarity - latent_similarity > delta`` rule is gone: measured
+    on the real corpus the delta was negative for 34 of 34 gaps -- cosine grows
+    with probe length, so the rule was unreachable by construction and no
+    threshold value could repair it.  ``symptom_similarity`` and
+    ``latent_similarity`` remain parameters because they are still reported in
+    the artifact and used by threshold tuning fixtures.
+    """
+
+    del symptom_similarity, latent_similarity  # reported upstream; not decisive here
+    if framing is not None and framing.get("misunderstood"):
         return (
             "MISUNDERSTOOD",
-            "roadmap matches the reported symptom more than the underlying job",
+            str(framing.get("rationale"))
+            or "roadmap covers the symptom's distinctive vocabulary but not the job's",
         )
+    if similarity < thresholds.low:
+        return "IGNORED", "best roadmap similarity is below the low threshold"
     if low_priority:
         return "UNDER-PRIORITIZED", "best roadmap match is explicitly or implicitly low priority"
     if similarity >= thresholds.high:
@@ -334,8 +627,16 @@ def detect_gaps(
     roadmap_vectors = backend.encode([roadmap_text(item) for item in roadmap_rows])
     latent_vectors = backend.encode([need_latent_text(need) for need in need_rows])
     symptom_vectors = backend.encode([need_symptom_text(need) for need in need_rows])
+    jtbd_vectors = backend.encode([need_jtbd_text(need) for need in need_rows])
     overall = cosine_similarity_matrix(latent_vectors, roadmap_vectors)
     symptoms = cosine_similarity_matrix(symptom_vectors, roadmap_vectors)
+    jtbds = cosine_similarity_matrix(jtbd_vectors, roadmap_vectors)
+
+    # Lexical corpus statistics for the framing gate: computed once, reused for
+    # every need.  The embedding retrieves candidates; these decide MISUNDERSTOOD.
+    roadmap_term_sets = [frozenset(_framing_terms(roadmap_text(item))) for item in roadmap_rows]
+    document_frequencies = build_document_frequencies(roadmap_term_sets)
+    corpus_size = len(roadmap_term_sets)
 
     signal_lookup = {
         str(row["id"]): row for row in (_mapping(signal) for signal in (signals or []))
@@ -343,16 +644,33 @@ def detect_gaps(
     reference = _parse_datetime(as_of) if as_of is not None else _snapshot_time(roadmap_rows)
     gaps: list[dict[str, Any]] = []
     for index, need in enumerate(need_rows):
-        best_index = int(np.argmax(overall[index]))
+        ranking = np.argsort(-overall[index], kind="stable")
+        pool = [int(i) for i in ranking[: settings.candidate_pool]]
+        framing = evaluate_framing(
+            need,
+            candidate_indices=pool,
+            roadmap_rows=roadmap_rows,
+            roadmap_term_sets=roadmap_term_sets,
+            df=document_frequencies,
+            total=corpus_size,
+            thresholds=settings,
+        )
+        # For MISUNDERSTOOD the *proof* is the symptom-covering item, so that
+        # is the item the gap must cite; every similarity number is then
+        # recomputed against the same item so the artifact stays coherent.
+        best_index = int(ranking[0])
+        if framing["misunderstood"] and framing["symptom_item_index"] is not None:
+            best_index = int(framing["symptom_item_index"])
         item = roadmap_rows[best_index]
         matched_id = str(item["id"])
         similarity = max(0.0, min(1.0, float(overall[index, best_index])))
         symptom_similarity = max(
             0.0, min(1.0, float(symptoms[index, best_index]))
         )
-        # Overall is the latent need + JTBD embedding and is the roadmap coverage
-        # score; keeping it separately named makes the delta auditable.
-        latent_similarity = similarity
+        # The genuinely parallel construction: the JTBD sentence alone against
+        # the same matched item.  (This used to be a straight alias of
+        # ``similarity``, which made the reported delta a length artifact.)
+        latent_similarity = max(0.0, min(1.0, float(jtbds[index, best_index])))
         is_low, low_reasons = priority_is_low(
             item, as_of=reference, thresholds=settings
         )
@@ -362,10 +680,26 @@ def detect_gaps(
             latent_similarity=latent_similarity,
             low_priority=is_low,
             thresholds=settings,
+            framing=framing,
         )
         roadmap_quote: str | None = None
         used_adjudicator = False
-        if settings.low <= similarity < settings.high and adjudicator is not None:
+        if verdict == "MISUNDERSTOOD":
+            span = framing_quote(
+                item,
+                framing["symptom_matched_terms"],
+                df=document_frequencies,
+                total=corpus_size,
+            )
+            if span:
+                roadmap_quote = span
+        # The LLM adjudicator never overrides a framing-backed MISUNDERSTOOD:
+        # that verdict carries its own deterministic citation.
+        if (
+            not framing["misunderstood"]
+            and settings.low <= similarity < settings.high
+            and adjudicator is not None
+        ):
             try:
                 adjudicated = _validate_adjudication(
                     adjudicator.adjudicate(
@@ -441,8 +775,11 @@ def detect_gaps(
                     "thresholds": {
                         "low": settings.low,
                         "high": settings.high,
-                        "misunderstood_delta": settings.misunderstood_delta,
+                        "framing_coverage": settings.framing_coverage,
+                        "min_probe_terms": settings.min_probe_terms,
+                        "candidate_pool": settings.candidate_pool,
                     },
+                    "framing": framing,
                     "adjudication": "llm" if used_adjudicator else "deterministic",
                     "as_of": reference.isoformat() if reference else None,
                 },
@@ -463,43 +800,45 @@ def tune_thresholds(
     base: GapThresholds | None = None,
     low_grid: Sequence[float] = (0.15, 0.20, 0.25, 0.30, 0.35),
     high_grid: Sequence[float] = (0.40, 0.45, 0.50, 0.55, 0.60, 0.65),
-    delta_grid: Sequence[float] = (0.05, 0.10, 0.15, 0.20),
 ) -> tuple[GapThresholds, dict[str, float]]:
-    """Grid-tune the inspectable decision gate against hand-labeled pairs."""
+    """Grid-tune the similarity gates against hand-labeled pairs.
+
+    Only ``low`` and ``high`` are tuned.  The MISUNDERSTOOD gate is governed by
+    ``framing_coverage``, which is deliberately *not* grid-searched: 0.5 means
+    "a majority of the probe's distinctive terms" and tuning it would turn the
+    one untuned, defensible constant in the system into a fitted parameter.
+    """
 
     if not labeled_pairs:
         raise ValueError("at least one labeled pair is required")
     current = base or GapThresholds()
-    best: tuple[float, float, float, float, float] | None = None
+    best: tuple[float, float, float, float] | None = None
     for low in sorted(set(map(float, low_grid))):
         for high in sorted(set(map(float, high_grid))):
             if low >= high:
                 continue
-            for delta in sorted(set(map(float, delta_grid))):
-                candidate = replace(
-                    current, low=low, high=high, misunderstood_delta=delta
+            candidate = replace(current, low=low, high=high)
+            correct = 0
+            for pair in labeled_pairs:
+                predicted, _ = deterministic_verdict(
+                    similarity=float(pair["similarity"]),
+                    symptom_similarity=float(
+                        pair.get("symptom_similarity", pair["similarity"])
+                    ),
+                    latent_similarity=float(
+                        pair.get("latent_similarity", pair["similarity"])
+                    ),
+                    low_priority=bool(pair.get("priority_is_low", False)),
+                    thresholds=candidate,
                 )
-                correct = 0
-                for pair in labeled_pairs:
-                    predicted, _ = deterministic_verdict(
-                        similarity=float(pair["similarity"]),
-                        symptom_similarity=float(
-                            pair.get("symptom_similarity", pair["similarity"])
-                        ),
-                        latent_similarity=float(
-                            pair.get("latent_similarity", pair["similarity"])
-                        ),
-                        low_priority=bool(pair.get("priority_is_low", False)),
-                        thresholds=candidate,
-                    )
-                    correct += predicted == str(pair["label"]).upper()
-                accuracy = correct / len(labeled_pairs)
-                # Deterministic tie-break: highest accuracy, then narrowest
-                # ambiguous band, then lexicographically smallest parameters.
-                key = (accuracy, -(high - low), -low, -high, -delta)
-                if best is None or key > (best[0], best[1], best[2], best[3], best[4]):
-                    best = (accuracy, -(high - low), -low, -high, -delta)
-                    best_settings = candidate
+                correct += predicted == str(pair["label"]).upper()
+            accuracy = correct / len(labeled_pairs)
+            # Deterministic tie-break: highest accuracy, then narrowest
+            # ambiguous band, then lexicographically smallest parameters.
+            key = (accuracy, -(high - low), -low, -high)
+            if best is None or key > best:
+                best = key
+                best_settings = candidate
     assert best is not None
     return best_settings, {
         "accuracy": best[0],
