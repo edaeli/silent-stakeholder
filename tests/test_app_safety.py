@@ -1,0 +1,132 @@
+"""Safety invariants for the judge-facing explorer.
+
+These protect three failures that are worse than a broken page: showing an
+unverified quote as if it were verified, showing synthetic data without saying
+so, and presenting numbers produced by code that is no longer checked out.
+
+The app module executes Streamlit calls at import time, so the pure helpers are
+extracted from the AST and exercised directly. That keeps the tests offline,
+fast, and free of a Streamlit runtime dependency.
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_helper(name: str) -> Any:
+    """Compile one top-level function out of app.py without running the page."""
+
+    tree = ast.parse((ROOT / "app.py").read_text(encoding="utf-8"))
+    node = next(
+        item
+        for item in tree.body
+        if isinstance(item, ast.FunctionDef) and item.name == name
+    )
+    namespace: dict[str, Any] = {"hashlib": hashlib, "ROOT": ROOT, "Any": Any}
+    exec(  # noqa: S102 - compiling our own source, not user input
+        compile(ast.Module(body=[node], type_ignores=[]), "<app-helper>", "exec"),
+        namespace,
+    )
+    return namespace[name]
+
+
+def _verdict_colors() -> dict[str, str]:
+    tree = ast.parse((ROOT / "app.py").read_text(encoding="utf-8"))
+    node = next(
+        item
+        for item in tree.body
+        if isinstance(item, ast.Assign)
+        and any(getattr(t, "id", None) == "VERDICT_COLORS" for t in item.targets)
+    )
+    namespace: dict[str, Any] = {}
+    exec(  # noqa: S102 - our own source
+        compile(ast.Module(body=[node], type_ignores=[]), "<app-colors>", "exec"),
+        namespace,
+    )
+    return namespace["VERDICT_COLORS"]
+
+
+def test_every_shipped_planning_state_has_a_colour() -> None:
+    """Both verdict vocabularies must resolve, or real rows render grey.
+
+    The cards colour by ``public_planning_state``, not ``verdict``. Removing the
+    planning-state keys once made 100% of rows grey on every artifact because
+    real gaps always carry that metadata.
+    """
+
+    colors = _verdict_colors()
+    grey = "#64748b"
+    payload = json.loads(
+        (ROOT / "examples" / "demo" / "top_gaps.json").read_text(encoding="utf-8")
+    )
+    rows = payload["gaps"] if isinstance(payload, dict) else payload
+    assert rows
+    for row in rows:
+        metadata = row.get("metadata") or {}
+        state = str(metadata.get("public_planning_state") or row["verdict"]).upper()
+        assert state in colors, f"{state} has no colour and would render grey"
+        assert colors[state] != grey, f"{state} falls back to the grey default"
+
+
+def test_stale_artifact_is_detected_in_both_directions() -> None:
+    """A fresh artifact must pass, and a drifted hash must be caught."""
+
+    stale_artifact_reasons = _load_helper("stale_artifact_reasons")
+    manifest = json.loads(
+        (ROOT / "examples" / "demo" / "run_manifest.json").read_text(encoding="utf-8")
+    )
+
+    assert stale_artifact_reasons(manifest) == []
+
+    drifted_config = json.loads(json.dumps(manifest))
+    drifted_config["reproducibility"]["pipeline_config_sha256"] = "0" * 64
+    assert stale_artifact_reasons(drifted_config)
+
+    drifted_code = json.loads(json.dumps(manifest))
+    drifted_code["reproducibility"]["inference_contract_sha256"] = "0" * 64
+    assert stale_artifact_reasons(drifted_code)
+
+    # A manifest with no reproducibility block cannot be judged, and must not
+    # produce a false stale warning.
+    assert stale_artifact_reasons({}) == []
+
+
+def test_only_verified_spans_are_offered_for_display() -> None:
+    """A quote is displayable only when the verifier marked that span valid.
+
+    The app previously fell back to the full raw signal text when a quote was
+    missing, which on screen is indistinguishable from a verified quote.
+    """
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "verification.json" in source, "the app must load verification records"
+    assert 'first(source, "text", "review"' not in source, (
+        "the raw-signal-text fallback must stay removed: it renders unverified "
+        "text that looks identical to a verified quote"
+    )
+
+
+def test_demo_fixture_spans_all_verify() -> None:
+    """The shipped fixture must not need the gate to hide anything."""
+
+    demo = ROOT / "examples" / "demo"
+    verification = json.loads((demo / "verification.json").read_text(encoding="utf-8"))
+    records = (
+        verification["verification"]
+        if isinstance(verification, dict)
+        else verification
+    )
+    assert records
+    for record in records:
+        reports = record.get("quote_reports") or []
+        assert reports, f"gap {record.get('gap_id')} has no quote reports"
+        assert all(item.get("valid") for item in reports), (
+            f"gap {record.get('gap_id')} ships an unverified span"
+        )

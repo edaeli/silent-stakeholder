@@ -25,7 +25,23 @@ Both audit P0s in this lane are now **closed**; one smaller item remains.
    nothing succeeded, need text actually from offline frames. Manifest also
    records `code_version` (git SHA) and `embedding.requested_backend` alongside
    the actual class.
-3. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
+3. ~~UI shows no decision evidence~~ — **fixed.** Audit item #4 listed six
+   requirements; the first pass only did two. Each gap card now carries a
+   *"Why this verdict — open the arithmetic"* expander rendering the
+   `score_breakdown` (formula, terms, and the not-a-probability caveat),
+   `weakest_assumption` with what would change it, `counterevidence`, and
+   `verdict_stability`. A borderline verdict raises a warning naming the gate,
+   the flip target, and the margin. The pipeline already computed all of this;
+   the UI simply never showed it.
+4. ~~No stale-artifact detection~~ — **fixed.** `stale_artifact_reasons()`
+   recomputes `pipeline_config_sha256` and `inference_contract_sha256` against
+   the checkout and blocks with a red banner on mismatch. Tested in both
+   directions — a fresh artifact must pass and a drifted hash must be caught.
+5. ~~No committed UI test coverage~~ — **fixed.** `tests/test_app_safety.py`
+   (4 tests) pins: every shipped `public_planning_state` resolves to a
+   non-grey colour, stale detection works both ways, the raw-signal-text
+   fallback stays deleted, and every shipped fixture span verifies.
+6. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
    page chrome carrying no model or user content, so they are safe today, but
    they are a standing invitation to interpolate untrusted text later.
 

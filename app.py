@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -161,6 +162,42 @@ roadmap_by_id = {str(first(row, "id", "roadmap_id", default="")): row for row in
 verification_by_gap = {str(row.get("gap_id") or ""): row for row in verifications}
 
 
+def stale_artifact_reasons(manifest: dict[str, Any]) -> list[str]:
+    """Compare the manifest's recorded hashes against the checked-out code.
+
+    A cached artifact can outlive the code that produced it. Rendering it as
+    current is how a demo ends up defending numbers the pipeline no longer
+    produces, so the mismatch is surfaced rather than silently tolerated.
+    """
+    repro = manifest.get("reproducibility")
+    if not isinstance(repro, dict):
+        return []
+    reasons: list[str] = []
+
+    config_path = ROOT / "config" / "pipeline.json"
+    recorded_config = repro.get("pipeline_config_sha256")
+    if recorded_config and config_path.exists():
+        current = hashlib.sha256(config_path.read_bytes()).hexdigest()
+        if current != recorded_config:
+            reasons.append("`config/pipeline.json` changed since this run")
+
+    files = repro.get("inference_contract_files")
+    recorded_contract = repro.get("inference_contract_sha256")
+    if recorded_contract and isinstance(files, list) and files:
+        digest = hashlib.sha256()
+        try:
+            for name in sorted(str(item) for item in files):
+                digest.update(name.encode("utf-8"))
+                digest.update(b"\0")
+                digest.update((ROOT / name).read_bytes())
+                digest.update(b"\0")
+        except OSError:
+            return reasons
+        if digest.hexdigest() != recorded_contract:
+            reasons.append("pipeline code (`needs`/`gaps`/`verify`) changed since this run")
+    return reasons
+
+
 def verified_spans(gap_id: str) -> tuple[dict[str, str], bool]:
     """Return {signal_id: verified span} and whether a verification record exists.
 
@@ -194,6 +231,16 @@ if demo_mode:
         '<div class="demo">DEMO DATA — these are synthetic fixtures for interface and contract '
         "testing, not product findings.</div>",
         unsafe_allow_html=True,
+    )
+
+_stale = stale_artifact_reasons(manifest if isinstance(manifest, dict) else {})
+if _stale:
+    st.error(
+        "**Stale artifact.** These results were produced by code or configuration that no "
+        "longer matches this checkout, so the numbers on screen may not be what the pipeline "
+        "would produce now: "
+        + "; ".join(_stale)
+        + ". Re-run before presenting."
     )
 
 scope = manifest.get("scope", {})
@@ -249,6 +296,66 @@ with overview_tab:
                 right.caption(f"Evidence score: {confidence:.3f} (uncalibrated)")
             else:
                 right.caption(f"{confidence_kind.title()}: {confidence:.3f}")
+
+            stability = metadata.get("verdict_stability")
+            if isinstance(stability, dict) and stability.get("borderline"):
+                st.warning(
+                    f"**Borderline verdict.** Flips to "
+                    f"{stability.get('flips_to', '?')} if the "
+                    f"`{stability.get('governing_gate', '?')}` gate moved by "
+                    f"{float(stability.get('margin_to_flip') or 0):.4f}. "
+                    "That gate is an unfitted default — treat this as a soft label."
+                )
+
+            # Every number on a card must be openable in one click, or a judge
+            # will ask about exactly the one that is not.
+            with st.expander("Why this verdict — open the arithmetic"):
+                if isinstance(stability, dict):
+                    st.markdown("**Verdict stability**")
+                    st.caption(str(stability.get("note") or ""))
+
+                breakdown = metadata.get("score_breakdown")
+                if isinstance(breakdown, dict):
+                    st.markdown("**Score arithmetic**")
+                    st.caption(str(breakdown.get("formula") or ""))
+                    caveat = breakdown.get("not_a_probability")
+                    if caveat:
+                        st.info(str(caveat))
+                    terms = breakdown.get("terms") or breakdown.get("contributions")
+                    if isinstance(terms, list) and terms:
+                        st.dataframe(terms, use_container_width=True, hide_index=True)
+                    else:
+                        st.json(
+                            {
+                                k: v
+                                for k, v in breakdown.items()
+                                if k not in {"formula", "not_a_probability", "terms"}
+                            }
+                        )
+
+                weakest = metadata.get("weakest_assumption")
+                if isinstance(weakest, dict) and weakest.get("factor"):
+                    st.markdown("**Weakest assumption** (stated by us, not left to be found)")
+                    st.write(f"{weakest.get('factor')} — {weakest.get('why', '')}")
+                    if weakest.get("what_would_change_it"):
+                        st.caption(f"What would change it: {weakest['what_would_change_it']}")
+
+                counter = metadata.get("counterevidence")
+                if isinstance(counter, dict):
+                    count = int(counter.get("count") or 0)
+                    st.markdown("**Counterevidence**")
+                    if count:
+                        st.write(
+                            f"{count} cited signal(s) read as positive about this area "
+                            f"({float(counter.get('share_of_evidence') or 0):.0%} of evidence)."
+                        )
+                        for row in counter.get("detail") or []:
+                            st.caption(str(row))
+                    else:
+                        st.caption(
+                            "No cited signal contradicts this need "
+                            f"({counter.get('basis', 'n/a')})."
+                        )
 
 with evidence_tab:
     selected = st.selectbox(
