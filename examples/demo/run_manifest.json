@@ -4,7 +4,7 @@
     "label_count": 0,
     "status": "uncalibrated_evidence_score_not_probability"
   },
-  "code_version": "4cb8e54fa7ae42e13e720afdb4f038b31241dc65",
+  "code_version": "7aa16863e42f9f406ef1cadf0e7b4c8a33ebf49b",
   "counts": {
     "candidate_gaps": 4,
     "needs": 4,
@@ -18,7 +18,7 @@
     "model": null,
     "requested_backend": "hashing"
   },
-  "generated_at": "2026-07-31T20:37:47.156207+00:00",
+  "generated_at": "2026-07-31T20:46:09.892460+00:00",
   "inputs": {
     "roadmap_sha256": "2abcf10304e11f74c848c1efe14687aff2c506664fbf2cb24d168a74ccdc365f",
     "signals_sha256": "d2579b4667dbbae187fce33c5ed52688929ffbd4f2b3cdd3e0dd601a924a62f1"
@@ -42,7 +42,7 @@
       "src/gaps.py",
       "src/verify.py"
     ],
-    "inference_contract_sha256": "922f9b263050fdd9259019790790892e62865fb6316ae9652fbbe59d87bcb04c",
+    "inference_contract_sha256": "57ba5e6057b52d443bf5e3a39560c029f84d61ae05437bdaca41ba2ade13690a",
     "pipeline_config_sha256": "d4ac9ee65e9348d5cc140757d777539551ea9dff3cf812abbda373a364ea5d0c",
     "random_seed": 42
   },

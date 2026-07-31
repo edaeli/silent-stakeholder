@@ -569,6 +569,54 @@ def test_priority_gate_reports_reasons():
     assert any("tier" in reason for reason in reasons)
 
 
+def test_explicit_high_priority_outranks_every_structural_proxy():
+    """An issue the maintainers labelled High is not UNDER-PRIORITIZED.
+
+    `priority_is_low` was a bare OR over reasons, so "no committed release
+    milestone" alone marked an item low. On the real roadmap 770 of 774 open
+    items satisfy at least one structural proxy, so without this veto the
+    verdict carries almost no information -- and it produces a false claim
+    about the reader's own board for the 11 issues WordPress marked High.
+    """
+
+    item = {
+        "id": "R2001",
+        "type": "issue",
+        "title": "Editor: post contains local changes even when the user did not edit",
+        "body": "Reported repeatedly.",
+        "state": "open",
+        "labels": ["[Pri] High", "[Type] Bug"],
+        "milestone": None,  # no milestone, and open for years
+        "created_at": "2019-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "priority": {
+            "tier": "high",
+            "score": 0.85,
+            "is_low_priority": False,
+            "has_explicit_priority": True,
+            "matched_labels": ["[Pri] High"],
+            "reasons": [],
+        },
+    }
+    low, reasons = priority_is_low(item, as_of=datetime(2026, 8, 1, tzinfo=UTC))
+
+    assert low is False
+    assert any("labelled this high" in reason for reason in reasons)
+
+    # An explicitly LOW label still reads low -- the veto is one-directional.
+    item["labels"] = ["[Pri] Low"]
+    item["priority"] = {
+        "tier": "low",
+        "score": 0.35,
+        "is_low_priority": True,
+        "has_explicit_priority": True,
+        "matched_labels": ["[Pri] Low"],
+        "reasons": [],
+    }
+    low_again, _ = priority_is_low(item, as_of=datetime(2026, 8, 1, tzinfo=UTC))
+    assert low_again is True
+
+
 def test_thresholds_are_tunable_from_labeled_examples():
     examples = [
         {"similarity": 0.1, "label": "IGNORED"},

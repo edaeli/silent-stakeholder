@@ -552,10 +552,24 @@ def priority_is_low(
             "mapping form."
         ) from exc
     reasons: list[str] = []
+    tier = str(priority.get("tier") or "").casefold()
+
+    # An explicit priority label from the maintainers outranks every structural
+    # proxy below it.  Those proxies -- no milestone, open a long time, a
+    # distant due date -- are inferences about what a team probably thinks; a
+    # `[Pri] High` label is a statement of what they actually said. Reading an
+    # issue the maintainers marked High as UNDER-PRIORITIZED because it has no
+    # milestone is a false claim about the reader's own board, and on the
+    # WordPress roadmap 770 of 774 items satisfy at least one structural proxy,
+    # so without this veto the verdict carries almost no information.
+    if priority.get("has_explicit_priority") is True and tier in {"critical", "high"}:
+        return False, [
+            f"maintainers labelled this {tier} priority; explicit priority "
+            "outranks structural proxies"
+        ]
 
     if priority.get("is_low_priority") is True:
         reasons.append("ingest priority metadata marks the item low")
-    tier = str(priority.get("tier") or "").casefold()
     if tier in {"low", "backlog"}:
         reasons.append(f"priority tier is {tier}")
     try:
