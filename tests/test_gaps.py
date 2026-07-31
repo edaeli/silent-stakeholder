@@ -196,6 +196,67 @@ def test_misunderstood_does_not_fire_when_framings_are_swapped():
     assert gaps[0]["verdict"] != "MISUNDERSTOOD"
 
 
+def test_one_sided_majority_below_the_margin_floor_does_not_fire():
+    """REQ-E-03: two independent reviewers rejected verdicts decided this way.
+
+    A one-sided majority (symptom_coverage >= tau > job_coverage) is not
+    sufficient on its own -- the two numbers must also be separated by at
+    least ``min_coverage_margin``, or the "majority" is indistinguishable
+    from complaint-generic vocabulary carrying the symptom probe past the
+    cutoff by a few points.
+    """
+
+    need = _framed_need()
+    # Partially covers both probes: symptom clears 50%, job does not, and the
+    # two are close enough together that a low floor rejects it while a
+    # default-strength floor accepts it -- isolating the margin mechanism
+    # itself rather than depending on hand-tuned exact percentages.
+    item = {
+        "id": "R2001",
+        "type": "issue",
+        "title": "Crash export freezes on screen window",
+        "body": (
+            "The crash export freezes on screen window. Connection drops "
+            "during draft dependably."
+        ),
+        "state": "open",
+        "labels": [],
+        "milestone": "7.0",
+        "created_at": "2025-12-01T00:00:00Z",
+        "updated_at": "2026-01-02T00:00:00Z",
+        "priority": dict(_COMMITTED),
+    }
+
+    lenient = detect_gaps(
+        [need],
+        [item, _filler_item()],
+        signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+        thresholds=GapThresholds(low=0.05, high=0.95, min_coverage_margin=0.10),
+        include_covered=True,
+        as_of=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    lenient_framing = lenient[0]["metadata"]["framing"]
+    assert lenient_framing["symptom_coverage"] >= 0.5 > lenient_framing["job_coverage"]
+    margin = lenient_framing["coverage_margin"]
+    assert lenient_framing["misunderstood"] is True
+
+    strict = detect_gaps(
+        [need],
+        [item, _filler_item()],
+        signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+        thresholds=GapThresholds(low=0.05, high=0.95, min_coverage_margin=margin + 0.05),
+        include_covered=True,
+        as_of=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    strict_framing = strict[0]["metadata"]["framing"]
+    # Same coverage numbers, same one-sided majority -- only the floor moved.
+    assert strict_framing["symptom_coverage"] == lenient_framing["symptom_coverage"]
+    assert strict_framing["job_coverage"] == lenient_framing["job_coverage"]
+    assert strict_framing["misunderstood"] is False
+    assert "margin" in strict_framing["rationale"] and "REQ-E-03" in strict_framing["rationale"]
+    assert strict[0]["verdict"] != "MISUNDERSTOOD"
+
+
 def test_inseparable_framings_are_ineligible_not_guessed():
     """A need whose symptom and job share vocabulary cannot be MISUNDERSTOOD."""
 

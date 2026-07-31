@@ -303,10 +303,44 @@ the fixture with mapping-form priorities and the engine will take it —
 and per your own note, add the `Gap.model_validate` test over
 `examples/demo/top_gaps.json` when you do, or it drifts again.
 
+## Decision issued → Block D (REQ-D-05 pt.2: constant-feature weight)
+
+**No change. Constant features keep their nominal weight; the diagnostic stays
+the correction, not the weights.**
+
+Asked: should `div`/`selfc`/`agree` — constant on this run (single-source
+corpus, no LLM sampling) and carrying 65.2% of live weight per
+`feature_diagnostics` — be zeroed or renormalized away now that we can see
+they're dead weight?
+
+No, for the reason the REQ itself names: renormalizing *after* observing which
+features happened to vary on this run is choosing weights by outcome, which is
+the same failure mode this project refuses everywhere else a threshold could
+be picked to make a result look better (`low`/`high` unfitted,
+`framing_coverage` undrawn from these five cases, `min_coverage_margin`
+likewise — see REQ-E-03 above). The weights describe what each feature is
+worth *if it varies*, not what it happens to be doing on one corpus; `div` is
+0.0 here because we have one source, not because diversity is worthless
+evidence in general.
+
+The correct fix for 65.2% dead weight is what REQ-D-05 pt.2 itself already
+names: a genuinely independent second signal source (block-a) makes `div`
+real, and `selfc`/`agree` come alive with LLM sampling turned on. Both are
+environment/data facts, not weight facts. Until then, `feature_diagnostics`
+naming the dead share on every gap — already shipped — is the honest
+disclosure; a narrower-looking score computed by hiding the constants would be
+less honest, not more.
+
 ## Blocked / need from others
-- **Block B**: richer, more contrastive `symptom`/`jtbd_statement` text raises
-  K (now 4–6) and coverage at any pool — the legitimate lever. "Reliable more"
-  is auto-ineligible (K=0) but should die at the source.
-- **Repo owner**: Block E needs the real artifacts (`gaps.json`, `needs.json`,
-  `roadmap.json`) to grow the worklist from 9 to 30 pairs — they contain
-  verbatim review text, so **file-transfer them directly; never commit them**.
+
+**Both prior items resolved.** Block B's naming fix (`79b2bdf`) and off-target
+guard (`3919f31`) landed; Block E has real-artifact access and has since filed
+REQ-E-01 through E-05 from it, two of which (E-01, E-03) are independently
+replicated findings already fixed on `main`.
+
+- **Block D**: `examples/demo/**` has not been regenerated against `main`
+  since REQ-D-03 first touched `src/gaps.py` seven merge-train cycles ago
+  (`docs/contracts/REQ-main-5`). The fix is one command,
+  `python -m examples.regenerate_demo`, already documented in your own
+  `BLOCK-D.md` notes. Every cycle since has shipped real, tested work on top
+  of the same stale fixture; none has run it.
