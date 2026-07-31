@@ -111,6 +111,12 @@ and its output is inspectable by whoever holds the run.
 - **"What does the demo actually show?"** → Fixed: block-d regenerated it
   from real pipeline code (commit `3830175`), regression-tested so it can't
   drift back.
+- **"Did you run this on PPSSPP?"** → Yes, and be ready for the honest
+  follow-up: 14 of 15 needs came back as "Reliable `<word>`" junk (93%),
+  the exact praise-cluster bug block-b fixed on WordPress, not generalized.
+  **Don't present PPSSPP as a scale win.** The correct answer is "we ran it,
+  found a real generalization gap, and we're not hiding it" —
+  `docs/SLIDES.md` §7.
 
 ---
 
@@ -121,8 +127,11 @@ Much shorter list now:
 1. **The 30-pair worklist isn't labeled yet.** Data exists; the two-human
    independent-labeling step (`docs/LABELING_INSTRUCTIONS.md`) still needs
    doing before the demo.
-2. **PPSSPP appendix has not actually been run.** If asked "did you run this
-   on PPSSPP," today's honest answer is still "not yet."
+2. **PPSSPP's junk-need regression needs an owner.** Run, and it surfaced a
+   real bug (14/15 needs junk) rather than validating scale. Someone
+   (block-b, or the lead) needs to decide: fix it before the demo, or drop
+   the PPSSPP appendix from the deck entirely rather than present a broken
+   result.
 3. **No live fabrication-test walkthrough has been rehearsed on stage** —
    the mechanism and a real `out/verification.json` both exist now, but
    nobody has practiced opening one and reading it live under time pressure.
