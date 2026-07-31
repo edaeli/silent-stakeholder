@@ -1,5 +1,4 @@
 {
-  "schema_version": "1.0",
   "mode": "demo_fixture",
   "needs": [
     {
@@ -29,7 +28,8 @@
         "temporal_scope": {
           "evidence_end": "2026-06-15T09:00:00+00:00",
           "evidence_start": "2026-06-15T09:00:00+00:00"
-        }
+        },
+        "unnameable_clusters_dropped": 0
       },
       "opportunity_score": 14.090103,
       "root_cause_hypothesis": "Repeated evidence around editor suggests an unreliable or incomplete workflow; product telemetry is needed to confirm the cause.",
@@ -73,7 +73,8 @@
         "temporal_scope": {
           "evidence_end": "2026-06-15T09:00:00+00:00",
           "evidence_start": "2026-06-15T09:00:00+00:00"
-        }
+        },
+        "unnameable_clusters_dropped": 0
       },
       "opportunity_score": 12.920137,
       "root_cause_hypothesis": "Repeated evidence around comment suggests an unreliable or incomplete workflow; product telemetry is needed to confirm the cause.",
@@ -113,7 +114,8 @@
         "temporal_scope": {
           "evidence_end": "2026-06-15T09:00:00+00:00",
           "evidence_start": "2026-06-15T09:00:00+00:00"
-        }
+        },
+        "unnameable_clusters_dropped": 0
       },
       "opportunity_score": 12.843455,
       "root_cause_hypothesis": "Repeated evidence around upload suggests an unreliable or incomplete workflow; product telemetry is needed to confirm the cause.",
@@ -155,7 +157,8 @@
         "temporal_scope": {
           "evidence_end": "2026-06-15T09:00:00+00:00",
           "evidence_start": "2026-06-15T09:00:00+00:00"
-        }
+        },
+        "unnameable_clusters_dropped": 0
       },
       "opportunity_score": 11.003847,
       "root_cause_hypothesis": "Repeated evidence around sites suggests an unreliable or incomplete workflow; product telemetry is needed to confirm the cause.",
@@ -167,5 +170,6 @@
       ],
       "symptom": "Site selection and management are unreliable or ambiguous."
     }
-  ]
+  ],
+  "schema_version": "1.0"
 }

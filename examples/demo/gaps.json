@@ -1,6 +1,4 @@
 {
-  "schema_version": "1.0",
-  "mode": "demo_fixture",
   "gaps": [
     {
       "calibrated_confidence": null,
@@ -69,6 +67,7 @@
       },
       "features": {
         "agree": 0.75,
+        "coh": 0.267436,
         "cons": 0.9,
         "div": 0.0,
         "rec": 0.916134,
@@ -88,7 +87,32 @@
         "calibrator": null,
         "confidence_fusion": "analytic-only",
         "confidence_status": "uncalibrated_evidence_score_not_probability",
-        "evidence_score": 0.650604633592,
+        "counterevidence": {
+          "basis": "cited signal sentiment > 0.35",
+          "count": 0,
+          "detail": [],
+          "note": "Signals this gap cites that read as positive about the same area. They are already reflected in the `cons` feature; they are listed here so the dissent can be checked, not just counted.",
+          "share_of_evidence": 0.0,
+          "signal_ids": []
+        },
+        "evidence_score": 0.596074210056,
+        "feature_diagnostics": {
+          "constant_features": {
+            "agree": 0.75,
+            "div": 0.0,
+            "rec": 0.916134,
+            "selfc": 0.5
+          },
+          "discriminating_features": {
+            "coh": 0.094453,
+            "cons": 0.1,
+            "sent": 0.104097,
+            "vol": 0.266358
+          },
+          "evidence_score_range": 0.07197,
+          "note": "Constant features carry no discriminating information on this set. On a single-source offline run this is expected: 'div' requires more than one signal source and 'selfc' requires LLM sampling. They are reported, not silently renormalized away.",
+          "weight_on_constant_features": 0.4783
+        },
         "framing": {
           "candidate_pool": 5,
           "coverage_threshold": 0.5,
@@ -140,7 +164,61 @@
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "ACKNOWLEDGED_UNSCHEDULED",
         "rationale": "best roadmap match is explicitly or implicitly low priority",
-        "raw_confidence": 0.650604633592,
+        "raw_confidence": 0.596074210056,
+        "score_breakdown": {
+          "analytic_score": 0.596074,
+          "evidence_score": 0.596074210056,
+          "formula": "sigmoid(intercept + sum(weight x value)) (no LLM sampling observed, so no fusion)",
+          "fusion": "analytic-only",
+          "intercept": -2.25,
+          "logit": 0.389134,
+          "not_a_probability": "Uncalibrated evidence score. No adjudicated labels exist for this run, so this number is not a probability and must not be read as one.",
+          "self_consistency": 0.5,
+          "terms": [
+            {
+              "contribution": 0.721698,
+              "feature": "vol",
+              "value": 0.721698,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "div",
+              "value": 0.0,
+              "weight": 0.5
+            },
+            {
+              "contribution": 0.0,
+              "feature": "sent",
+              "value": 0.557604,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "rec",
+              "value": 0.916134,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.9,
+              "feature": "cons",
+              "value": 0.9,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.75,
+              "feature": "agree",
+              "value": 0.75,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.267436,
+              "feature": "coh",
+              "value": 0.267436,
+              "weight": 1.0
+            }
+          ]
+        },
         "temporal_scope": {
           "as_of": "2026-07-31T12:00:00+00:00",
           "evidence_end": "2026-06-15T09:00:00+00:00",
@@ -153,11 +231,29 @@
           "low": 0.38,
           "min_probe_terms": 3
         },
+        "verdict_stability": {
+          "borderline": false,
+          "flips_to": "IGNORED",
+          "governing_gate": "low",
+          "margin_to_flip": 0.309827,
+          "note": "Best similarity 0.690 against gate 0.38. This verdict becomes IGNORED if `low` rose above 0.690. The gate is an unfitted default, so treat a small margin as a soft label. Rank position is unaffected -- it comes from the priority proxy and evidence score."
+        },
         "verification": {
           "issues": [],
           "quote_count": 8,
           "valid": true,
           "valid_quote_count": 8
+        },
+        "weakest_assumption": {
+          "all_applicable": [
+            "confidence is uncalibrated"
+          ],
+          "factor": "confidence is uncalibrated",
+          "note": "Derived from measured fields only. Stated by us rather than left for a reader to find.",
+          "severity": 1,
+          "value": null,
+          "what_would_change_it": "adjudicated labels sufficient to fit a calibrator",
+          "why": "No adjudicated labels exist for this run, so the evidence score is an ordering signal and not a probability."
         }
       },
       "need_id": "N47542cc7e2b9",
@@ -207,6 +303,7 @@
       },
       "features": {
         "agree": 0.75,
+        "coh": 0.293895,
         "cons": 0.833333,
         "div": 0.0,
         "rec": 0.916134,
@@ -226,7 +323,32 @@
         "calibrator": null,
         "confidence_fusion": "analytic-only",
         "confidence_status": "uncalibrated_evidence_score_not_probability",
-        "evidence_score": 0.589516505758,
+        "counterevidence": {
+          "basis": "cited signal sentiment > 0.35",
+          "count": 0,
+          "detail": [],
+          "note": "Signals this gap cites that read as positive about the same area. They are already reflected in the `cons` feature; they are listed here so the dissent can be checked, not just counted.",
+          "share_of_evidence": 0.0,
+          "signal_ids": []
+        },
+        "evidence_score": 0.538886808871,
+        "feature_diagnostics": {
+          "constant_features": {
+            "agree": 0.75,
+            "div": 0.0,
+            "rec": 0.916134,
+            "selfc": 0.5
+          },
+          "discriminating_features": {
+            "coh": 0.094453,
+            "cons": 0.1,
+            "sent": 0.104097,
+            "vol": 0.266358
+          },
+          "evidence_score_range": 0.07197,
+          "note": "Constant features carry no discriminating information on this set. On a single-source offline run this is expected: 'div' requires more than one signal source and 'selfc' requires LLM sampling. They are reported, not silently renormalized away.",
+          "weight_on_constant_features": 0.4783
+        },
         "framing": {
           "candidate_pool": 5,
           "coverage_threshold": 0.5,
@@ -286,7 +408,61 @@
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "NO_PUBLIC_MATCH",
         "rationale": "best roadmap similarity is below the low threshold",
-        "raw_confidence": 0.589516505758,
+        "raw_confidence": 0.538886808871,
+        "score_breakdown": {
+          "analytic_score": 0.538887,
+          "evidence_score": 0.538886808871,
+          "formula": "sigmoid(intercept + sum(weight x value)) (no LLM sampling observed, so no fusion)",
+          "fusion": "analytic-only",
+          "intercept": -2.25,
+          "logit": 0.155862,
+          "not_a_probability": "Uncalibrated evidence score. No adjudicated labels exist for this run, so this number is not a probability and must not be read as one.",
+          "self_consistency": 0.5,
+          "terms": [
+            {
+              "contribution": 0.528634,
+              "feature": "vol",
+              "value": 0.528634,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "div",
+              "value": 0.0,
+              "weight": 0.5
+            },
+            {
+              "contribution": 0.0,
+              "feature": "sent",
+              "value": 0.565208,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "rec",
+              "value": 0.916134,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.833333,
+              "feature": "cons",
+              "value": 0.833333,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.75,
+              "feature": "agree",
+              "value": 0.75,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.293895,
+              "feature": "coh",
+              "value": 0.293895,
+              "weight": 1.0
+            }
+          ]
+        },
         "temporal_scope": {
           "as_of": "2026-07-31T12:00:00+00:00",
           "evidence_end": "2026-06-15T09:00:00+00:00",
@@ -299,11 +475,29 @@
           "low": 0.38,
           "min_probe_terms": 3
         },
+        "verdict_stability": {
+          "borderline": false,
+          "flips_to": "UNDER-PRIORITIZED",
+          "governing_gate": "low",
+          "margin_to_flip": 0.246544,
+          "note": "Best similarity 0.133 against gate 0.38. This verdict becomes UNDER-PRIORITIZED if `low` fell below 0.133. The gate is an unfitted default, so treat a small margin as a soft label. Rank position is unaffected -- it comes from the priority proxy and evidence score."
+        },
         "verification": {
           "issues": [],
           "quote_count": 4,
           "valid": true,
           "valid_quote_count": 4
+        },
+        "weakest_assumption": {
+          "all_applicable": [
+            "thin evidence base"
+          ],
+          "factor": "thin evidence base",
+          "note": "Derived from measured fields only. Stated by us rather than left for a reader to find.",
+          "severity": 2,
+          "value": 0.5286,
+          "what_would_change_it": "more signals, or a wider ingest window",
+          "why": "Comparatively few distinct signals support this gap."
         }
       },
       "need_id": "N90693415adda",
@@ -371,6 +565,7 @@
       },
       "features": {
         "agree": 0.75,
+        "coh": 0.246699,
         "cons": 0.875,
         "div": 0.0,
         "rec": 0.916134,
@@ -390,7 +585,32 @@
         "calibrator": null,
         "confidence_fusion": "analytic-only",
         "confidence_status": "uncalibrated_evidence_score_not_probability",
-        "evidence_score": 0.625779060503,
+        "counterevidence": {
+          "basis": "cited signal sentiment > 0.35",
+          "count": 0,
+          "detail": [],
+          "note": "Signals this gap cites that read as positive about the same area. They are already reflected in the `cons` feature; they are listed here so the dissent can be checked, not just counted.",
+          "share_of_evidence": 0.0,
+          "signal_ids": []
+        },
+        "evidence_score": 0.564845229139,
+        "feature_diagnostics": {
+          "constant_features": {
+            "agree": 0.75,
+            "div": 0.0,
+            "rec": 0.916134,
+            "selfc": 0.5
+          },
+          "discriminating_features": {
+            "coh": 0.094453,
+            "cons": 0.1,
+            "sent": 0.104097,
+            "vol": 0.266358
+          },
+          "evidence_score_range": 0.07197,
+          "note": "Constant features carry no discriminating information on this set. On a single-source offline run this is expected: 'div' requires more than one signal source and 'selfc' requires LLM sampling. They are reported, not silently renormalized away.",
+          "weight_on_constant_features": 0.4783
+        },
         "framing": {
           "candidate_pool": 5,
           "coverage_threshold": 0.5,
@@ -440,7 +660,61 @@
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "PARTIAL_COVERAGE_HYPOTHESIS",
         "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides",
-        "raw_confidence": 0.625779060503,
+        "raw_confidence": 0.564845229139,
+        "score_breakdown": {
+          "analytic_score": 0.564845,
+          "evidence_score": 0.564845229139,
+          "formula": "sigmoid(intercept + sum(weight x value)) (no LLM sampling observed, so no fusion)",
+          "fusion": "analytic-only",
+          "intercept": -2.25,
+          "logit": 0.26085,
+          "not_a_probability": "Uncalibrated evidence score. No adjudicated labels exist for this run, so this number is not a probability and must not be read as one.",
+          "self_consistency": 0.5,
+          "terms": [
+            {
+              "contribution": 0.639151,
+              "feature": "vol",
+              "value": 0.639151,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "div",
+              "value": 0.0,
+              "weight": 0.5
+            },
+            {
+              "contribution": 0.0,
+              "feature": "sent",
+              "value": 0.499028,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "rec",
+              "value": 0.916134,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.875,
+              "feature": "cons",
+              "value": 0.875,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.75,
+              "feature": "agree",
+              "value": 0.75,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.246699,
+              "feature": "coh",
+              "value": 0.246699,
+              "weight": 1.0
+            }
+          ]
+        },
         "temporal_scope": {
           "as_of": "2026-07-31T12:00:00+00:00",
           "evidence_end": "2026-06-15T09:00:00+00:00",
@@ -453,11 +727,29 @@
           "low": 0.38,
           "min_probe_terms": 3
         },
+        "verdict_stability": {
+          "borderline": false,
+          "flips_to": null,
+          "governing_gate": "framing_coverage",
+          "margin_to_flip": null,
+          "note": "Decided by one-sided framing coverage, which does not depend on the similarity gate. Robust to any `low` value."
+        },
         "verification": {
           "issues": [],
           "quote_count": 6,
           "valid": true,
           "valid_quote_count": 6
+        },
+        "weakest_assumption": {
+          "all_applicable": [
+            "verdict sits near the similarity gate"
+          ],
+          "factor": "verdict sits near the similarity gate",
+          "note": "Derived from measured fields only. Stated by us rather than left for a reader to find.",
+          "severity": 4,
+          "value": 0.0046,
+          "what_would_change_it": "adjudicated labels to fit the gate empirically",
+          "why": "Best roadmap similarity is 0.375 against a low gate of 0.38. A gate shift of 0.005 would change this verdict, and the gate itself is an unfitted default."
         }
       },
       "need_id": "N7f915d83a416",
@@ -500,6 +792,7 @@
       },
       "features": {
         "agree": 0.75,
+        "coh": 0.341152,
         "cons": 0.8,
         "div": 0.0,
         "rec": 0.916134,
@@ -519,7 +812,32 @@
         "calibrator": null,
         "confidence_fusion": "analytic-only",
         "confidence_status": "uncalibrated_evidence_score_not_probability",
-        "evidence_score": 0.563490417515,
+        "counterevidence": {
+          "basis": "cited signal sentiment > 0.35",
+          "count": 0,
+          "detail": [],
+          "note": "Signals this gap cites that read as positive about the same area. They are already reflected in the `cons` feature; they are listed here so the dissent can be checked, not just counted.",
+          "share_of_evidence": 0.0,
+          "signal_ids": []
+        },
+        "evidence_score": 0.524104300563,
+        "feature_diagnostics": {
+          "constant_features": {
+            "agree": 0.75,
+            "div": 0.0,
+            "rec": 0.916134,
+            "selfc": 0.5
+          },
+          "discriminating_features": {
+            "coh": 0.094453,
+            "cons": 0.1,
+            "sent": 0.104097,
+            "vol": 0.266358
+          },
+          "evidence_score_range": 0.07197,
+          "note": "Constant features carry no discriminating information on this set. On a single-source offline run this is expected: 'div' requires more than one signal source and 'selfc' requires LLM sampling. They are reported, not silently renormalized away.",
+          "weight_on_constant_features": 0.4783
+        },
         "framing": {
           "candidate_pool": 5,
           "coverage_threshold": 0.5,
@@ -565,7 +883,61 @@
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "NO_PUBLIC_MATCH",
         "rationale": "best roadmap similarity is below the low threshold",
-        "raw_confidence": 0.563490417515,
+        "raw_confidence": 0.524104300563,
+        "score_breakdown": {
+          "analytic_score": 0.524104,
+          "evidence_score": 0.524104300563,
+          "formula": "sigmoid(intercept + sum(weight x value)) (no LLM sampling observed, so no fusion)",
+          "fusion": "analytic-only",
+          "intercept": -2.25,
+          "logit": 0.096492,
+          "not_a_probability": "Uncalibrated evidence score. No adjudicated labels exist for this run, so this number is not a probability and must not be read as one.",
+          "self_consistency": 0.5,
+          "terms": [
+            {
+              "contribution": 0.45534,
+              "feature": "vol",
+              "value": 0.45534,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "div",
+              "value": 0.0,
+              "weight": 0.5
+            },
+            {
+              "contribution": 0.0,
+              "feature": "sent",
+              "value": 0.461111,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.0,
+              "feature": "rec",
+              "value": 0.916134,
+              "weight": 0.0
+            },
+            {
+              "contribution": 0.8,
+              "feature": "cons",
+              "value": 0.8,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.75,
+              "feature": "agree",
+              "value": 0.75,
+              "weight": 1.0
+            },
+            {
+              "contribution": 0.341152,
+              "feature": "coh",
+              "value": 0.341152,
+              "weight": 1.0
+            }
+          ]
+        },
         "temporal_scope": {
           "as_of": "2026-07-31T12:00:00+00:00",
           "evidence_end": "2026-06-15T09:00:00+00:00",
@@ -578,11 +950,29 @@
           "low": 0.38,
           "min_probe_terms": 3
         },
+        "verdict_stability": {
+          "borderline": false,
+          "flips_to": "COVERED",
+          "governing_gate": "low",
+          "margin_to_flip": 0.187279,
+          "note": "Best similarity 0.193 against gate 0.38. This verdict becomes COVERED if `low` fell below 0.193. The gate is an unfitted default, so treat a small margin as a soft label. Rank position is unaffected -- it comes from the priority proxy and evidence score."
+        },
         "verification": {
           "issues": [],
           "quote_count": 3,
           "valid": true,
           "valid_quote_count": 3
+        },
+        "weakest_assumption": {
+          "all_applicable": [
+            "thin evidence base"
+          ],
+          "factor": "thin evidence base",
+          "note": "Derived from measured fields only. Stated by us rather than left for a reader to find.",
+          "severity": 2,
+          "value": 0.4553,
+          "what_would_change_it": "more signals, or a wider ingest window",
+          "why": "Comparatively few distinct signals support this gap."
         }
       },
       "need_id": "N58f567a6f118",
@@ -593,5 +983,7 @@
       "verdict": "IGNORED",
       "why_rank": null
     }
-  ]
+  ],
+  "mode": "demo_fixture",
+  "schema_version": "1.0"
 }
