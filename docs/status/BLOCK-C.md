@@ -148,6 +148,35 @@ roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
 fit `low` defensibly and convert the biggest hole above into a strength. It is
 worth more than any other labelling we could do.
 
+## 🔻 PPSSPP generalization failure — diagnosed, and it is our table not our embedder
+
+Block E ran the unchanged pipeline on PPSSPP: **14 of 15 needs junk**, all
+`Reliable <word>`, all 15 gaps IGNORED. They suspected the hashing embedder.
+Measured cause is narrower — `_OFFLINE_DOMAINS` keyword coverage:
+
+| corpus | vocabulary covered |
+|---|---|
+| WordPress | **15/15** |
+| PPSSPP | **1/24** (only "save", which in our table means "save draft") |
+
+The eight domains are WordPress product vocabulary. On PPSSPP almost nothing
+matches, so clusters fall through to generic `Reliable <top-token>` naming.
+
+**This is the competitor defect we planned to attack, pointed at us.** Their
+hardcoded merge groups were curation for one run; our domain table is curation
+for one product. Full diagnosis and the do-not-do in
+`docs/contracts/REQ-C-02-offline-domains-are-wordpress-specific.md`.
+
+**The reframing that holds up:** the LLM path never touches this table —
+`GeminiNeedExtractor` derives need/JTBD/symptom from cluster text with no
+product prior. So the failure belongs to the *offline fallback*, not the method.
+Say: *"the deterministic path is product-tuned and degrades off-target — we ran
+PPSSPP and are telling you 14 of 15 were junk. The model path has no such prior.
+What you see offline is a reproducibility guarantee, not the method."*
+
+Do **not** fix this by adding PPSSPP keywords to the table. That is curating a
+second corpus by hand — the exact defect, made worse and hidden.
+
 ## 🎯 Each verdict now carries its own flip margin
 
 `metadata.verdict_stability` gives, per gap, the distance to the decision
