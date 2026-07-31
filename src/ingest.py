@@ -67,6 +67,16 @@ class AppConfig:
     repository: str
 
 
+@dataclass(frozen=True, slots=True)
+class GitHubFixtureData:
+    milestones: list[dict[str, Any]]
+    issues: list[dict[str, Any]]
+    repository: str | None = None
+    retrieved_at: str | None = None
+    state_scope: str | None = None
+    api_version: str | None = None
+
+
 APP_CONFIGS: dict[str, AppConfig] = {
     "wordpress": AppConfig(
         slug="wordpress",
@@ -948,10 +958,8 @@ def _fixture_collection(payload: Any, key: str, *, source: Path) -> list[dict[st
     return collection
 
 
-def load_github_fixture(
-    path: str | os.PathLike[str],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Load a combined fixture JSON or paginated files from a directory.
+def _load_github_fixture_data(path: str | os.PathLike[str]) -> GitHubFixtureData:
+    """Load fixture records and retain provenance carried by a raw snapshot.
 
     A combined file has ``{"milestones": [...], "issues": [...]}``. A fixture
     directory can instead contain ``milestones*.json`` and ``issues*.json`` page
@@ -964,9 +972,18 @@ def load_github_fixture(
             payload = read_json(source)
         except ArtifactIOError as exc:
             raise IngestError(str(exc)) from exc
-        return (
-            _fixture_collection(payload, "milestones", source=source),
-            _fixture_collection(payload, "issues", source=source),
+        if not isinstance(payload, Mapping):
+            raise IngestError(f"GitHub fixture must be a JSON object: {source}")
+        state_scope = canonical_text(payload.get("state_scope", "")).casefold() or None
+        if state_scope not in {None, "open", "all"}:
+            raise IngestError(f"GitHub fixture {source} has invalid state_scope {state_scope!r}")
+        return GitHubFixtureData(
+            milestones=_fixture_collection(payload, "milestones", source=source),
+            issues=_fixture_collection(payload, "issues", source=source),
+            repository=canonical_text(payload.get("repository", "")) or None,
+            retrieved_at=canonical_text(payload.get("retrieved_at", "")) or None,
+            state_scope=state_scope,
+            api_version=canonical_text(payload.get("api_version", "")) or None,
         )
     if not source.exists():
         raise IngestError(f"GitHub fixture does not exist: {source}")
@@ -990,7 +1007,19 @@ def load_github_fixture(
             result.extend(payload)
         return result
 
-    return load_pages("milestones"), load_pages("issues")
+    return GitHubFixtureData(
+        milestones=load_pages("milestones"),
+        issues=load_pages("issues"),
+    )
+
+
+def load_github_fixture(
+    path: str | os.PathLike[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load a combined fixture JSON or paginated fixture files."""
+
+    fixture = _load_github_fixture_data(path)
+    return fixture.milestones, fixture.issues
 
 
 def fetch_github_roadmap(
@@ -1031,15 +1060,23 @@ def run_ingestion(
         offline=offline,
     )
     if github_fixture is not None:
-        milestones, issues = load_github_fixture(github_fixture)
+        fixture = _load_github_fixture_data(github_fixture)
+        milestones, issues = fixture.milestones, fixture.issues
+        if fixture.repository and fixture.repository.casefold() != repository.casefold():
+            raise IngestError(
+                "GitHub fixture repository does not match the requested repository: "
+                f"{fixture.repository!r} != {repository!r}"
+            )
         roadmap = normalize_github_roadmap(
             repository,
             milestones,
             issues,
             as_of=as_of,
         )
-        effective_state = "fixture-provided"
+        effective_state = fixture.state_scope or "fixture-provided"
         github_mode = "fixture"
+        source_retrieved_at = fixture.retrieved_at
+        source_api_version = fixture.api_version or GITHUB_API_VERSION
         raw_snapshot: dict[str, Any] | None = None
     else:
         if offline:
@@ -1047,6 +1084,8 @@ def run_ingestion(
         effective_state = github_state or ("all" if github_token else "open")
         client = GitHubClient(token=github_token, session=session)
         milestones, issues = client.fetch_repository(repository, state=effective_state)
+        source_retrieved_at = _utc_now().isoformat()
+        source_api_version = GITHUB_API_VERSION
         roadmap = normalize_github_roadmap(
             repository,
             milestones,
@@ -1057,7 +1096,7 @@ def run_ingestion(
         raw_snapshot = {
             "schema_version": 1,
             "repository": repository,
-            "retrieved_at": _utc_now().isoformat(),
+            "retrieved_at": source_retrieved_at,
             "api_version": GITHUB_API_VERSION,
             "state_scope": effective_state,
             "milestones": milestones,
@@ -1065,7 +1104,7 @@ def run_ingestion(
         }
 
     destination = Path(out_dir)
-    retrieved_at = _utc_now().isoformat()
+    processed_at = _utc_now().isoformat()
     scope_metadata = {
         "schema_version": 1,
         "package_name": package_name,
@@ -1080,8 +1119,9 @@ def run_ingestion(
             "mode": github_mode,
             "state_scope": effective_state,
             "authenticated": bool(github_token) if github_mode == "live" else None,
-            "api_version": GITHUB_API_VERSION,
-            "retrieved_at": retrieved_at,
+            "api_version": source_api_version,
+            "retrieved_at": source_retrieved_at,
+            "processed_at": processed_at,
             "pull_requests_dropped": True,
             "pull_requests_dropped_count": sum(
                 1 for issue in issues if isinstance(issue, Mapping) and "pull_request" in issue
