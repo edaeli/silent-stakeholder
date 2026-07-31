@@ -336,6 +336,45 @@ verifier would accept 8% slack — it was never needed. Say "exact", not "within
 Also: `data/raw/reviews_upstream.csv` (41 MB) is now present and gitignored — the
 audit needed the original text. `docs/DATA_INVENTORY.md` updated.
 
+## ✅ Headline gap red-teamed three ways — survived all three · `docs/HEADLINE_GAP_REDTEAM.md`
+
+The project ships **one** MISUNDERSTOOD verdict on the real corpus, so it is a
+single point of failure. Attacked it three ways; it held every time, and two
+attacks made it stronger. Read that doc before the demo — "we attacked our own
+top finding three ways" is a stronger opening than presenting it as self-evident.
+
+**Attack 3, new this pass — is it actually COVERED?** The gate reports *"no
+candidate covers a majority of the job's terms (best 14%)"* — but
+`candidate_pool: 10`, so that was a claim about **10 items, not 774**. An item at
+cosine rank 250 addressing lossless drafting would never have been examined.
+Scored all 774 with the gate's own `term_coverage` and IDF corpus, changing only
+the pool size:
+
+- **items over the 50% job cutoff: 0 of 774**
+- best job coverage anywhere: **0.312** (gate's best-in-pool: 0.143)
+
+Pool limit hid nothing, and the claim is now *verified* over the whole roadmap
+rather than assumed from the top ten — the deck can say "no item in the roadmap
+covers the job."
+
+**But it exposed a new defect → `REQ-E-08`.** The near-misses matched on
+`across` (a preposition) and `transition` (a UI animation in those items). That is
+**`REQ-E-03`'s generic-vocabulary defect mirrored onto the job side**, and its
+failure mode is worse: on the symptom side generic terms create a false
+MISUNDERSTOOD that a reviewer catches — two were caught. On the job side they
+inflate job coverage and **suppress** a legitimate verdict, which silently becomes
+IGNORED/UNDER-PRIORITIZED with **no artifact to review**. Nobody can adjudicate a
+verdict that was never emitted.
+
+Worse, the `REQ-E-03` margin fix raised the stakes: inflated job coverage now
+shrinks the symptom−job margin directly, so generic job vocabulary has *gained*
+suppression power. Not an argument against the fix — an argument for finishing it
+symmetrically. Nothing crossed the cutoff here, so **no shipped output is wrong
+today**; two coincidental hits on one item would have been enough.
+
+Remaining follow-up nobody has done: **cluster cohesion for this need** — it cites
+398 signals = 13.4% of the corpus, which invites the over-merged-umbrella question.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
