@@ -136,6 +136,38 @@ Filed **`REQ-E-04`**: the licence blocker is two fields (`Signal.text`,
 real verdicts/coverage/scores — our own measurements plus public GitHub text —
 instead of asking judges to trust a local run.
 
+## Added to `data/` (2026-07-31) — and it immediately paid for itself
+
+Added **`data/raw/licensed/trustpilot_reviews_mit.parquet`** (123,181 reviews,
+1,680 companies, 22 categories) — the one corpus I found that is *genuinely*
+MIT-licensed, verified via the HF API rather than card prose. Gitignored like
+everything under `data/`, so nothing new is committed; `docs/DATA_INVENTORY.md`
+is the committed record of what a clone should contain and what each item may
+be used for.
+
+**It does not unblock the join** (no `package_name`, retail companies, no GitHub
+roadmap) and **must not be wired in as a second signal source** — that would
+lift `div` off 0.0 without making it mean anything. Its value is different and
+real: **findings from it are publishable**, unlike anything derived from the
+WordPress or PPSSPP corpora.
+
+It earned that immediately. Re-ran the `REQ-E-01` hypothesis on it — 600 retail
+complaints (late parcels, customer service, refunds) — and got **4 of 4 needs
+titled in WordPress product vocabulary**:
+
+| cluster's own aspects | need the namer asserted |
+|---|---|
+| `customer, service, delivery, order` (63 reviews) | **"Dependable account and self-hosted access"** |
+| `they, company, money` (40) | **"Recoverable media uploads"** |
+| `order, received, experience` (31) | **"Actionable engagement notifications"** |
+| `they, them, emails, time` (28) | **"Lossless drafting and publishing"** |
+
+A 100% fabrication rate versus 1-of-2 on PPSSPP, on a corpus that is not even
+software — and it kills the "PPSSPP is a niche gaming corpus" objection. Several
+clusters' only aspects were pronouns (`they`, `your`, `them`); the namer had
+nothing domain-bearing and still asserted fluent product needs over 63
+citations. **`REQ-E-01` updated with this as its primary, quotable evidence.**
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
