@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0",
-  "status": "REAL_CORPUS_HAND_CHECK_NOT_FOR_CALIBRATION",
+  "status": "AI_PRE_REVIEW_NOT_A_HUMAN_LABEL_NOT_FOR_CALIBRATION",
+  "protocol_warning": "This is an AI pre-review, not an adjudicated human label. It does NOT satisfy the two-independent-reviewer protocol and must not be counted as a label, fed to the calibrator, or merged into dev_labels.json. Same standing as block-d's pre-review in docs/MISUNDERSTOOD_REVIEW.md. Its purpose is to stop defective verdicts reaching a slide and to shorten the human reviewers' job. Human reviewers: label blind per docs/LABELING_INSTRUCTIONS.md and freeze your agreement BEFORE reading this file.",
   "source_run": "real WordPress corpus, 2,974 signals / 774 open roadmap items, --embedding sentence-transformers --mode exploratory_snapshot --as-of 2026-07-31, run locally by block-e; output NOT committed (data/CLAUDE.md boundary)",
   "note": "100% adjudication of every MISUNDERSTOOD verdict the REAL WordPress corpus produces. This supersedes the previous 'satisfied vacuously (0 fire)' position: with the real sentence-transformers embedder the corpus fires TWO MISUNDERSTOOD verdicts, not zero. Blind question per docs/blocks/BLOCK-E.md: 'Does this issue address what the user is trying to DO, or only what they reported happening?' -> job / symptom_only / neither. No verbatim review text appears in this file; roadmap quotes are public GitHub issue text.",
   "reviewers": ["block-e-hand-check"],

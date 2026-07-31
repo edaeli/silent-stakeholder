@@ -4,7 +4,44 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
-## Now — 🔴 two findings the lead should see before anything else ships
+## 🔴 REQ-E-03 — block-d and I found the same defect independently
+
+Filed after merging block-d's work. **Five MISUNDERSTOOD verdicts have now been
+produced on the real WordPress corpus across three configurations; independent
+review accepted two and rejected three** — and block-d and I, neither having seen
+the other's review, rejected for the *same reason*: the symptom probe clears the
+50% majority on vocabulary generic to complaints rather than specific to the
+subject (`cannot / find / option / button` in their run, `sign / connect` in
+mine). Two candidate fixes in `REQ-E-03`, both derived rather than fitted to
+these cases. **This is the highest-value finding of the session** — an
+independently replicated method limitation, caught before anything reached a
+slide.
+
+| run | needs | IGN | U-P | MIS | review |
+|---|---|---|---|---|---|
+| offline `hashing` | 6 | 3 | 3 | 0 | n/a |
+| offline `sentence-transformers` (me) | 6 | 0 | 4 | 2 | 1 agree, 1 reject |
+| `--llm` flash-lite (block-d) | 26 | 20 | 3 | 3 | 1 weak, 2 reject |
+
+## ⚠️ My defect, flagged by block-d — needs your decision
+
+`eval/STATUS.md` (Tigran) is right about a hazard **I created**:
+`eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` sits in the same committed
+directory as the worklist it answers. *"A filename is not an access control"* —
+correct, and I should not have put it there. Anyone or any agent reading the
+directory contaminates the labels silently.
+
+It is also **redundant**: every model verdict in it is recoverable from
+`out/gaps.json` at scoring time, which labellers do not have during labelling.
+So the fix costs nothing: delete it from the working tree and re-derive
+agreement from the run output afterwards.
+
+**I have not deleted it** — deletions are the repo owner's call. Say the word and
+I will, plus update `docs/LABELING_INSTRUCTIONS.md` to describe re-deriving from
+the run instead. Note that it stays in git history regardless (block-d's point
+stands), so removal reduces accident risk rather than un-publishing it.
+
+## Also — findings from my own runs
 
 Re-ran both corpora on current code with **real `sentence-transformers`
 embeddings** (now that `f24bbfa`/`82fd9fd` made them load). Same data, same
@@ -79,16 +116,25 @@ is fixed.**
   the 30-pair worklist, and the demo-fixture MISUNDERSTOOD hand-check.
 
 ## Blocked / need from others
+- **Lead: `REQ-E-03`** — the generic-vocabulary defect, replicated by two
+  reviewers. Owns `src/gaps.py`/`config/pipeline.json`.
 - **Lead: pick the shipping embedder.** It changes the headline result. Nothing
   else in the deck can be finalised until this is decided.
 - **Block B / lead: `REQ-E-01`** before PPSSPP appears anywhere.
 - **Block D: `REQ-E-02`** — deck and review doc corrections, now their files.
 - **A second reviewer for the two MISUNDERSTOOD adjudications.** Protocol wants
   two independent reviewers; I am one.
-- **Nobody has run `--llm` on the real corpus.** REQ-C-02's central defence —
-  "the model path has no WordPress prior" — is currently an argument from code
-  reading, not a measurement. Highest-value thing left to verify, because it is
-  what makes the offline path's product-tuning survivable on stage.
+- ~~Nobody has run `--llm` on the real corpus.~~ **Done by block-d** — 26 needs,
+  20/3/3, and it partly settles REQ-C-02: the LLM path does write needs fresh
+  (26 vs. 6 offline), so the WordPress-prior criticism really is specific to the
+  offline fallback. Remaining question for the lead: the `--llm` run also
+  produced the two *worst* MISUNDERSTOOD verdicts of the five, so "use the model
+  path" is not a clean fix — see `REQ-E-03`.
+- **`REQ-E-02` is now narrower than filed.** Block-d has since added their own
+  `--llm` caveat to `docs/SLIDES.md`, so the "0 MISUNDERSTOOD" line is already
+  qualified there. What is still missing from their files is my
+  `sentence-transformers` result (2 MISUNDERSTOOD, gap `Ge8ce84f342e3` as the
+  candidate headline gap) and the §7 PPSSPP withdrawal.
 
 ## Numbers others depend on
 - WordPress, real embedder: 6 needs, 0 junk, **0 IGNORED / 4

@@ -18,20 +18,27 @@ review quotes.
 
 ---
 
-## 🔴 THIRD PASS — the embedder changes the verdicts. Read this first.
+## 🔴 THIRD PASS — the configuration changes the verdicts. Read this first.
 
 After `f24bbfa`/`82fd9fd` made real embeddings actually load, I re-ran the same
-WordPress corpus with `--embedding sentence-transformers`. **Same data, same
-code, same thresholds — only the embedder changed:**
+WordPress corpus with `--embedding sentence-transformers`. Block D separately ran
+it with `--llm`. **Same 2,974-signal corpus, same code, same thresholds, three
+configurations, three different answers:**
 
-| | `hashing` (what §1–4 below describe) | `sentence-transformers` |
-|---|---|---|
-| needs | 6 (1 junk title) | 6 (0 junk) |
-| IGNORED | 3 | **0** |
-| UNDER-PRIORITIZED | 3 | 4 |
-| **MISUNDERSTOOD** | **0** | **2** |
+| run | needs | IGN | U-P | **MIS** | independent review |
+|---|---|---|---|---|---|
+| offline, `hashing` (what §1–4 below describe) | 6 (1 junk) | 3 | 3 | **0** | n/a |
+| offline, `sentence-transformers` (block-e) | 6 (0 junk) | 0 | 4 | **2** | 1 agree, 1 reject |
+| `--llm`, `flash-lite`, `SC_SAMPLES=1` (block-d) | 26 | 20 | 3 | **3** | 1 weak-agree, 2 reject |
 
-Two consequences, both load-bearing:
+**Five MISUNDERSTOOD verdicts have been produced on the real corpus. Independent
+review accepted two and rejected three** — and block-d and I, without seeing each
+other's reviews, rejected for the **same reason**: the symptom probe clears the
+50% majority on vocabulary generic to complaints (`cannot / find / option /
+button` in their case, `sign / connect` in mine) rather than vocabulary specific
+to the subject. Full synthesis and two candidate fixes: **`REQ-E-03`**.
+
+Two further consequences, both load-bearing:
 
 1. **"Zero MISUNDERSTOOD on the real corpus" is only true of the hashing
    backend.** With the real embedder the real WordPress corpus fires **two**.
@@ -48,12 +55,21 @@ Two consequences, both load-bearing:
    the lexical framing rule ever runs. Do not let the deck or the demo claim
    backend invariance.
 
-**Which backend we present is now a decision the lead has to make explicitly,
-and we have to say which one we ran.** Presenting the hashing numbers is
-defensible (reproducible, credential-free) but understates the method;
-presenting the sentence-transformers numbers is stronger but must be labelled as
-requiring the model download. Presenting either *without naming the backend* is
-the overclaim a red-team will find.
+**Which configuration we present is now a decision the lead has to make
+explicitly, and we have to say which one we ran.** Hashing is reproducible and
+credential-free but understates the method and produces a junk title; the real
+embedder is stronger but needs a model download; `--llm` produces the most needs
+(26) and the most rejected verdicts. Presenting *any* of them without naming the
+configuration is the overclaim a red-team will find — and one already did
+(`REQ-main-4`).
+
+**The framing that makes this an asset rather than a wound:** we ran three
+configurations, generated five candidate MISUNDERSTOOD verdicts, reviewed every
+one before it reached a slide, rejected three, and two reviewers independently
+converged on the same root cause. That is a stronger answer to *"how do we know
+your verdicts are real?"* than three unexamined verdicts would ever have been.
+The instability is real and we should name it; the review process catching it is
+the point.
 
 ---
 
