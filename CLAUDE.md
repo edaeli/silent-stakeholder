@@ -24,7 +24,7 @@
 > |---|---|
 > | `block-a` | `src/ingest.py`, `config/apps.json`, `scripts/` |
 > | `block-b` | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
-> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/demo/`, `tests/test_{verify,rank,run}.py` |
+> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/**`, `scripts/verify.ps1`, `tests/test_{verify,rank,run,app}*.py`, `docs/{DEMO_SCRIPT,DEFENSE_PLAYBOOK,SLIDES,MISUNDERSTOOD_REVIEW,COMPETITOR_REVIEW,RELEASE_CHECKLIST}.md` |
 > | `block-e` | `docs/`, `eval/*.json` label **data**, `README.md`, `PLAN.md` — no `.py` at all |
 > | `main` | **integration lead only** — also owns `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `tests/test_{gaps,confidence}.py` (the MISUNDERSTOOD fix) |
 >
