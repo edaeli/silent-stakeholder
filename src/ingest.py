@@ -1,0 +1,1140 @@
+"""Normalize app reviews and a GitHub roadmap into canonical artifacts.
+
+Examples
+--------
+Online GitHub pull with a local review export::
+
+    python -m src.ingest --app wordpress --reviews-csv data/reviews.csv
+
+Fully offline, reproducible fixture run::
+
+    python -m src.ingest --app wordpress --reviews-csv tests/fixtures/reviews.csv \
+        --github-fixture tests/fixtures/github_wordpress.json --offline
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import os
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import urljoin, urlparse
+
+import requests
+from pydantic import ValidationError
+
+from .io_utils import (
+    ArtifactIOError,
+    assert_unique_ids,
+    atomic_write_json,
+    canonical_text,
+    make_stable_id,
+    read_json,
+)
+from .schema import (
+    PriorityMetadata,
+    PriorityTier,
+    RoadmapItem,
+    RoadmapItemType,
+    RoadmapState,
+    Signal,
+)
+
+DEFAULT_GITHUB_API = "https://api.github.com"
+DEFAULT_TIMEOUT_SECONDS = 30.0
+
+
+class IngestError(RuntimeError):
+    """A local input is missing or structurally unsuitable for ingestion."""
+
+
+class GitHubAPIError(IngestError):
+    """A GitHub response could not be used safely."""
+
+
+@dataclass(frozen=True, slots=True)
+class AppConfig:
+    slug: str
+    package_name: str
+    repository: str
+
+
+APP_CONFIGS: dict[str, AppConfig] = {
+    "wordpress": AppConfig(
+        slug="wordpress",
+        package_name="org.wordpress.android",
+        repository="wordpress-mobile/WordPress-Android",
+    ),
+    "ppsspp": AppConfig(
+        slug="ppsspp",
+        package_name="org.ppsspp.ppsspp",
+        repository="hrydgard/ppsspp",
+    ),
+    "antennapod": AppConfig(
+        slug="antennapod",
+        package_name="de.danoeh.antennapod",
+        repository="AntennaPod/AntennaPod",
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewIngestStats:
+    total_rows: int
+    matching_rows: int
+    blank_text_rows: int
+    invalid_rows: int
+    duplicates_removed: int
+    emitted_signals: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewIngestResult:
+    signals: list[Signal]
+    stats: ReviewIngestStats
+
+
+@dataclass(frozen=True, slots=True)
+class IngestArtifacts:
+    signals: list[Signal]
+    roadmap: list[RoadmapItem]
+    review_stats: ReviewIngestStats
+    scope_metadata: dict[str, Any]
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _parse_datetime(value: Any, *, context: str) -> datetime | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    normalized = text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text
+    candidates = (normalized, normalized.replace(" ", "T", 1))
+    for candidate in candidates:
+        try:
+            parsed = datetime.fromisoformat(candidate)
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=UTC)
+            return parsed.astimezone(UTC)
+        except ValueError:
+            pass
+    for date_format in (
+        "%m/%d/%Y",
+        "%d/%m/%Y",
+        "%Y/%m/%d",
+        "%B %d %Y",
+        "%b %d %Y",
+    ):
+        try:
+            return datetime.strptime(text, date_format).replace(tzinfo=UTC)
+        except ValueError:
+            pass
+    raise IngestError(f"invalid datetime {text!r} in {context}")
+
+
+def _parse_rating(value: Any, *, context: str) -> float | None:
+    if value is None or not str(value).strip():
+        return None
+    try:
+        rating = float(str(value).strip())
+    except ValueError as exc:
+        raise IngestError(f"invalid rating {value!r} in {context}") from exc
+    if not 1.0 <= rating <= 5.0:
+        raise IngestError(f"rating must be in [1, 5] in {context}; got {rating}")
+    return rating
+
+
+def _normalize_review_text(value: Any) -> str:
+    """Normalize whitespace while preserving punctuation and original casing."""
+
+    return canonical_text(value)
+
+
+def _field_name(
+    fieldnames: Sequence[str] | None,
+    aliases: Sequence[str],
+    *,
+    required: bool,
+) -> str | None:
+    lookup = {
+        canonical_text(name).casefold(): name for name in (fieldnames or []) if name is not None
+    }
+    for alias in aliases:
+        if alias.casefold() in lookup:
+            return lookup[alias.casefold()]
+    if required:
+        raise IngestError(
+            "review CSV is missing a required column; expected one of " + ", ".join(aliases)
+        )
+    return None
+
+
+def _csv_content(
+    source: str | os.PathLike[str],
+    *,
+    session: requests.Session | None,
+    offline: bool,
+    timeout: float,
+) -> str:
+    source_text = str(source)
+    parsed = urlparse(source_text)
+    if parsed.scheme in {"http", "https"}:
+        if offline:
+            raise IngestError(f"offline mode forbids downloading review CSV: {source_text}")
+        http = session or requests.Session()
+        try:
+            response = http.get(source_text, timeout=timeout)
+        except requests.RequestException as exc:
+            raise IngestError(f"could not download review CSV from {source_text}: {exc}") from exc
+        if response.status_code >= 400:
+            raise IngestError(
+                f"review CSV download failed with HTTP {response.status_code}: {source_text}"
+            )
+        response.encoding = response.encoding or "utf-8"
+        return response.text
+
+    path = Path(source)
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError as exc:
+        raise IngestError(f"review CSV does not exist: {path}") from exc
+    except UnicodeDecodeError as exc:
+        raise IngestError(f"review CSV is not valid UTF-8: {path}") from exc
+    except OSError as exc:
+        raise IngestError(f"could not read review CSV {path}: {exc}") from exc
+
+
+def _review_rows(
+    source: str | os.PathLike[str],
+    *,
+    session: requests.Session | None,
+    offline: bool,
+    timeout: float,
+) -> tuple[list[str], Iterable[Mapping[str, Any]]]:
+    """Read CSV or the Hugging Face parquet snapshot behind one interface."""
+
+    source_text = str(source)
+    parsed = urlparse(source_text)
+    local_path = None if parsed.scheme in {"http", "https"} else Path(source)
+    if local_path is not None and local_path.suffix.casefold() in {
+        ".parquet",
+        ".pq",
+    }:
+        if not local_path.exists():
+            raise IngestError(f"review parquet does not exist: {local_path}")
+        try:
+            import pandas as pd
+        except ImportError as exc:
+            raise IngestError(
+                "parquet review input requires pandas and a parquet engine (install pyarrow)"
+            ) from exc
+        try:
+            frame = pd.read_parquet(local_path)
+        except (OSError, ValueError, ImportError) as exc:
+            raise IngestError(f"could not read review parquet {local_path}: {exc}") from exc
+
+        def records() -> Iterable[Mapping[str, Any]]:
+            for raw in frame.to_dict(orient="records"):
+                yield {key: (None if pd.isna(value) else value) for key, value in raw.items()}
+
+        return [str(column) for column in frame.columns], records()
+
+    content = _csv_content(
+        source,
+        session=session,
+        offline=offline,
+        timeout=timeout,
+    )
+    reader = csv.DictReader(io.StringIO(content, newline=""))
+    if reader.fieldnames is None:
+        raise IngestError("review CSV has no header row")
+    return list(reader.fieldnames), reader
+
+
+def ingest_reviews_csv(
+    source: str | os.PathLike[str],
+    package_name: str,
+    *,
+    source_name: str = "app_review",
+    session: requests.Session | None = None,
+    offline: bool = False,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    require_matches: bool = True,
+) -> ReviewIngestResult:
+    """Filter and exactly deduplicate a review CSV for one package.
+
+    Exact duplicate text with the same rating is collapsed. The newest record
+    becomes the representative, and ``duplicate_count`` remains in metadata so
+    later confidence logic can decide whether repeated text is organic signal
+    or spam. Different ratings are retained as contradictory evidence.
+    """
+
+    package_name = canonical_text(package_name)
+    if not package_name:
+        raise IngestError("package_name cannot be empty")
+
+    fieldnames, rows = _review_rows(
+        source,
+        session=session,
+        offline=offline,
+        timeout=timeout,
+    )
+
+    package_field = _field_name(
+        fieldnames,
+        ("package_name", "package", "app_id"),
+        required=True,
+    )
+    text_field = _field_name(
+        fieldnames,
+        ("review", "review_text", "text", "content"),
+        required=True,
+    )
+    rating_field = _field_name(
+        fieldnames,
+        ("star", "stars", "rating", "score"),
+        required=False,
+    )
+    timestamp_field = _field_name(
+        fieldnames,
+        ("date", "timestamp", "created_at", "review_date"),
+        required=False,
+    )
+    source_id_field = _field_name(
+        fieldnames,
+        ("id", "review_id"),
+        required=False,
+    )
+    version_field = _field_name(
+        fieldnames,
+        ("version_id", "version", "app_version"),
+        required=False,
+    )
+
+    total_rows = 0
+    matching_rows = 0
+    blank_text_rows = 0
+    invalid_rows = 0
+    # key -> candidate rows; retaining all candidates makes representative
+    # selection independent of input order.
+    buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
+
+    for row_number, row in enumerate(rows, start=2):
+        total_rows += 1
+        row_package = canonical_text(row.get(package_field, ""))
+        if row_package.casefold() != package_name.casefold():
+            continue
+        matching_rows += 1
+        text = _normalize_review_text(row.get(text_field, ""))
+        if not text:
+            blank_text_rows += 1
+            continue
+        try:
+            rating = _parse_rating(
+                row.get(rating_field) if rating_field else None,
+                context=f"review CSV row {row_number}",
+            )
+            timestamp = _parse_datetime(
+                row.get(timestamp_field) if timestamp_field else None,
+                context=f"review CSV row {row_number}",
+            )
+        except IngestError:
+            invalid_rows += 1
+            continue
+
+        source_id_value = row.get(source_id_field) if source_id_field else None
+        source_id = canonical_text(source_id_value) if source_id_value else None
+        version_value = row.get(version_field) if version_field else None
+        version = canonical_text(version_value) if version_value else None
+        rating_key = "" if rating is None else f"{rating:g}"
+        dedup_key = (text.casefold(), rating_key)
+        buckets.setdefault(dedup_key, []).append(
+            {
+                "text": text,
+                "rating": rating,
+                "timestamp": timestamp,
+                "source_id": source_id,
+                "version": version,
+            }
+        )
+
+    if require_matches and matching_rows == 0:
+        raise IngestError(f"review CSV contains no rows for package {package_name!r}")
+
+    signals: list[Signal] = []
+    duplicates_removed = 0
+    for (text_key, rating_key), candidates in buckets.items():
+        duplicates_removed += len(candidates) - 1
+
+        def representative_key(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
+            timestamp = candidate["timestamp"]
+            timestamp_key = timestamp.isoformat() if isinstance(timestamp, datetime) else ""
+            # Highest timestamp, then deterministic lexical upstream fields.
+            return (
+                timestamp_key,
+                candidate["source_id"] or "",
+                candidate["version"] or "",
+                candidate["text"],
+            )
+
+        representative = max(candidates, key=representative_key)
+        metadata: dict[str, Any] = {
+            "duplicate_count": len(candidates),
+            "deduplication": "exact_normalized_text_and_rating",
+        }
+        if representative["version"]:
+            metadata["version_id"] = representative["version"]
+        signal_id = make_stable_id(
+            "S",
+            source_name,
+            package_name,
+            text_key,
+            rating_key,
+        )
+        try:
+            signals.append(
+                Signal(
+                    id=signal_id,
+                    source=source_name,
+                    source_id=representative["source_id"],
+                    text=representative["text"],
+                    timestamp=representative["timestamp"],
+                    rating=representative["rating"],
+                    package_name=package_name,
+                    metadata=metadata,
+                )
+            )
+        except ValidationError as exc:
+            raise IngestError(f"normalized review failed schema validation: {exc}") from exc
+
+    signals.sort(key=lambda signal: signal.id)
+    assert_unique_ids(signals)
+    stats = ReviewIngestStats(
+        total_rows=total_rows,
+        matching_rows=matching_rows,
+        blank_text_rows=blank_text_rows,
+        invalid_rows=invalid_rows,
+        duplicates_removed=duplicates_removed,
+        emitted_signals=len(signals),
+    )
+    return ReviewIngestResult(signals=signals, stats=stats)
+
+
+def load_reviews_csv(
+    source: str | os.PathLike[str],
+    package_name: str,
+    **kwargs: Any,
+) -> list[Signal]:
+    """Convenience wrapper returning only normalized signals."""
+
+    return ingest_reviews_csv(source, package_name, **kwargs).signals
+
+
+def _repository_parts(repository: str) -> tuple[str, str]:
+    repository = canonical_text(repository).strip("/")
+    match = re.fullmatch(r"([^/\s]+)/([^/\s]+)", repository)
+    if not match:
+        raise IngestError("repository must use the 'owner/name' form")
+    return match.group(1), match.group(2)
+
+
+def _next_link(response: requests.Response) -> str | None:
+    response_links = getattr(response, "links", None)
+    if response_links and isinstance(response_links, Mapping):
+        next_entry = response_links.get("next")
+        if isinstance(next_entry, Mapping) and next_entry.get("url"):
+            return str(next_entry["url"])
+
+    link_header = response.headers.get("Link", "")
+    # GitHub Link values are URI references in angle brackets followed by
+    # semicolon parameters. URLs themselves do not contain unescaped commas.
+    for part in link_header.split(","):
+        match = re.match(r'\s*<([^>]+)>\s*;\s*rel=["\']?([^"\';]+)', part)
+        if match and match.group(2).strip() == "next":
+            return match.group(1).strip()
+    return None
+
+
+class GitHubClient:
+    """Small transparent GitHub REST client with Link-header pagination."""
+
+    def __init__(
+        self,
+        *,
+        token: str | None = None,
+        base_url: str = DEFAULT_GITHUB_API,
+        session: requests.Session | None = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        max_pages: int = 1_000,
+    ) -> None:
+        self.base_url = base_url.rstrip("/") + "/"
+        self.session = session or requests.Session()
+        self.timeout = timeout
+        self.max_pages = max_pages
+        self.authenticated = bool(token)
+        self.headers = {
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "firecode-silent-stakeholder/1.0",
+        }
+        if token:
+            self.headers["Authorization"] = f"Bearer {token}"
+
+    def paginate(
+        self,
+        endpoint: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch every page by following GitHub's explicit ``rel=next`` link."""
+
+        next_url = urljoin(self.base_url, endpoint.lstrip("/"))
+        expected_host = urlparse(self.base_url).netloc.casefold()
+        visited: set[str] = set()
+        items: list[dict[str, Any]] = []
+        page_params: Mapping[str, Any] | None = dict(params or {})
+
+        for _ in range(self.max_pages):
+            if next_url in visited:
+                raise GitHubAPIError(f"GitHub pagination loop detected at {next_url}")
+            visited.add(next_url)
+            try:
+                response = self.session.get(
+                    next_url,
+                    headers=self.headers,
+                    params=page_params,
+                    timeout=self.timeout,
+                )
+            except requests.RequestException as exc:
+                raise GitHubAPIError(f"GitHub request failed for {next_url}: {exc}") from exc
+            page_params = None
+
+            if response.status_code >= 400:
+                remaining = response.headers.get("X-RateLimit-Remaining")
+                if response.status_code in {403, 429} and remaining == "0":
+                    reset = response.headers.get("X-RateLimit-Reset", "unknown")
+                    raise GitHubAPIError(
+                        "GitHub API rate limit exhausted; set GITHUB_TOKEN "
+                        f"or retry after Unix time {reset}"
+                    )
+                message = ""
+                try:
+                    payload = response.json()
+                    if isinstance(payload, Mapping):
+                        message = canonical_text(payload.get("message", ""))
+                except (ValueError, json.JSONDecodeError):
+                    pass
+                suffix = f": {message}" if message else ""
+                raise GitHubAPIError(
+                    f"GitHub returned HTTP {response.status_code} for {next_url}{suffix}"
+                )
+            try:
+                payload = response.json()
+            except (ValueError, json.JSONDecodeError) as exc:
+                raise GitHubAPIError(f"GitHub returned invalid JSON for {next_url}") from exc
+            if not isinstance(payload, list):
+                raise GitHubAPIError(
+                    f"GitHub pagination expected a list from {next_url}; "
+                    f"got {type(payload).__name__}"
+                )
+            for index, item in enumerate(payload):
+                if not isinstance(item, dict):
+                    raise GitHubAPIError(f"GitHub item {index} from {next_url} is not an object")
+                items.append(item)
+
+            candidate = _next_link(response)
+            if not candidate:
+                return items
+            candidate_url = urljoin(next_url, candidate)
+            if urlparse(candidate_url).netloc.casefold() != expected_host:
+                raise GitHubAPIError(
+                    f"refusing pagination link to a different host: {candidate_url}"
+                )
+            next_url = candidate_url
+
+        raise GitHubAPIError(
+            f"GitHub pagination exceeded the safety limit of {self.max_pages} pages"
+        )
+
+    def fetch_repository(
+        self,
+        repository: str,
+        *,
+        state: str = "open",
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        if state not in {"open", "all"}:
+            raise IngestError("GitHub state must be 'open' or 'all'")
+        if state == "all" and not self.authenticated:
+            raise GitHubAPIError(
+                "full all-state GitHub history requires GITHUB_TOKEN; "
+                "without a token use the open-only scope"
+            )
+        owner, name = _repository_parts(repository)
+        prefix = f"/repos/{owner}/{name}"
+        milestones = self.paginate(
+            f"{prefix}/milestones",
+            params={"state": state, "per_page": 100},
+        )
+        issues = self.paginate(
+            f"{prefix}/issues",
+            params={"state": state, "per_page": 100},
+        )
+        return milestones, issues
+
+
+_LABEL_RULES: tuple[tuple[PriorityTier, tuple[str, ...]], ...] = (
+    (
+        PriorityTier.CRITICAL,
+        ("p0", "critical", "blocker", "priority: critical", "severity: critical"),
+    ),
+    (
+        PriorityTier.HIGH,
+        ("p1", "high priority", "priority: high", "severity: high"),
+    ),
+    (
+        PriorityTier.MEDIUM,
+        ("p2", "medium priority", "priority: medium", "severity: medium"),
+    ),
+    (
+        PriorityTier.LOW,
+        (
+            "p3",
+            "p4",
+            "low priority",
+            "priority: low",
+            "severity: low",
+        ),
+    ),
+    (
+        PriorityTier.BACKLOG,
+        ("backlog", "icebox", "wontfix", "won't fix", "deferred"),
+    ),
+)
+_TIER_SCORE = {
+    PriorityTier.CRITICAL: 1.0,
+    PriorityTier.HIGH: 0.85,
+    PriorityTier.MEDIUM: 0.65,
+    PriorityTier.LOW: 0.35,
+    PriorityTier.BACKLOG: 0.15,
+    PriorityTier.UNSPECIFIED: 0.5,
+}
+_BACKLOG_MILESTONE_WORDS = ("future", "backlog", "icebox", "someday", "later")
+
+
+def _label_matches(label: str, rule: str) -> bool:
+    normalized = re.sub(r"[_\-/]+", " ", label.casefold())
+    normalized = " ".join(normalized.split())
+    rule_normalized = re.sub(r"[_\-/]+", " ", rule.casefold())
+    rule_normalized = " ".join(rule_normalized.split())
+    if len(rule_normalized) <= 2:
+        return normalized == rule_normalized
+    return normalized == rule_normalized or bool(
+        re.search(rf"\b{re.escape(rule_normalized)}\b", normalized)
+    )
+
+
+def derive_priority_metadata(
+    *,
+    labels: Sequence[str],
+    milestone_title: str | None,
+    milestone_due: datetime | None,
+    created_at: datetime | None,
+    state: str | RoadmapState,
+    as_of: datetime | None = None,
+) -> PriorityMetadata:
+    """Derive an auditable priority tier from explicit and structural clues."""
+
+    now = as_of or _utc_now()
+    now = now.replace(tzinfo=UTC) if now.tzinfo is None else now.astimezone(UTC)
+    normalized_labels = [canonical_text(label) for label in labels if canonical_text(label)]
+    tier = PriorityTier.UNSPECIFIED
+    matched_labels: list[str] = []
+    for candidate_tier, rules in _LABEL_RULES:
+        matches = [
+            label
+            for label in normalized_labels
+            if any(_label_matches(label, rule) for rule in rules)
+        ]
+        if matches:
+            tier = candidate_tier
+            matched_labels = matches
+            break
+
+    has_explicit = bool(matched_labels)
+    reasons: list[str] = []
+    if has_explicit:
+        reasons.append(
+            f"explicit {tier.value} priority label: "
+            + ", ".join(sorted(matched_labels, key=str.casefold))
+        )
+
+    structural_low = False
+    milestone_key = canonical_text(milestone_title or "").casefold()
+    if milestone_key and any(word in milestone_key for word in _BACKLOG_MILESTONE_WORDS):
+        structural_low = True
+        reasons.append(f"backlog-style milestone: {milestone_title}")
+        if not has_explicit:
+            tier = PriorityTier.BACKLOG
+    elif milestone_title is None:
+        structural_low = True
+        reasons.append("not assigned to a milestone")
+        if not has_explicit:
+            tier = PriorityTier.LOW
+
+    if milestone_due is not None:
+        due = (
+            milestone_due.replace(tzinfo=UTC)
+            if milestone_due.tzinfo is None
+            else milestone_due.astimezone(UTC)
+        )
+        if due > now + timedelta(days=183):
+            structural_low = True
+            reasons.append("milestone due more than two quarters out")
+            if not has_explicit and tier == PriorityTier.UNSPECIFIED:
+                tier = PriorityTier.LOW
+
+    state_value = state.value if isinstance(state, RoadmapState) else str(state)
+    if created_at is not None and state_value.casefold() == RoadmapState.OPEN.value:
+        created = (
+            created_at.replace(tzinfo=UTC)
+            if created_at.tzinfo is None
+            else created_at.astimezone(UTC)
+        )
+        if created < now - timedelta(days=365):
+            structural_low = True
+            reasons.append("open for more than one year")
+            if not has_explicit and tier == PriorityTier.UNSPECIFIED:
+                tier = PriorityTier.LOW
+
+    if not reasons:
+        reasons.append("no explicit or structural priority signal")
+    is_low = tier in {PriorityTier.LOW, PriorityTier.BACKLOG} or (
+        structural_low and tier not in {PriorityTier.CRITICAL, PriorityTier.HIGH}
+    )
+    return PriorityMetadata(
+        tier=tier,
+        score=_TIER_SCORE[tier],
+        is_low_priority=is_low,
+        has_explicit_priority=has_explicit,
+        reasons=reasons,
+        matched_labels=matched_labels,
+    )
+
+
+def _github_labels(value: Any, *, context: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise IngestError(f"{context} labels must be a list")
+    labels: list[str] = []
+    for item in value:
+        if isinstance(item, Mapping):
+            label = canonical_text(item.get("name", ""))
+        else:
+            label = canonical_text(item)
+        if label:
+            labels.append(label)
+    # GitHub label order has no semantic meaning.
+    return sorted(set(labels), key=str.casefold)
+
+
+def _required_int(payload: Mapping[str, Any], field: str, *, context: str) -> int:
+    try:
+        value = int(payload[field])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise IngestError(f"{context} has no valid integer {field!r}") from exc
+    if value < 1:
+        raise IngestError(f"{context} {field!r} must be positive")
+    return value
+
+
+def _required_text(payload: Mapping[str, Any], field: str, *, context: str) -> str:
+    value = canonical_text(payload.get(field, ""))
+    if not value:
+        raise IngestError(f"{context} has no non-empty {field!r}")
+    return value
+
+
+def normalize_github_roadmap(
+    repository: str,
+    milestones: Iterable[Mapping[str, Any]],
+    issues: Iterable[Mapping[str, Any]],
+    *,
+    as_of: datetime | None = None,
+) -> list[RoadmapItem]:
+    """Normalize GitHub payloads, dropping pull requests from the issue feed."""
+
+    owner, name = _repository_parts(repository)
+    canonical_repository = f"{owner}/{name}"
+    milestone_payloads: dict[int, Mapping[str, Any]] = {}
+    for raw in milestones:
+        if not isinstance(raw, Mapping):
+            raise IngestError("GitHub milestone fixture contains a non-object item")
+        number = _required_int(raw, "number", context="GitHub milestone")
+        if number in milestone_payloads:
+            raise IngestError(f"duplicate GitHub milestone number {number}")
+        milestone_payloads[number] = raw
+
+    normalized: list[RoadmapItem] = []
+    for number, raw in milestone_payloads.items():
+        context = f"GitHub milestone #{number}"
+        title = _required_text(raw, "title", context=context)
+        state = canonical_text(raw.get("state", "")).casefold()
+        try:
+            state_enum = RoadmapState(state)
+        except ValueError as exc:
+            raise IngestError(f"{context} has invalid state {state!r}") from exc
+        due = _parse_datetime(raw.get("due_on"), context=f"{context} due_on")
+        created = _parse_datetime(raw.get("created_at"), context=f"{context} created_at")
+        priority = derive_priority_metadata(
+            labels=[],
+            milestone_title=title,
+            milestone_due=due,
+            created_at=created,
+            state=state_enum,
+            as_of=as_of,
+        )
+        try:
+            normalized.append(
+                RoadmapItem(
+                    id=make_stable_id("R", "github", canonical_repository, "milestone", number),
+                    type=RoadmapItemType.MILESTONE,
+                    repository=canonical_repository,
+                    number=number,
+                    title=title,
+                    body=str(raw.get("description") or "").strip(),
+                    state=state_enum,
+                    labels=[],
+                    milestone_due=due,
+                    created_at=created,
+                    updated_at=_parse_datetime(
+                        raw.get("updated_at"), context=f"{context} updated_at"
+                    ),
+                    closed_at=_parse_datetime(raw.get("closed_at"), context=f"{context} closed_at"),
+                    html_url=raw.get("html_url"),
+                    priority=priority,
+                )
+            )
+        except ValidationError as exc:
+            raise IngestError(f"{context} failed schema validation: {exc}") from exc
+
+    seen_issue_numbers: set[int] = set()
+    for raw in issues:
+        if not isinstance(raw, Mapping):
+            raise IngestError("GitHub issue fixture contains a non-object item")
+        if "pull_request" in raw:
+            continue
+        number = _required_int(raw, "number", context="GitHub issue")
+        context = f"GitHub issue #{number}"
+        if number in seen_issue_numbers:
+            raise IngestError(f"duplicate GitHub issue number {number}")
+        seen_issue_numbers.add(number)
+        title = _required_text(raw, "title", context=context)
+        state = canonical_text(raw.get("state", "")).casefold()
+        try:
+            state_enum = RoadmapState(state)
+        except ValueError as exc:
+            raise IngestError(f"{context} has invalid state {state!r}") from exc
+
+        milestone_ref = raw.get("milestone")
+        milestone_title: str | None = None
+        milestone_number: int | None = None
+        milestone_due: datetime | None = None
+        if milestone_ref is not None:
+            if not isinstance(milestone_ref, Mapping):
+                raise IngestError(f"{context} milestone must be an object or null")
+            milestone_number = _required_int(
+                milestone_ref, "number", context=f"{context} milestone"
+            )
+            milestone_raw = milestone_payloads.get(milestone_number, milestone_ref)
+            milestone_title = _required_text(milestone_raw, "title", context=f"{context} milestone")
+            milestone_due = _parse_datetime(
+                milestone_raw.get("due_on"),
+                context=f"{context} milestone due_on",
+            )
+        labels = _github_labels(raw.get("labels"), context=context)
+        created = _parse_datetime(raw.get("created_at"), context=f"{context} created_at")
+        priority = derive_priority_metadata(
+            labels=labels,
+            milestone_title=milestone_title,
+            milestone_due=milestone_due,
+            created_at=created,
+            state=state_enum,
+            as_of=as_of,
+        )
+        try:
+            normalized.append(
+                RoadmapItem(
+                    id=make_stable_id("R", "github", canonical_repository, "issue", number),
+                    type=RoadmapItemType.ISSUE,
+                    repository=canonical_repository,
+                    number=number,
+                    title=title,
+                    body=str(raw.get("body") or "").strip(),
+                    state=state_enum,
+                    labels=labels,
+                    milestone=milestone_title,
+                    milestone_number=milestone_number,
+                    milestone_due=milestone_due,
+                    created_at=created,
+                    updated_at=_parse_datetime(
+                        raw.get("updated_at"), context=f"{context} updated_at"
+                    ),
+                    closed_at=_parse_datetime(raw.get("closed_at"), context=f"{context} closed_at"),
+                    html_url=raw.get("html_url"),
+                    priority=priority,
+                )
+            )
+        except ValidationError as exc:
+            raise IngestError(f"{context} failed schema validation: {exc}") from exc
+
+    normalized.sort(
+        key=lambda item: (
+            0 if item.type == RoadmapItemType.MILESTONE else 1,
+            item.number,
+        )
+    )
+    assert_unique_ids(normalized)
+    return normalized
+
+
+def _fixture_collection(payload: Any, key: str, *, source: Path) -> list[dict[str, Any]]:
+    if not isinstance(payload, Mapping):
+        raise IngestError(f"GitHub fixture must be a JSON object: {source}")
+    collection = payload.get(key)
+    if not isinstance(collection, list):
+        raise IngestError(f"GitHub fixture {source} must contain a {key!r} list")
+    if not all(isinstance(item, dict) for item in collection):
+        raise IngestError(f"GitHub fixture {source} {key!r} contains a non-object item")
+    return collection
+
+
+def load_github_fixture(
+    path: str | os.PathLike[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load a combined fixture JSON or paginated files from a directory.
+
+    A combined file has ``{"milestones": [...], "issues": [...]}``. A fixture
+    directory can instead contain ``milestones*.json`` and ``issues*.json`` page
+    files, each either a raw list or a combined-object fragment.
+    """
+
+    source = Path(path)
+    if source.is_file():
+        try:
+            payload = read_json(source)
+        except ArtifactIOError as exc:
+            raise IngestError(str(exc)) from exc
+        return (
+            _fixture_collection(payload, "milestones", source=source),
+            _fixture_collection(payload, "issues", source=source),
+        )
+    if not source.exists():
+        raise IngestError(f"GitHub fixture does not exist: {source}")
+    if not source.is_dir():
+        raise IngestError(f"GitHub fixture is not a file or directory: {source}")
+
+    def load_pages(prefix: str) -> list[dict[str, Any]]:
+        files = sorted(source.glob(f"{prefix}*.json"), key=lambda item: item.name)
+        if not files:
+            raise IngestError(f"GitHub fixture directory has no {prefix}*.json files: {source}")
+        result: list[dict[str, Any]] = []
+        for fixture_file in files:
+            try:
+                payload = read_json(fixture_file)
+            except ArtifactIOError as exc:
+                raise IngestError(str(exc)) from exc
+            if isinstance(payload, Mapping):
+                payload = payload.get(prefix)
+            if not isinstance(payload, list) or not all(isinstance(item, dict) for item in payload):
+                raise IngestError(f"fixture page must be a list of objects: {fixture_file}")
+            result.extend(payload)
+        return result
+
+    return load_pages("milestones"), load_pages("issues")
+
+
+def fetch_github_roadmap(
+    repository: str,
+    *,
+    client: GitHubClient,
+    state: str = "open",
+    as_of: datetime | None = None,
+) -> list[RoadmapItem]:
+    milestones, issues = client.fetch_repository(repository, state=state)
+    return normalize_github_roadmap(
+        repository,
+        milestones,
+        issues,
+        as_of=as_of,
+    )
+
+
+def run_ingestion(
+    *,
+    reviews_csv: str | os.PathLike[str],
+    package_name: str,
+    repository: str,
+    out_dir: str | os.PathLike[str],
+    github_fixture: str | os.PathLike[str] | None = None,
+    offline: bool = False,
+    github_token: str | None = None,
+    github_state: str | None = None,
+    as_of: datetime | None = None,
+    session: requests.Session | None = None,
+) -> IngestArtifacts:
+    """Run both ingesters and atomically commit canonical JSON arrays."""
+
+    reviews = ingest_reviews_csv(
+        reviews_csv,
+        package_name,
+        session=session,
+        offline=offline,
+    )
+    if github_fixture is not None:
+        milestones, issues = load_github_fixture(github_fixture)
+        roadmap = normalize_github_roadmap(
+            repository,
+            milestones,
+            issues,
+            as_of=as_of,
+        )
+        effective_state = "fixture-provided"
+        github_mode = "fixture"
+    else:
+        if offline:
+            raise IngestError("offline mode requires --github-fixture; no network request was made")
+        effective_state = github_state or ("all" if github_token else "open")
+        roadmap = fetch_github_roadmap(
+            repository,
+            client=GitHubClient(token=github_token, session=session),
+            state=effective_state,
+            as_of=as_of,
+        )
+        github_mode = "live"
+
+    destination = Path(out_dir)
+    scope_metadata = {
+        "schema_version": 1,
+        "package_name": package_name,
+        "repository": repository,
+        "reviews": {
+            "input": str(reviews_csv),
+            "matching_rows": reviews.stats.matching_rows,
+            "emitted_signals": reviews.stats.emitted_signals,
+            "duplicates_removed": reviews.stats.duplicates_removed,
+        },
+        "github": {
+            "mode": github_mode,
+            "state_scope": effective_state,
+            "authenticated": bool(github_token) if github_mode == "live" else None,
+            "pull_requests_dropped": True,
+            "roadmap_items": len(roadmap),
+        },
+        "priority_as_of": as_of.isoformat() if as_of is not None else None,
+    }
+    atomic_write_json(destination / "signals.json", reviews.signals)
+    atomic_write_json(destination / "roadmap.json", roadmap)
+    atomic_write_json(destination / "ingest_scope.json", scope_metadata)
+    return IngestArtifacts(
+        signals=reviews.signals,
+        roadmap=roadmap,
+        review_stats=reviews.stats,
+        scope_metadata=scope_metadata,
+    )
+
+
+def _resolve_app(args: argparse.Namespace) -> tuple[str, str]:
+    config = APP_CONFIGS.get(args.app) if args.app else None
+    package_name = args.package_name or (config.package_name if config else None)
+    repository = args.repo or (config.repository if config else None)
+    if not package_name or not repository:
+        raise IngestError("choose --app or provide both --package-name and --repo")
+    return package_name, repository
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Build canonical signals.json and roadmap.json artifacts."
+    )
+    parser.add_argument("--app", choices=sorted(APP_CONFIGS))
+    parser.add_argument("--package-name")
+    parser.add_argument("--repo", help="GitHub repository in owner/name form")
+    parser.add_argument("--reviews-csv", required=True, help="Local path or HTTPS URL")
+    parser.add_argument("--out-dir", default="out")
+    parser.add_argument(
+        "--github-fixture",
+        help="Combined fixture JSON or fixture-page directory",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Forbid all network access; requires --github-fixture and local reviews",
+    )
+    parser.add_argument(
+        "--github-token-env",
+        default="GITHUB_TOKEN",
+        help="Environment variable containing a GitHub token",
+    )
+    parser.add_argument(
+        "--github-state",
+        choices=("open", "all"),
+        help=(
+            "GitHub history scope (default: all with a token, open without one; "
+            "all explicitly requires authentication)"
+        ),
+    )
+    parser.add_argument(
+        "--as-of",
+        help="UTC/ISO timestamp for reproducible age/due priority rules",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        package_name, repository = _resolve_app(args)
+        as_of = _parse_datetime(args.as_of, context="--as-of") if args.as_of else None
+        artifacts = run_ingestion(
+            reviews_csv=args.reviews_csv,
+            package_name=package_name,
+            repository=repository,
+            out_dir=args.out_dir,
+            github_fixture=args.github_fixture,
+            offline=args.offline,
+            github_token=os.environ.get(args.github_token_env),
+            github_state=args.github_state,
+            as_of=as_of,
+        )
+    except (IngestError, ArtifactIOError) as exc:
+        parser.exit(2, f"ingest error: {exc}\n")
+
+    stats = artifacts.review_stats
+    print(
+        f"wrote {len(artifacts.signals)} signals and "
+        f"{len(artifacts.roadmap)} roadmap items to {Path(args.out_dir)}"
+    )
+    print(
+        "reviews: "
+        f"{stats.matching_rows}/{stats.total_rows} package rows, "
+        f"{stats.duplicates_removed} duplicates removed, "
+        f"{stats.blank_text_rows} blank and {stats.invalid_rows} invalid skipped"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

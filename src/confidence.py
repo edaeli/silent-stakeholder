@@ -1,0 +1,622 @@
+"""Stage 3: inspectable confidence features, calibration, and diagnostics."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+FEATURE_NAMES = ("vol", "div", "sent", "rec", "cons", "selfc", "agree")
+
+
+def _mapping(value: Any) -> dict[str, Any]:
+    if isinstance(value, Mapping):
+        return dict(value)
+    dump = getattr(value, "model_dump", None)
+    if callable(dump):
+        return dump(mode="json")
+    if hasattr(value, "__dict__"):
+        return dict(vars(value))
+    raise TypeError(f"expected mapping or model, got {type(value).__name__}")
+
+
+def _nested_mapping(value: Any) -> dict[str, Any]:
+    if value is None:
+        return {}
+    return _mapping(value)
+
+
+def _clip(value: float) -> float:
+    return max(0.0, min(1.0, float(value)))
+
+
+def _parse_datetime(value: Any) -> datetime | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+@dataclass(slots=True)
+class ConfidenceConfig:
+    volume_saturation: int = 20
+    max_sources: int = 3
+    recency_half_life_days: float = 365.0
+    fusion: str = "harmonic"
+    weights: dict[str, float] = field(
+        default_factory=lambda: {
+            "vol": 1.0,
+            "div": 0.7,
+            "sent": 0.8,
+            "rec": 0.7,
+            "cons": 1.0,
+            "selfc": 1.2,
+            "agree": 1.1,
+        }
+    )
+    intercept: float | None = None
+
+    def __post_init__(self) -> None:
+        if self.volume_saturation < 1:
+            raise ValueError("volume_saturation must be positive")
+        if self.max_sources < 2:
+            raise ValueError("max_sources must be at least two")
+        if self.recency_half_life_days <= 0:
+            raise ValueError("recency_half_life_days must be positive")
+        if self.fusion not in {"harmonic", "minimum", "product", "none"}:
+            raise ValueError("unsupported confidence fusion")
+        unknown = set(self.weights).difference(FEATURE_NAMES)
+        if unknown:
+            raise ValueError(f"unknown confidence weights: {', '.join(sorted(unknown))}")
+
+
+def _signal_sentiment(signal: Mapping[str, Any]) -> float | None:
+    metadata = _nested_mapping(signal.get("metadata"))
+    if metadata.get("sentiment") is not None:
+        try:
+            return max(-1.0, min(1.0, float(metadata["sentiment"])))
+        except (TypeError, ValueError):
+            pass
+    rating = signal.get("rating")
+    try:
+        if rating is not None:
+            return max(-1.0, min(1.0, (float(rating) - 3.0) / 2.0))
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def confidence_features(
+    gap: Mapping[str, Any] | Any,
+    *,
+    signals: Sequence[Mapping[str, Any] | Any] = (),
+    need: Mapping[str, Any] | Any | None = None,
+    config: ConfidenceConfig | None = None,
+    as_of: datetime | None = None,
+) -> dict[str, float]:
+    """Compute the seven documented features, each strictly in [0, 1]."""
+
+    settings = config or ConfidenceConfig()
+    row = _mapping(gap)
+    need_row = _mapping(need) if need is not None else {}
+    evidence = _nested_mapping(row.get("evidence"))
+    ids = list(dict.fromkeys(map(str, evidence.get("signal_ids") or [])))
+    lookup = {
+        str(signal_row.get("id")): signal_row
+        for signal_row in (_mapping(signal) for signal in signals)
+    }
+    selected = [lookup[signal_id] for signal_id in ids if signal_id in lookup]
+    support_count = len(ids)
+
+    vol = math.log1p(support_count) / math.log1p(settings.volume_saturation)
+    vol = _clip(vol)
+
+    sources = {str(signal.get("source") or "unknown") for signal in selected}
+    div = (
+        _clip((len(sources) - 1) / (settings.max_sources - 1))
+        if selected
+        else 0.0
+    )
+
+    need_metadata = _nested_mapping(need_row.get("metadata"))
+    gap_metadata = _nested_mapping(row.get("metadata"))
+    intensity_value = need_metadata.get(
+        "mean_sentiment_intensity", gap_metadata.get("mean_sentiment_intensity")
+    )
+    if intensity_value is None:
+        known_sentiments = [
+            abs(sentiment)
+            for sentiment in (_signal_sentiment(signal) for signal in selected)
+            if sentiment is not None
+        ]
+        sent = float(np.mean(known_sentiments)) if known_sentiments else 0.5
+    else:
+        sent = _clip(float(intensity_value))
+
+    timestamps = [
+        parsed
+        for parsed in (_parse_datetime(signal.get("timestamp")) for signal in selected)
+        if parsed is not None
+    ]
+    reference = _parse_datetime(as_of) if as_of is not None else None
+    if reference is None and timestamps:
+        reference = max(timestamps)
+    if timestamps and reference is not None:
+        decay = [
+            math.exp(
+                -math.log(2.0)
+                * max(0.0, (reference - timestamp).total_seconds() / 86400.0)
+                / settings.recency_half_life_days
+            )
+            for timestamp in timestamps
+        ]
+        rec = float(np.mean(decay))
+    else:
+        rec = 0.5
+
+    explicit_contradictions = need_metadata.get(
+        "contradiction_count", gap_metadata.get("contradiction_count")
+    )
+    if explicit_contradictions is not None:
+        contradictions = max(0.0, float(explicit_contradictions))
+        cons = 1.0 - min(1.0, contradictions / max(1.0, support_count))
+    else:
+        sentiments = [
+            sentiment
+            for sentiment in (_signal_sentiment(signal) for signal in selected)
+            if sentiment is not None
+        ]
+        if sentiments:
+            support = sum(sentiment < -0.05 for sentiment in sentiments)
+            contradictions = sum(sentiment > 0.35 for sentiment in sentiments)
+            cons = 1.0 - min(1.0, contradictions / max(1, support))
+        else:
+            cons = 0.5
+
+    llm_samples = int(need_metadata.get("llm_samples") or 0)
+    # No generative observation means unknown, not perfect agreement.
+    selfc = (
+        _clip(float(need_metadata.get("self_consistency", 0.0)))
+        if llm_samples > 0
+        else 0.5
+    )
+
+    method_agreement = need_metadata.get(
+        "method_agreement", gap_metadata.get("method_agreement")
+    )
+    if method_agreement is not None:
+        agree = _clip(float(method_agreement))
+    else:
+        cluster_vote = 1.0 if support_count >= 2 else (0.5 if support_count == 1 else 0.0)
+        sentiment_vote = sent
+        llm_vote = selfc if llm_samples > 0 else 0.5
+        agree = (cluster_vote + sentiment_vote + llm_vote) / 3.0
+
+    return {
+        "vol": round(_clip(vol), 6),
+        "div": round(_clip(div), 6),
+        "sent": round(_clip(sent), 6),
+        "rec": round(_clip(rec), 6),
+        "cons": round(_clip(cons), 6),
+        "selfc": round(_clip(selfc), 6),
+        "agree": round(_clip(agree), 6),
+    }
+
+
+def _sigmoid(value: float) -> float:
+    if value >= 0:
+        z = math.exp(-value)
+        return 1.0 / (1.0 + z)
+    z = math.exp(value)
+    return z / (1.0 + z)
+
+
+def raw_confidence(
+    features: Mapping[str, float],
+    *,
+    config: ConfidenceConfig | None = None,
+    generative_observed: bool = True,
+) -> float:
+    """Score features and conservatively fuse generative consistency.
+
+    The intercept defaults to the midpoint of the active weights, making an
+    all-0.5 feature vector score 0.5 before fusion.
+    """
+
+    settings = config or ConfidenceConfig()
+    for name in FEATURE_NAMES:
+        if name not in features:
+            raise ValueError(f"missing confidence feature: {name}")
+        if not 0.0 <= float(features[name]) <= 1.0:
+            raise ValueError(f"feature {name!r} must be in [0, 1]")
+
+    analytic_names = [name for name in FEATURE_NAMES if name != "selfc"]
+    analytic_weight = sum(settings.weights.get(name, 0.0) for name in analytic_names)
+    analytic_intercept = (
+        -0.5 * analytic_weight if settings.intercept is None else settings.intercept
+    )
+    analytic_logit = analytic_intercept + sum(
+        settings.weights.get(name, 0.0) * float(features[name])
+        for name in analytic_names
+    )
+    analytic = _sigmoid(analytic_logit)
+    if not generative_observed or settings.fusion == "none":
+        return round(_clip(analytic), 12)
+
+    selfc = float(features["selfc"])
+    if settings.fusion == "harmonic":
+        fused = 0.0 if analytic + selfc == 0 else 2.0 * analytic * selfc / (analytic + selfc)
+    elif settings.fusion == "minimum":
+        fused = min(analytic, selfc)
+    elif settings.fusion == "product":
+        fused = analytic * selfc
+    else:  # guarded by config
+        fused = analytic
+    return round(_clip(fused), 12)
+
+
+class ProbabilityCalibrator:
+    """Platt/isotonic calibrator with a deterministic constant fallback."""
+
+    def __init__(self, method: str = "auto", isotonic_min_samples: int = 30):
+        if method not in {"auto", "platt", "isotonic", "identity"}:
+            raise ValueError("method must be auto, platt, isotonic, or identity")
+        self.requested_method = method
+        self.isotonic_min_samples = isotonic_min_samples
+        self.method_: str | None = None
+        self.model_: Any = None
+        self.constant_: float | None = None
+
+    def fit(
+        self, raw_scores: Sequence[float], labels: Sequence[int | bool]
+    ) -> ProbabilityCalibrator:
+        scores = np.asarray(raw_scores, dtype=float)
+        y = np.asarray(labels, dtype=int)
+        if scores.ndim != 1 or y.ndim != 1 or len(scores) != len(y):
+            raise ValueError("scores and labels must be equal-length vectors")
+        if len(scores) < 2:
+            raise ValueError("at least two calibration examples are required")
+        if np.any((scores < 0) | (scores > 1)):
+            raise ValueError("raw scores must be in [0, 1]")
+        if np.any((y != 0) & (y != 1)):
+            raise ValueError("labels must be binary")
+        unique_labels = np.unique(y)
+        if len(unique_labels) == 1:
+            self.method_ = "constant"
+            self.constant_ = float(unique_labels[0])
+            return self
+
+        selected = self.requested_method
+        if selected == "auto":
+            selected = (
+                "isotonic"
+                if len(scores) >= self.isotonic_min_samples
+                and len(np.unique(scores)) >= 3
+                else "platt"
+            )
+        if selected == "identity":
+            self.method_ = "identity"
+            return self
+        if selected == "isotonic":
+            try:
+                from sklearn.isotonic import IsotonicRegression
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError("scikit-learn is required for isotonic calibration") from exc
+            self.model_ = IsotonicRegression(
+                y_min=0.0, y_max=1.0, out_of_bounds="clip"
+            ).fit(scores, y)
+        else:
+            try:
+                from sklearn.linear_model import LogisticRegression
+            except ImportError as exc:  # pragma: no cover
+                raise RuntimeError("scikit-learn is required for Platt calibration") from exc
+            self.model_ = LogisticRegression(
+                solver="lbfgs", random_state=0, C=1e6
+            ).fit(scores.reshape(-1, 1), y)
+        self.method_ = selected
+        return self
+
+    def predict(self, raw_scores: Sequence[float]) -> np.ndarray:
+        scores = np.asarray(raw_scores, dtype=float)
+        if scores.ndim != 1:
+            raise ValueError("raw_scores must be a vector")
+        if np.any((scores < 0) | (scores > 1)):
+            raise ValueError("raw scores must be in [0, 1]")
+        if self.method_ is None:
+            raise RuntimeError("calibrator has not been fit")
+        if self.method_ == "constant":
+            result = np.full(len(scores), self.constant_, dtype=float)
+        elif self.method_ == "identity":
+            result = scores
+        elif self.method_ == "isotonic":
+            result = np.asarray(self.model_.predict(scores), dtype=float)
+        else:
+            result = np.asarray(
+                self.model_.predict_proba(scores.reshape(-1, 1))[:, 1], dtype=float
+            )
+        return np.clip(result, 0.0, 1.0)
+
+    def describe(self) -> dict[str, Any]:
+        if self.method_ is None:
+            raise RuntimeError("calibrator has not been fit")
+        return {
+            "requested_method": self.requested_method,
+            "method": self.method_,
+            "isotonic_min_samples": self.isotonic_min_samples,
+            "constant": self.constant_,
+        }
+
+
+def cross_fitted_calibration(
+    raw_scores: Sequence[float],
+    labels: Sequence[int | bool],
+    *,
+    method: str = "auto",
+    n_splits: int = 5,
+    isotonic_min_samples: int = 30,
+    random_state: int = 0,
+    n_bins: int = 10,
+) -> tuple[np.ndarray, dict[str, Any], ProbabilityCalibrator]:
+    """Produce out-of-fold probabilities and fit a deployment calibrator.
+
+    Metrics returned here are computed only from held-out fold predictions.
+    The final calibrator is fit on all independently labeled examples for later
+    unlabeled gaps; its in-sample predictions must not be reported as evidence
+    of calibration quality.
+    """
+
+    scores = np.asarray(raw_scores, dtype=float)
+    y = np.asarray(labels, dtype=int)
+    if scores.ndim != 1 or y.ndim != 1 or scores.shape != y.shape:
+        raise ValueError("raw_scores and labels must be equal-length vectors")
+    if len(scores) < 4:
+        raise ValueError("cross-fitted calibration requires at least four labels")
+    classes, counts = np.unique(y, return_counts=True)
+    if len(classes) != 2:
+        raise ValueError("cross-fitted calibration requires both binary classes")
+    folds = min(int(n_splits), int(np.min(counts)))
+    if folds < 2:
+        raise ValueError("each class needs at least two examples for cross-fitting")
+    try:
+        from sklearn.model_selection import StratifiedKFold
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError("scikit-learn is required for cross-fitted calibration") from exc
+
+    splitter = StratifiedKFold(
+        n_splits=folds, shuffle=True, random_state=random_state
+    )
+    out_of_fold = np.empty(len(scores), dtype=float)
+    fold_methods: list[str] = []
+    for train_indices, test_indices in splitter.split(scores, y):
+        calibrator = ProbabilityCalibrator(
+            method=method, isotonic_min_samples=isotonic_min_samples
+        ).fit(scores[train_indices], y[train_indices])
+        out_of_fold[test_indices] = calibrator.predict(scores[test_indices])
+        fold_methods.append(str(calibrator.method_))
+
+    metrics = calibration_metrics(y, out_of_fold, n_bins=n_bins)
+    metrics.update(
+        {
+            "evaluation": "cross-fitted",
+            "folds": folds,
+            "fold_methods": fold_methods,
+            "labels": "independent-required",
+        }
+    )
+    final_calibrator = ProbabilityCalibrator(
+        method=method, isotonic_min_samples=isotonic_min_samples
+    ).fit(scores, y)
+    return out_of_fold, metrics, final_calibrator
+
+
+def brier_score(labels: Sequence[int | bool], probabilities: Sequence[float]) -> float:
+    y = np.asarray(labels, dtype=float)
+    p = np.asarray(probabilities, dtype=float)
+    if y.shape != p.shape or y.ndim != 1 or len(y) == 0:
+        raise ValueError("labels and probabilities must be non-empty equal-length vectors")
+    return float(np.mean((p - y) ** 2))
+
+
+def reliability_bins(
+    labels: Sequence[int | bool],
+    probabilities: Sequence[float],
+    *,
+    n_bins: int = 10,
+) -> list[dict[str, float | int]]:
+    if n_bins < 1:
+        raise ValueError("n_bins must be positive")
+    y = np.asarray(labels, dtype=float)
+    p = np.asarray(probabilities, dtype=float)
+    if y.shape != p.shape or y.ndim != 1 or len(y) == 0:
+        raise ValueError("labels and probabilities must be non-empty equal-length vectors")
+    if np.any((p < 0) | (p > 1)):
+        raise ValueError("probabilities must be in [0, 1]")
+    indices = np.minimum((p * n_bins).astype(int), n_bins - 1)
+    bins: list[dict[str, float | int]] = []
+    for index in range(n_bins):
+        mask = indices == index
+        count = int(np.sum(mask))
+        if count == 0:
+            continue
+        bins.append(
+            {
+                "bin": index,
+                "lower": index / n_bins,
+                "upper": (index + 1) / n_bins,
+                "count": count,
+                "mean_confidence": float(np.mean(p[mask])),
+                "accuracy": float(np.mean(y[mask])),
+            }
+        )
+    return bins
+
+
+def expected_calibration_error(
+    labels: Sequence[int | bool],
+    probabilities: Sequence[float],
+    *,
+    n_bins: int = 10,
+) -> float:
+    bins = reliability_bins(labels, probabilities, n_bins=n_bins)
+    total = sum(int(bucket["count"]) for bucket in bins)
+    return float(
+        sum(
+            int(bucket["count"])
+            / total
+            * abs(float(bucket["accuracy"]) - float(bucket["mean_confidence"]))
+            for bucket in bins
+        )
+    )
+
+
+def calibration_metrics(
+    labels: Sequence[int | bool],
+    probabilities: Sequence[float],
+    *,
+    n_bins: int = 10,
+) -> dict[str, Any]:
+    return {
+        "ece": expected_calibration_error(labels, probabilities, n_bins=n_bins),
+        "brier": brier_score(labels, probabilities),
+        "n": len(labels),
+        "n_bins": n_bins,
+        "bins": reliability_bins(labels, probabilities, n_bins=n_bins),
+    }
+
+
+def plot_reliability(
+    labels: Sequence[int | bool],
+    probabilities: Sequence[float],
+    output_path: str | Path,
+    *,
+    n_bins: int = 10,
+    title: str = "Confidence reliability",
+) -> Path:
+    """Write a judge-ready reliability diagram and return its resolved path."""
+
+    try:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError("matplotlib is required to plot reliability") from exc
+
+    metrics = calibration_metrics(labels, probabilities, n_bins=n_bins)
+    bins = metrics["bins"]
+    target = Path(output_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    figure, axis = plt.subplots(figsize=(6.8, 5.2), dpi=150)
+    axis.plot([0, 1], [0, 1], linestyle="--", color="#6b7280", label="perfect calibration")
+    if bins:
+        axis.plot(
+            [float(bucket["mean_confidence"]) for bucket in bins],
+            [float(bucket["accuracy"]) for bucket in bins],
+            marker="o",
+            linewidth=2.2,
+            color="#ef5b2a",
+            label="observed",
+        )
+    axis.set(xlim=(0, 1), ylim=(0, 1), xlabel="Predicted confidence", ylabel="Observed accuracy")
+    axis.set_title(
+        f"{title}\nECE {metrics['ece']:.3f} · Brier {metrics['brier']:.3f} · n={metrics['n']}"
+    )
+    axis.grid(alpha=0.2)
+    axis.legend(loc="lower right")
+    figure.tight_layout()
+    figure.savefig(target, bbox_inches="tight")
+    plt.close(figure)
+    return target.resolve()
+
+
+def score_gaps(
+    gaps: Sequence[Mapping[str, Any] | Any],
+    *,
+    signals: Sequence[Mapping[str, Any] | Any] = (),
+    needs: Sequence[Mapping[str, Any] | Any] = (),
+    calibrator: ProbabilityCalibrator | None = None,
+    config: ConfidenceConfig | None = None,
+    as_of: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Attach features, raw confidence provenance, and calibrated confidence."""
+
+    settings = config or ConfidenceConfig()
+    need_lookup = {
+        str(row["id"]): row for row in (_mapping(need) for need in needs)
+    }
+    results: list[dict[str, Any]] = []
+    raw_scores: list[float] = []
+    for gap in gaps:
+        row = _mapping(gap)
+        need = need_lookup.get(str(row.get("need_id")), {})
+        features = confidence_features(
+            row, signals=signals, need=need, config=settings, as_of=as_of
+        )
+        need_metadata = _nested_mapping(need.get("metadata"))
+        generative_observed = int(need_metadata.get("llm_samples") or 0) > 0
+        raw = raw_confidence(
+            features, config=settings, generative_observed=generative_observed
+        )
+        row["features"] = features
+        metadata = _nested_mapping(row.get("metadata"))
+        metadata["raw_confidence"] = raw
+        metadata["confidence_fusion"] = (
+            settings.fusion if generative_observed else "analytic-only"
+        )
+        row["metadata"] = metadata
+        results.append(row)
+        raw_scores.append(raw)
+    calibrated = calibrator.predict(raw_scores) if calibrator is not None else None
+    signal_lookup = {
+        str(signal_row.get("id")): signal_row
+        for signal_row in (_mapping(signal) for signal in signals)
+    }
+    for index, row in enumerate(results):
+        evidence = _nested_mapping(row.get("evidence"))
+        evidence_timestamps = [
+            parsed
+            for parsed in (
+                _parse_datetime(signal_lookup.get(str(signal_id), {}).get("timestamp"))
+                for signal_id in evidence.get("signal_ids") or []
+            )
+            if parsed is not None
+        ]
+        row["metadata"]["temporal_scope"] = {
+            "as_of": (
+                _parse_datetime(as_of).isoformat()
+                if as_of is not None and _parse_datetime(as_of) is not None
+                else (max(evidence_timestamps).isoformat() if evidence_timestamps else None)
+            ),
+            "evidence_start": (
+                min(evidence_timestamps).isoformat() if evidence_timestamps else None
+            ),
+            "evidence_end": (
+                max(evidence_timestamps).isoformat() if evidence_timestamps else None
+            ),
+        }
+        if calibrated is not None and calibrator is not None and calibrator.method_ != "identity":
+            row["calibrated_confidence"] = round(
+                _clip(float(calibrated[index])), 6
+            )
+            row["metadata"]["calibrator"] = calibrator.describe()
+            row["metadata"]["confidence_status"] = "calibrated_probability"
+        else:
+            row["calibrated_confidence"] = None
+            row["metadata"]["calibrator"] = None
+            row["metadata"]["confidence_status"] = (
+                "uncalibrated_score_not_probability"
+            )
+    return results

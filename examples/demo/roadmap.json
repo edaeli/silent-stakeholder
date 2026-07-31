@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "mode": "demo_fixture",
+  "roadmap": [
+    {
+      "id": "R000001",
+      "provider_id": 101,
+      "type": "issue",
+      "title": "Show a warning when network is unavailable",
+      "body": "Add a banner to the editor when connectivity drops.",
+      "state": "open",
+      "labels": ["editor", "enhancement"],
+      "milestone": "Future",
+      "priority": "backlog"
+    },
+    {
+      "id": "R000002",
+      "provider_id": 102,
+      "type": "issue",
+      "title": "Refresh site switcher colors",
+      "body": "Update visual styling in the site picker.",
+      "state": "open",
+      "labels": ["design"],
+      "milestone": null,
+      "priority": "unplanned"
+    },
+    {
+      "id": "R000003",
+      "provider_id": 103,
+      "type": "issue",
+      "title": "Display media upload progress",
+      "body": "Show progress for each queued image.",
+      "state": "open",
+      "labels": ["media"],
+      "milestone": "Next release",
+      "priority": "active"
+    }
+  ]
+}
+

@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "mode": "demo_fixture",
+  "signals": [
+    {
+      "id": "S000001",
+      "source": "synthetic_review",
+      "text": "Drafts disappear when I lose signal on the train, so I cannot trust the app for field notes.",
+      "timestamp": "2026-01-03T00:00:00Z",
+      "rating": 1
+    },
+    {
+      "id": "S000002",
+      "source": "synthetic_review",
+      "text": "I need to start posts offline at a customer site and safely publish later.",
+      "timestamp": "2026-01-08T00:00:00Z",
+      "rating": 2
+    },
+    {
+      "id": "S000003",
+      "source": "synthetic_review",
+      "text": "The editor says saved but after reconnecting my changes are gone.",
+      "timestamp": "2026-01-11T00:00:00Z",
+      "rating": 1
+    },
+    {
+      "id": "S000004",
+      "source": "synthetic_review",
+      "text": "Switching between two client sites makes it too easy to publish to the wrong account.",
+      "timestamp": "2026-02-01T00:00:00Z",
+      "rating": 2
+    },
+    {
+      "id": "S000005",
+      "source": "synthetic_review",
+      "text": "I manage several sites and need a clear workspace identity before I edit anything.",
+      "timestamp": "2026-02-04T00:00:00Z",
+      "rating": 3
+    },
+    {
+      "id": "S000006",
+      "source": "synthetic_review",
+      "text": "Uploading many job photos blocks the editor and gives no useful recovery when one fails.",
+      "timestamp": "2026-03-02T00:00:00Z",
+      "rating": 2
+    },
+    {
+      "id": "S000007",
+      "source": "synthetic_review",
+      "text": "A single failed image makes me restart the whole upload after a long wait.",
+      "timestamp": "2026-03-07T00:00:00Z",
+      "rating": 2
+    },
+    {
+      "id": "S000008",
+      "source": "synthetic_review",
+      "text": "I cannot tell which photo is still retrying while I continue writing.",
+      "timestamp": "2026-03-09T00:00:00Z",
+      "rating": 3
+    }
+  ]
+}
+

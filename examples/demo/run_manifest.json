@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "mode": "demo_fixture",
+  "generated_at": "2026-07-31T00:00:00Z",
+  "scope": {
+    "product": "ExamplePress for Android (synthetic)",
+    "signal_window": "synthetic fixture",
+    "roadmap_snapshot": "synthetic fixture"
+  },
+  "calibration": {
+    "calibrated": false,
+    "label_count": 0,
+    "note": "Scores are uncalibrated and must not be displayed as probabilities."
+  },
+  "sources": [
+    {
+      "name": "Synthetic test fixture",
+      "records": 8
+    }
+  ]
+}
+

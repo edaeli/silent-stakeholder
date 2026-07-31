@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "random_seed": 42,
+  "embedding": {
+    "backend": "sentence-transformers",
+    "model": "BAAI/bge-small-en-v1.5",
+    "fallback_backend": "tfidf"
+  },
+  "clustering": {
+    "backend": "hdbscan",
+    "fallback_backend": "kmeans",
+    "min_cluster_size": 15,
+    "min_samples": 5
+  },
+  "gap_thresholds": {
+    "low": 0.38,
+    "high": 0.62,
+    "symptom_delta": 0.12
+  },
+  "confidence": {
+    "calibrator": "auto",
+    "min_isotonic_labels": 30,
+    "features": [
+      "volume",
+      "source_diversity",
+      "sentiment_intensity",
+      "recency",
+      "consistency",
+      "self_consistency",
+      "method_agreement"
+    ],
+    "default_weights": {
+      "volume": 1.0,
+      "source_diversity": 0.5,
+      "sentiment_intensity": 0.75,
+      "recency": 0.5,
+      "consistency": 1.0,
+      "self_consistency": 1.25,
+      "method_agreement": 1.0
+    }
+  },
+  "verification": {
+    "fuzzy_quote_threshold": 0.92,
+    "reject_unknown_ids": true,
+    "reject_missing_quotes": true
+  },
+  "ranking": {
+    "top_k": 5,
+    "score": "calibrated_confidence * opportunity_score"
+  }
+}

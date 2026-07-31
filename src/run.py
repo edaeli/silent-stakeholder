@@ -1,0 +1,416 @@
+"""End-to-end orchestration for cached Silent Stakeholder artifacts."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import shutil
+import sys
+from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from .confidence import (
+    cross_fitted_calibration,
+    plot_reliability,
+    score_gaps,
+)
+from .config import LLMConfig, PipelineConfig
+from .embedding import get_embedder
+from .gaps import GapThresholds, GeminiGapAdjudicator, detect_gaps
+from .io_utils import ArtifactIOError, atomic_write_json, read_json
+from .llm import build_client, describe_backend
+from .needs import GeminiNeedExtractor, NeedConfig, infer_needs
+from .rank import rank_gaps
+from .schema import Gap, LatentNeed
+from .verify import GeminiGapCritic, verify_gaps
+
+ROOT = Path(__file__).resolve().parent.parent
+DEMO_DIR = ROOT / "examples" / "demo"
+
+
+class PipelineError(RuntimeError):
+    """A user-actionable pipeline failure."""
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise PipelineError(f"invalid ISO timestamp: {value!r}") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+def _records(payload: Any, *keys: str) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        if not all(isinstance(item, Mapping) for item in payload):
+            raise PipelineError("artifact list contains a non-object value")
+        return [dict(item) for item in payload]
+    if isinstance(payload, Mapping):
+        for key in keys:
+            value = payload.get(key)
+            if isinstance(value, list):
+                if not all(isinstance(item, Mapping) for item in value):
+                    raise PipelineError(f"artifact field {key!r} contains a non-object value")
+                return [dict(item) for item in value]
+    raise PipelineError(f"expected a JSON list or one of fields: {', '.join(keys)}")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _copy_demo(output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for source in DEMO_DIR.glob("*.json"):
+        shutil.copyfile(source, output_dir / source.name)
+
+
+def _label_key(row: Mapping[str, Any]) -> tuple[str, str, str]:
+    return (
+        str(row.get("gap_id") or ""),
+        str(row.get("need_id") or ""),
+        str(row.get("roadmap_id") or row.get("matched_roadmap_id") or ""),
+    )
+
+
+def _calibration_labels(
+    label_path: Path,
+    scored_gaps: Sequence[Mapping[str, Any]],
+    *,
+    minimum: int,
+) -> tuple[list[float], list[int], list[str]]:
+    payload = read_json(label_path)
+    if isinstance(payload, Mapping) and str(payload.get("status", "")).startswith("EXAMPLE"):
+        raise PipelineError("the example label file cannot be used for calibration")
+    labels = _records(payload, "labels")
+    by_gap: dict[str, Mapping[str, Any]] = {}
+    by_pair: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for label in labels:
+        if label.get("adjudicated") is False:
+            continue
+        gap_id, need_id, roadmap_id = _label_key(label)
+        if gap_id:
+            by_gap[gap_id] = label
+        if need_id and roadmap_id:
+            by_pair[(need_id, roadmap_id)] = label
+
+    scores: list[float] = []
+    outcomes: list[int] = []
+    matched_ids: list[str] = []
+    for gap in scored_gaps:
+        label = by_gap.get(str(gap.get("id") or "")) or by_pair.get(
+            (
+                str(gap.get("need_id") or ""),
+                str(gap.get("matched_roadmap_id") or ""),
+            )
+        )
+        if label is None or label.get("public_claim_defensible") is None:
+            continue
+        metadata = gap.get("metadata") if isinstance(gap.get("metadata"), Mapping) else {}
+        scores.append(float(metadata.get("raw_confidence", 0.0)))
+        outcomes.append(1 if bool(label["public_claim_defensible"]) else 0)
+        matched_ids.append(str(gap.get("id") or ""))
+
+    if len(scores) < minimum:
+        raise PipelineError(
+            f"calibration requires at least {minimum} matched, adjudicated labels; "
+            f"found {len(scores)}"
+        )
+    if len(set(outcomes)) < 2:
+        raise PipelineError("calibration labels must contain both defensible and non-defensible gaps")
+    return scores, outcomes, matched_ids
+
+
+def _rank_uncalibrated(
+    gaps: Sequence[Mapping[str, Any]],
+    *,
+    top_k: int,
+) -> list[dict[str, Any]]:
+    """Create an explicitly non-probabilistic demo/research ordering."""
+
+    candidates: list[dict[str, Any]] = []
+    for value in gaps:
+        gap = dict(value)
+        if str(gap.get("verdict")) == "COVERED" or str(gap.get("critique")) == "UNSUPPORTED":
+            continue
+        metadata = dict(gap.get("metadata") or {})
+        raw = metadata.get("raw_confidence")
+        opportunity = gap.get("opportunity_score")
+        if raw is None or opportunity is None:
+            continue
+        score = float(raw) * float(opportunity)
+        gap["rank_score"] = round(score, 6)
+        metadata["rank_basis"] = "uncalibrated_score_not_probability"
+        gap["metadata"] = metadata
+        candidates.append(gap)
+    candidates.sort(
+        key=lambda gap: (
+            -float(gap["rank_score"]),
+            -float(gap["metadata"]["raw_confidence"]),
+            -float(gap.get("opportunity_score") or 0.0),
+            str(gap.get("id") or ""),
+        )
+    )
+    ranked = candidates[:top_k]
+    for index, gap in enumerate(ranked, start=1):
+        raw = float(gap["metadata"]["raw_confidence"])
+        opportunity = float(gap["opportunity_score"])
+        gap["rank"] = index
+        gap["why_rank"] = (
+            f"opportunity {opportunity:.2f} × uncalibrated score {raw:.3f} = "
+            f"{float(gap['rank_score']):.3f}; not a probability"
+        )
+    return ranked
+
+
+def analyze(
+    input_dir: Path,
+    output_dir: Path,
+    *,
+    embedding_backend: str,
+    use_llm: bool,
+    label_file: Path | None,
+    min_calibration_labels: int,
+    top_k: int,
+    as_of: datetime | None,
+    include_covered: bool = False,
+) -> dict[str, Any]:
+    """Run stages 1–5 from cached canonical inputs."""
+
+    signals_path = input_dir / "signals.json"
+    roadmap_path = input_dir / "roadmap.json"
+    signals = _records(read_json(signals_path), "signals", "items")
+    roadmap = _records(read_json(roadmap_path), "roadmap", "items")
+    if not signals:
+        raise PipelineError("signals.json is empty")
+    if not roadmap:
+        raise PipelineError("roadmap.json is empty")
+
+    pipeline_cfg = PipelineConfig.load()
+    embedder = get_embedder(
+        embedding_backend,
+        model_name=pipeline_cfg.embedding_model,
+    )
+    extractor = None
+    adjudicator = None
+    critic = None
+    llm_info: dict[str, Any] = {"backend": "disabled"}
+    if use_llm:
+        llm_cfg = LLMConfig.load()
+        client = build_client(llm_cfg)
+        extractor = GeminiNeedExtractor(client, llm_cfg.model)
+        adjudicator = GeminiGapAdjudicator(client, llm_cfg.model)
+        critic = GeminiGapCritic(client, llm_cfg.model)
+        llm_info = describe_backend(llm_cfg)
+
+    need_config = NeedConfig(
+        min_cluster_size=max(2, pipeline_cfg.min_cluster_size),
+        max_needs=40,
+        llm_samples=LLMConfig.load().self_consistency_samples if use_llm else 3,
+    )
+    needs = infer_needs(
+        signals,
+        embedder=embedder,
+        extractor=extractor,
+        config=need_config,
+    )
+    for need in needs:
+        LatentNeed.model_validate(need)
+    if not needs:
+        raise PipelineError(
+            "need extraction produced no clusters; lower min_cluster_size or inspect signal quality"
+        )
+
+    thresholds = GapThresholds(
+        low=pipeline_cfg.thresholds.low,
+        high=pipeline_cfg.thresholds.high,
+        misunderstood_delta=pipeline_cfg.thresholds.symptom_delta,
+    )
+    gaps = detect_gaps(
+        needs,
+        roadmap,
+        signals=signals,
+        embedder=embedder,
+        thresholds=thresholds,
+        adjudicator=adjudicator,
+        include_covered=include_covered,
+        as_of=as_of,
+    )
+    preliminary = score_gaps(gaps, signals=signals, needs=needs, as_of=as_of)
+
+    calibrator = None
+    calibration: dict[str, Any] = {
+        "calibrated": False,
+        "label_count": 0,
+        "status": "uncalibrated_score_not_probability",
+    }
+    if label_file is not None:
+        raw_scores, labels, matched_ids = _calibration_labels(
+            label_file,
+            preliminary,
+            minimum=min_calibration_labels,
+        )
+        oof, metrics, calibrator = cross_fitted_calibration(
+            raw_scores,
+            labels,
+            method=pipeline_cfg.calibrator,
+            isotonic_min_samples=pipeline_cfg.min_isotonic_labels,
+            random_state=pipeline_cfg.random_seed,
+        )
+        plot_reliability(
+            labels,
+            oof,
+            output_dir / "calibration.png",
+            title="Gap defensibility reliability",
+        )
+        calibration = {
+            "calibrated": True,
+            "label_count": len(labels),
+            "matched_gap_ids": matched_ids,
+            **metrics,
+        }
+
+    scored = score_gaps(
+        gaps,
+        signals=signals,
+        needs=needs,
+        calibrator=calibrator,
+        as_of=as_of,
+    )
+    verified, verification_reports = verify_gaps(
+        scored,
+        signals=signals,
+        roadmap=roadmap,
+        needs=needs,
+        fuzzy_threshold=pipeline_cfg.fuzzy_quote_threshold,
+        critic=critic,
+        drop_unsupported=True,
+    )
+    for gap in verified:
+        Gap.model_validate(gap)
+    top_gaps = (
+        rank_gaps(verified, top_k=top_k)
+        if calibrator is not None
+        else _rank_uncalibrated(verified, top_k=top_k)
+    )
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(output_dir / "signals.json", signals)
+    atomic_write_json(output_dir / "roadmap.json", roadmap)
+    atomic_write_json(output_dir / "needs.json", needs)
+    atomic_write_json(output_dir / "gaps.json", verified)
+    atomic_write_json(output_dir / "verification.json", verification_reports)
+    atomic_write_json(output_dir / "top_gaps.json", top_gaps)
+
+    ingest_scope_path = input_dir / "ingest_scope.json"
+    ingest_scope = read_json(ingest_scope_path) if ingest_scope_path.exists() else {}
+    manifest = {
+        "schema_version": "1.0",
+        "mode": "production" if use_llm else "deterministic_baseline",
+        "generated_at": _utc_now().isoformat(),
+        "scope": ingest_scope,
+        "embedding": {
+            "backend": type(embedder).__name__,
+            "model": pipeline_cfg.embedding_model if embedding_backend != "hashing" else None,
+        },
+        "llm": llm_info,
+        "calibration": calibration,
+        "counts": {
+            "signals": len(signals),
+            "roadmap": len(roadmap),
+            "needs": len(needs),
+            "candidate_gaps": len(gaps),
+            "verified_gaps": len(verified),
+            "top_gaps": len(top_gaps),
+        },
+        "inputs": {
+            "signals_sha256": _sha256(signals_path),
+            "roadmap_sha256": _sha256(roadmap_path),
+        },
+        "limitations": [
+            "Public GitHub artifacts are not a complete internal roadmap.",
+            "Historical reviews require an explicit temporal interpretation.",
+            (
+                "Confidence values are calibrated probabilities."
+                if calibrator is not None
+                else "Confidence is an uncalibrated ranking score, not a probability."
+            ),
+        ],
+    }
+    atomic_write_json(output_dir / "run_manifest.json", manifest)
+    return manifest
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="firecode",
+        description="Evidence-grounded latent need vs roadmap analysis.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    demo = subparsers.add_parser("demo", help="copy the credential-free synthetic demo to out/")
+    demo.add_argument("--out-dir", type=Path, default=ROOT / "out")
+
+    analyze_parser = subparsers.add_parser("analyze", help="run all analytical stages from cached inputs")
+    analyze_parser.add_argument("--input-dir", type=Path, default=ROOT / "out")
+    analyze_parser.add_argument("--out-dir", type=Path, default=ROOT / "out")
+    analyze_parser.add_argument(
+        "--embedding",
+        choices=("hashing", "auto", "sentence-transformers"),
+        default="hashing",
+    )
+    analyze_parser.add_argument("--llm", action="store_true", help="enable configured Gemini inference")
+    analyze_parser.add_argument("--labels", type=Path)
+    analyze_parser.add_argument("--min-calibration-labels", type=int, default=30)
+    analyze_parser.add_argument("--top-k", type=int, choices=range(3, 6), default=5)
+    analyze_parser.add_argument("--as-of", help="ISO timestamp for reproducible recency/priority")
+    analyze_parser.add_argument("--include-covered", action="store_true")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "demo":
+            _copy_demo(args.out_dir)
+            print(f"demo artifacts copied to {args.out_dir.resolve()}")
+            return 0
+        manifest = analyze(
+            args.input_dir,
+            args.out_dir,
+            embedding_backend=args.embedding,
+            use_llm=args.llm,
+            label_file=args.labels,
+            min_calibration_labels=args.min_calibration_labels,
+            top_k=args.top_k,
+            as_of=_parse_time(args.as_of),
+            include_covered=args.include_covered,
+        )
+        counts = manifest["counts"]
+        print(
+            f"wrote {counts['top_gaps']} top gaps from {counts['signals']} signals and "
+            f"{counts['roadmap']} roadmap records to {args.out_dir.resolve()}"
+        )
+        print(manifest["calibration"].get("status", "calibrated"))
+        return 0
+    except (PipelineError, ArtifactIOError, OSError, ValueError) as exc:
+        parser.exit(2, f"pipeline error: {exc}\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

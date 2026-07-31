@@ -1,0 +1,76 @@
+---
+name: pipeline-ops
+description: How to run, re-run, cache, and debug the Silent Stakeholder pipeline stages end to end. Load when running the pipeline, regenerating artifacts, diagnosing a stage, preparing the demo, or when a run's output looks wrong/empty. Triggers: "run the pipeline", "regenerate", "src.run", "stage", "cache", "artifacts", "out/", "demo run", "doctor".
+---
+
+# Pipeline operations
+
+## Stage graph
+
+```
+ingest   ->  signals.json + roadmap.json     (IDs minted here, once, immutably)
+needs    ->  needs.json                      (clusters -> latent needs)
+gaps     ->  gaps.json                       (verdict tree vs roadmap)
+confidence-> gaps.json + calibration.png     (features -> calibrated probability)
+verify   ->  gaps.json                       (ID guard, quote check, critique)
+rank     ->  top_gaps.json                   (final top-k)
+```
+
+Every stage reads and writes plain JSON under `out/`. That is deliberate: a judge
+can open any intermediate, and any stage can be re-run alone.
+
+## Commands
+
+```powershell
+python -m src.run doctor      # backend, credentials, cache state — run this first
+python -m src.run all         # full pipeline
+python -m src.run needs       # one stage
+python -m src.run demo        # offline, from examples/demo — always works
+streamlit run app.py          # the gap explorer
+python -m pytest              # must pass offline
+python -m ruff check .
+```
+
+## Golden rules
+
+1. **`demo` must always work with the network unplugged.** It is the safety net
+   if conference wifi dies mid-presentation. Test it that way on purpose.
+2. **Never regenerate `out/` during a live demo** unless you are deliberately
+   doing the "gap you missed" re-run. Freeze and commit artifacts before
+   presenting.
+3. **The LLM cache is a feature.** `data/llm_cache/` is keyed by
+   `sha256(model, contents, config)`. Re-runs are free and reproducible. Delete
+   it only when you intend to pay for a fresh run; `FIRECODE_LLM_NO_CACHE=true`
+   bypasses without deleting.
+4. **IDs are minted once.** Re-running `ingest` with different data invalidates
+   every downstream artifact. Re-run the whole chain, never a middle stage alone.
+
+## Debugging an empty or wrong result
+
+Work backwards down the stage graph — the failure is almost always upstream of
+where you noticed it:
+
+| Symptom | Look at |
+|---|---|
+| No gaps at all | `thresholds.low` too low → everything reads as COVERED. Check `s*` distribution. |
+| Everything IGNORED | Roadmap ingest empty or PR-filtered too aggressively. Count `roadmap.json`. |
+| Needs look like complaints | No lens fired; check `latent_score` and the ABSA aspects. See `latent-need-method`. |
+| Confidence all identical | Calibrator fell back to uncalibrated, or features are degenerate. |
+| Evidence missing | Quote verification rejected it — that is correct behaviour. Check `match_ratio`. |
+| LLM stage silently trivial | You are on the offline stub. Run `doctor`. |
+
+## Offline mode
+
+`FIRECODE_OFFLINE=true` forces the deterministic stub. It synthesizes
+schema-valid responses — including **only allowed enum IDs**, so the evidence
+contract holds offline too. Tests must pass in this mode; CI has no credentials.
+
+## Before you present
+
+```powershell
+$env:FIRECODE_OFFLINE="true"; python -m pytest      # green with no network
+python -m src.run all                                # freeze artifacts
+git add out/ && git commit -m "freeze demo artifacts"
+```
+
+Then rehearse the live re-run (see `defense-drill`) until it takes <30 seconds.
