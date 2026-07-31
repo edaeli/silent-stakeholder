@@ -380,3 +380,26 @@ def test_score_gaps_publishes_the_weakest_assumption():
     scored = score_gaps([_gap()], signals=_signals(), needs=[_need()])
     report = scored[0]["metadata"]["weakest_assumption"]
     assert report["factor"] and report["why"] and report["what_would_change_it"]
+
+
+def test_null_embedding_model_in_config_resolves_to_the_documented_default():
+    """Regression for REQ-main-3.
+
+    `dict.get(key, default)` returns the STORED value when the key exists, so a
+    `null` in pipeline.json defeated the default and produced model_name=None.
+    SentenceTransformer(None) then builds an object without raising and the run
+    died stages later inside encode(). Null and blank must mean "absent".
+    """
+
+    import json as _json
+    from unittest.mock import patch
+
+    from src.config import PipelineConfig, load_json_config
+
+    base = _json.loads(_json.dumps(load_json_config("pipeline.json")))
+    for stored in (None, "", "   "):
+        variant = {**base, "embedding": {**base.get("embedding", {}), "model": stored}}
+        with patch("src.config.load_json_config", return_value=variant):
+            resolved = PipelineConfig.load().embedding_model
+        assert resolved, f"stored {stored!r} resolved to a falsy model name"
+        assert resolved.strip() == resolved

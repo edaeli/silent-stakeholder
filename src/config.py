@@ -196,8 +196,15 @@ class PipelineConfig:
             random_seed=env_int("FIRECODE_RANDOM_SEED", int(raw.get("random_seed", 42))),
             embedding_backend=env_str("FIRECODE_EMBED_BACKEND")
             or embedding.get("backend", "auto"),
+            # `.get(key, default)` returns the STORED value when the key exists,
+            # so a `null` in pipeline.json silently defeated the default and
+            # produced model_name=None. SentenceTransformer(None) then builds an
+            # object whose body is None WITHOUT raising, and the run died stages
+            # later inside encode(). Treat null/blank as absent, which is what a
+            # reader of the JSON expects it to mean.
             embedding_model=env_str("FIRECODE_EMBED_MODEL")
-            or embedding.get("model", "BAAI/bge-small-en-v1.5"),
+            or (embedding.get("model") or "").strip()
+            or "BAAI/bge-small-en-v1.5",
             clustering_backend=clustering.get("backend", "hdbscan"),
             min_cluster_size=int(clustering.get("min_cluster_size", 15)),
             min_samples=int(clustering.get("min_samples", 5)),

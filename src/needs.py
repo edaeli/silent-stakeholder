@@ -204,6 +204,7 @@ class NeedConfig:
     praise_rating_floor: int = 4
     merge_similar_needs: bool = True
     merge_similarity: float = 0.9
+    drop_unnameable_clusters: bool = True
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.cluster_similarity <= 1.0:
@@ -646,9 +647,47 @@ _OFFLINE_DOMAINS: dict[str, tuple[set[str], str, str, str]] = {
 }
 
 
-def _offline_need_frame(
-    cluster: Sequence[dict[str, Any]], aspects: Sequence[str]
-) -> tuple[str, str, str]:
+_DOMAIN_KEYWORDS: frozenset[str] = frozenset(
+    keyword for keywords, *_ in _OFFLINE_DOMAINS.values() for keyword in keywords
+)
+# Tokens that survive stopword filtering but cannot name a need. Ranking them
+# by frequency is what produced titles like "Reliable its" and "Reliable more"
+# on the real corpus: judgements, quantifiers and fillers are common precisely
+# because they carry no product content.
+_WEAK_ASPECTS: frozenset[str] = frozenset(
+    {
+        "its", "it's", "some", "any", "such", "other", "another", "same",
+        "more", "most", "less", "least", "much", "many", "few", "lot", "lots",
+        "better", "best", "worse", "worst", "nice", "good", "great", "bad",
+        "awesome", "cool", "fine", "okay", "sure", "well", "easy", "hard",
+        "thing", "things", "stuff", "way", "ways", "time", "times", "bit",
+        "kind", "sort", "part", "everything", "something", "nothing",
+        "working", "using", "used", "usefull", "useful", "improve",
+        "improvement", "improved", "new", "old", "now", "still", "even",
+        "back", "first", "last", "next", "one", "two", "day", "days",
+    }
+)
+
+
+def _informative_token_count(text: str) -> int:
+    """Content tokens left after stripping stopwords and pure sentiment words."""
+
+    return sum(
+        1
+        for token in _tokens(text)
+        if token not in _STOPWORDS
+        and token not in _WEAK_ASPECTS
+        and token not in _POSITIVE
+        and token not in _NEGATIVE
+        and len(token) > 2
+    )
+
+
+def _match_offline_domain(
+    cluster: Sequence[dict[str, Any]],
+) -> tuple[str, str, str] | None:
+    """Return a domain frame, or None when no domain is clearly indicated."""
+
     tokens = Counter(
         token
         for signal in cluster
@@ -661,8 +700,56 @@ def _offline_need_frame(
     score, _, title, job, symptom = max(candidates, key=lambda item: (item[0], item[1]))
     if score >= max(2, len(cluster) // 8):
         return title, job, symptom
+    return None
+
+
+def is_unnameable_cluster(
+    cluster: Sequence[dict[str, Any]], aspects: Sequence[str]
+) -> bool:
+    """True when the offline labeller cannot name this cluster in product terms.
+
+    On the real corpus these are the residue: one-word verdicts ("Bs", "Best
+    Best"), stray names, and unfocused praise that groups together precisely
+    because none of it says anything specific.
+
+    The test is deliberately not a token-count threshold. Both residue clusters
+    in the WordPress run scored 0.55 on informative-token share, so any cutoff
+    separating them would have been fitted to those two clusters rather than
+    derived. The honest criterion is vocabulary coverage: the offline labeller
+    can only name the eight domains in ``_OFFLINE_DOMAINS``, so a cluster that
+    touches none of them — not in aggregate, not in its top aspects — cannot be
+    named, and inventing a title for it asserts a need the evidence never
+    supports. Same rule the evidence contract applies to gaps: no evidence, no
+    need. Dropped counts surface in need metadata, so this is auditable rather
+    than silent.
+    """
+
+    if _match_offline_domain(cluster) is not None:
+        return False
+    return not any(
+        aspect not in _WEAK_ASPECTS and aspect in _DOMAIN_KEYWORDS for aspect in aspects
+    )
+
+
+def _offline_need_frame(
+    cluster: Sequence[dict[str, Any]], aspects: Sequence[str]
+) -> tuple[str, str, str]:
+    matched = _match_offline_domain(cluster)
+    if matched is not None:
+        return matched
+    # Prefer a real product noun over the most frequent token; frequency is what
+    # promoted "its" and "more" to titles.
+    # Only a recognised product noun may name a need. Falling back to "the most
+    # frequent remaining token" is what produced "Reliable its", "Reliable more"
+    # and "Reliable kadang" — a length check cannot tell a product noun from an
+    # Indonesian adverb. Two unnameable clusters both landing on the generic
+    # title is fine: they carry identical text and the merge step folds them.
     primary = next(
-        (aspect.replace("_", " ") for aspect in aspects if aspect not in {"it's", "working"}),
+        (
+            aspect.replace("_", " ")
+            for aspect in aspects
+            if aspect in _DOMAIN_KEYWORDS and aspect not in _WEAK_ASPECTS
+        ),
         "product workflow",
     )
     return (
@@ -1094,6 +1181,20 @@ def infer_needs(
         eligible = eligible[: settings.max_needs]
 
     needs: list[dict[str, Any]] = []
+    # Filter before the loop, not inside it: the count is reported in every
+    # need's metadata, so incrementing mid-loop would leave needs built earlier
+    # carrying a stale figure.
+    unnameable_clusters = 0
+    if settings.drop_unnameable_clusters:
+        nameable: list[list[dict[str, Any]]] = []
+        for cluster in eligible:
+            trimmed = cluster[: settings.max_signals_per_cluster]
+            if is_unnameable_cluster(trimmed, _cluster_aspects(trimmed)):
+                unnameable_clusters += 1
+            else:
+                nameable.append(cluster)
+        eligible = nameable
+
     for cluster in eligible:
         cluster = cluster[: settings.max_signals_per_cluster]
         analyses = [analyze_sentiment(signal) for signal in cluster]
@@ -1173,6 +1274,7 @@ def infer_needs(
                     "negative_share": round(scores["negative_share"], 6),
                     "friction_filter": settings.friction_filter,
                     "praise_signals_dropped": len(dropped_praise),
+                    "unnameable_clusters_dropped": unnameable_clusters,
                     "self_consistency": round(self_consistency, 6),
                     "llm_samples": settings.llm_samples if extractor else 0,
                     "llm_failures": failures,
