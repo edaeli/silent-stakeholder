@@ -289,6 +289,100 @@ def test_evaluate_framing_reports_an_auditable_trail():
     assert "cutoff" in result["rationale"]
 
 
+def test_all_three_verdicts_are_reachable_in_one_corpus():
+    """The regression BLOCK-C demands: no future tweak may silently collapse
+    the verdict distribution back to one branch."""
+
+    needs = [
+        _framed_need(),  # -> MISUNDERSTOOD (symptom item covers, job item absent)
+        {
+            "id": "N0002",
+            "latent_need": "Notification controls that respect focus",
+            "jtbd_statement": "silence notification noise during focused work",
+            "symptom": "too many notification banners",
+            "supporting_signal_ids": ["S0001"],
+            "opportunity_score": 9,
+        },
+        {
+            "id": "N0003",
+            "latent_need": "Plan a podcast tour itinerary",
+            "jtbd_statement": "schedule interview travel across cities",
+            "symptom": "itinerary spreadsheet chaos",
+            "supporting_signal_ids": ["S0001"],
+            "opportunity_score": 5,
+        },
+    ]
+    backlog_notifications = {
+        "id": "R2001",
+        "type": "issue",
+        "title": "Notification banner settings",
+        "body": "Add notification banner controls someday.",
+        "state": "open",
+        "labels": [],
+        "milestone": "Backlog",
+        "created_at": "2024-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "priority": {
+            "tier": "backlog",
+            "score": 0.2,
+            "is_low_priority": True,
+            "has_explicit_priority": False,
+        },
+    }
+    gaps = detect_gaps(
+        needs,
+        [_symptom_item(), backlog_notifications],
+        signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+        thresholds=GapThresholds(low=0.3, high=0.9),
+        include_covered=True,
+        as_of=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    verdicts = {gap["need_id"]: gap["verdict"] for gap in gaps}
+    assert verdicts["N0001"] == "MISUNDERSTOOD"
+    assert verdicts["N0002"] == "UNDER-PRIORITIZED"
+    assert verdicts["N0003"] == "IGNORED"
+    fired = sum(1 for verdict in verdicts.values() if verdict == "MISUNDERSTOOD")
+    assert fired == 1  # populated, but never dominating a mixed corpus
+
+
+def test_misunderstood_set_is_invariant_to_the_embedding_backend():
+    """The embedding only retrieves candidates; the decision is lexical.
+
+    This is the claim behind "the verdict does not depend on which embedding
+    model we ran" -- pinned here so a future change cannot quietly couple the
+    verdict to a backend.
+    """
+
+    needs = [_framed_need()]
+    roadmap = [_symptom_item(), _filler_item()]
+
+    def _fired(embedder):
+        gaps = detect_gaps(
+            needs,
+            roadmap,
+            signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+            embedder=embedder,
+            thresholds=GapThresholds(low=0.05, high=0.95),
+            include_covered=True,
+            as_of=datetime(2026, 1, 2, tzinfo=UTC),
+        )
+        return {g["need_id"] for g in gaps if g["verdict"] == "MISUNDERSTOOD"}
+
+    assert _fired(None) == _fired(KeywordEmbedder()) == {"N0001"}
+
+
+def test_framing_records_the_missing_terms_exhibit():
+    gaps = _detect([_framed_need()], [_symptom_item(), _filler_item()])
+    framing = gaps[0]["metadata"]["framing"]
+    # Every probe term is either matched or missing, with no overlap.
+    for side in ("symptom", "job"):
+        probe = set(framing[f"{side}_probe"])
+        matched = set(framing[f"{side}_matched_terms"])
+        missing = set(framing[f"{side}_missing_terms"])
+        assert matched | missing == probe
+        assert not matched & missing
+
+
 def test_detect_gaps_matches_ids_and_preserves_exact_signal_quotes():
     needs = [
         {
