@@ -191,6 +191,43 @@ Reminder on sequencing: the backend decision determines which verdicts need
 adjudicating at all (hashing → 0, sentence-transformers → 2, `--llm` → 3), so
 that call is worth making before anyone spends time on section B.
 
+## Labelling P0: not fabricated, but no longer able to fail silently
+
+Agreed and unchanged: **two independent humans must label before any reliability
+claim, and an AI pre-review does not count.** I have not filled in any
+`reviewer1`/`reviewer2` field and will not. The product stays honestly
+uncalibrated (`calibrated: false`, `label_count: 0`) until humans finish.
+
+What I did instead was trace what actually happens to a label, because there was
+a trap that would have wasted the whole exercise. `docs/LABEL_PIPELINE_CONTRACT.md`:
+
+- **The calibrator reads exactly one field: `public_claim_defensible`**
+  (`src/run.py:369`). `need_supported`, `public_artifact_match`, `verdict` and
+  `notes` are recorded and never used by the maths. Fill everything but that field
+  and calibration finds zero labels.
+- **`adjudicated: false` discards the row** (`run.py:347`). That is why the two AI
+  pre-reviews are structurally inert even if passed via `--labels` — a real safety
+  property. Nobody should "helpfully" flip that flag.
+- 🔴 **Need and gap IDs are per-run content hashes and do not survive a backend
+  change.** Measured, same ingest, only the embedder differing: **4 of 4 identical
+  need titles got different IDs** (`Nd0c2bd047896` → `Na772c730faea`, +3 more).
+  Labels keyed to one run match **zero** rows in another, and the failure surfaces
+  as *"found 0"*, not as a warning. `data/CLAUDE.md`'s claim that "hand labels
+  survive a re-ingest" is true of *signal* IDs only and should be corrected.
+- Roadmap IDs **are** stable — `out/roadmap.json` is byte-identical across both
+  backends (774 IDs), which gives a salvage path: re-key on
+  `(latent_need, roadmap_id)`.
+
+**So the order matters and it is free: decide the shipping configuration →
+regenerate the worklist from that run → then label.** Labelling first is the
+expensive mistake.
+
+Filed **`REQ-E-06`** as the spec for Codex's reviewer-packet export: what the
+packet contains, what must never be in it (the answer key, and both AI
+pre-reviews — excluding those is what makes it blind), that it writes outside the
+repo, and that the ingest side must refuse a run-identity mismatch loudly rather
+than match zero rows. Also: the command must never set `adjudicated: true` itself.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
