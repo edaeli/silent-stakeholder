@@ -277,8 +277,15 @@ if any(scope_values):
         + " · ".join(str(value) for value in scope_values if value)
     )
 
-overview_tab, evidence_tab, calibration_tab, challenge_tab, provenance_tab = st.tabs(
-    ["Top gaps", "Evidence trace", "Confidence", "Challenge mode", "Provenance"]
+(
+    overview_tab,
+    evidence_tab,
+    rank_tab,
+    calibration_tab,
+    challenge_tab,
+    provenance_tab,
+) = st.tabs(
+    ["Top gaps", "Evidence trace", "Why this rank", "Confidence", "Challenge mode", "Provenance"]
 )
 
 with overview_tab:
@@ -446,6 +453,120 @@ with evidence_tab:
             "A displayed quote is an exact span matched against the cached source text. "
             "Absence from the inspected public scope is not proof of a team's private intent."
         )
+
+with rank_tab:
+    # "Why rank this #1?" is a question the brief promises judges will ask.
+    # The rank is a product of two recorded numbers, so the answer is
+    # arithmetic that decomposes -- not a model's opinion about importance.
+    st.caption(
+        "Rank score = evidence score × priority proxy. Both are recorded per gap, so any "
+        "ordering decomposes into the factor that decided it. Nothing here is a model's "
+        "judgement about importance."
+    )
+    if len(gaps) < 2:
+        st.info("At least two ranked gaps are needed to compare an ordering.")
+    else:
+        def _label(index: int) -> str:
+            gap = gaps[index]
+            return (
+                f"#{first(gap, 'rank', default=index + 1)} — "
+                f"{first(gap, 'latent_need', 'need', default='Untitled')[:60]}"
+            )
+
+        pick = st.columns(2)
+        a_index = pick[0].selectbox("Higher-ranked", range(len(gaps)), 0, format_func=_label)
+        b_index = pick[1].selectbox("Compared with", range(len(gaps)), 1, format_func=_label)
+
+        if a_index == b_index:
+            st.info("Pick two different gaps.")
+        else:
+            def _parts(gap: dict[str, Any]) -> tuple[float, float, float, list[dict[str, Any]]]:
+                metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
+                breakdown = metadata.get("score_breakdown") or {}
+                evidence = float(breakdown.get("evidence_score") or confidence_value(gap)[0])
+                priority = float(first(gap, "opportunity_score", default=0.0))
+                total = float(first(gap, "rank_score", "score", default=evidence * priority))
+                terms = breakdown.get("terms")
+                return evidence, priority, total, terms if isinstance(terms, list) else []
+
+            a_gap, b_gap = gaps[a_index], gaps[b_index]
+            a_ev, a_pr, a_total, a_terms = _parts(a_gap)
+            b_ev, b_pr, b_total, b_terms = _parts(b_gap)
+
+            cols = st.columns(3)
+            cols[0].markdown("**Evidence score**")
+            cols[0].write(f"{a_ev:.4f} vs {b_ev:.4f}")
+            cols[0].caption(f"Δ {a_ev - b_ev:+.4f}")
+            cols[1].markdown("**Priority proxy**")
+            cols[1].write(f"{a_pr:.3f} vs {b_pr:.3f}")
+            cols[1].caption(f"Δ {a_pr - b_pr:+.3f}")
+            cols[2].markdown("**Rank score**")
+            cols[2].write(f"{a_total:.4f} vs {b_total:.4f}")
+            cols[2].caption(f"Δ {a_total - b_total:+.4f}")
+
+            # Naming the deciding factor is the point. The interesting case is
+            # disagreement: the lower-ranked gap can hold the better evidence
+            # and still lose on priority, and that must be said out loud.
+            evidence_favours_a = a_ev > b_ev
+            priority_favours_a = a_pr > b_pr
+            if evidence_favours_a and priority_favours_a:
+                st.success(
+                    "**Both factors agree.** The higher-ranked gap has both the stronger "
+                    "evidence score and the higher priority proxy — the ordering is not "
+                    "resting on one number."
+                )
+            elif not evidence_favours_a and priority_favours_a:
+                st.warning(
+                    f"**The factors disagree, and priority decided it.** "
+                    f"`{first(b_gap, 'latent_need', default='the lower-ranked gap')}` actually "
+                    f"holds the *stronger evidence score* ({b_ev:.4f} vs {a_ev:.4f}); it ranks "
+                    f"lower because its priority proxy is {b_pr:.3f} against {a_pr:.3f}. "
+                    "Say this before a judge finds it."
+                )
+            elif evidence_favours_a and not priority_favours_a:
+                st.warning(
+                    "**The factors disagree, and evidence decided it.** The higher-ranked gap "
+                    "wins on evidence score despite the lower priority proxy."
+                )
+            else:
+                st.error(
+                    "**Both factors favour the lower-ranked gap.** That should be impossible "
+                    "under `evidence × priority` — treat this artifact as suspect."
+                )
+
+            weights = {str(t.get("feature")): t for t in a_terms if isinstance(t, dict)}
+            rows_out = []
+            for term in b_terms:
+                if not isinstance(term, dict):
+                    continue
+                name = str(term.get("feature"))
+                mine = weights.get(name, {})
+                a_contrib = float(mine.get("contribution") or 0.0)
+                b_contrib = float(term.get("contribution") or 0.0)
+                rows_out.append(
+                    {
+                        "feature": name,
+                        "weight": mine.get("weight", term.get("weight")),
+                        "higher-ranked": round(a_contrib, 4),
+                        "compared": round(b_contrib, 4),
+                        "Δ contribution": round(a_contrib - b_contrib, 4),
+                    }
+                )
+            if rows_out:
+                rows_out.sort(key=lambda row: -abs(float(row["Δ contribution"])))
+                st.markdown("**Which features moved the evidence score** (largest gap first)")
+                st.dataframe(rows_out, hide_index=True)
+                top = rows_out[0]
+                if float(top["Δ contribution"]) == 0.0:
+                    st.caption(
+                        "No feature separates these two — their evidence scores differ only "
+                        "through the sigmoid, so the ordering rests on the priority proxy."
+                    )
+                else:
+                    st.caption(
+                        f"`{top['feature']}` is the largest single difference "
+                        f"({float(top['Δ contribution']):+.4f} contribution)."
+                    )
 
 with calibration_tab:
     calibration = manifest.get("calibration", {})

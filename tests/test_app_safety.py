@@ -147,6 +147,35 @@ def test_only_verified_spans_are_offered_for_display() -> None:
     )
 
 
+def test_rank_score_is_the_product_it_claims_to_be() -> None:
+    """The rank comparator decomposes rank into evidence x priority.
+
+    If the shipped artifact's `rank_score` stopped equalling that product, the
+    tab would narrate arithmetic the pipeline did not perform — a worse failure
+    than showing nothing, because it looks authoritative.
+    """
+
+    payload = json.loads(
+        (ROOT / "examples" / "demo" / "top_gaps.json").read_text(encoding="utf-8")
+    )
+    rows = payload["gaps"] if isinstance(payload, dict) else payload
+    assert rows
+    checked = 0
+    for row in rows:
+        breakdown = (row.get("metadata") or {}).get("score_breakdown") or {}
+        evidence = breakdown.get("evidence_score")
+        priority = row.get("opportunity_score")
+        total = row.get("rank_score")
+        if evidence is None or priority is None or total is None:
+            continue
+        assert abs(float(evidence) * float(priority) - float(total)) < 1e-3, (
+            f"gap {row.get('id')}: rank_score {total} != evidence {evidence} x "
+            f"priority {priority}"
+        )
+        checked += 1
+    assert checked, "no gap carried the fields the rank comparator renders"
+
+
 def test_demo_fixture_spans_all_verify() -> None:
     """The shipped fixture must not need the gate to hide anything."""
 
