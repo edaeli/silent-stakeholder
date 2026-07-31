@@ -5,10 +5,16 @@ Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
 ## Now
-Applied the lead's 2026-07-31 correction (`docs/status/BLOCK-C.md`): the
-"1 of 34" MISUNDERSTOOD number was a design-phase prototype figure, now
-superseded. Current truth: 0 fires at the shipping retrieval pool of 10;
-must-ship is satisfied vacuously. Deck/review updated accordingly. Waiting on
+Ran the defense drill (`docs/DEFENSE_DRILL_RESULTS.md`) against current
+state — no live data on this machine, so it's rehearsed against
+`docs/status/BLOCK-C.md`'s numbers, not a fresh `python -m src.run all`.
+Biggest finding: **we have no ranked `top_gaps.json` to answer "why is this
+#1"** — that's now the top item on the unanswered-questions list handed to
+the lead, ahead of the worklist/runner-up blockers already open.
+
+Still applies from the prior pass: applied the lead's 2026-07-31 correction
+(`docs/status/BLOCK-C.md`) that "1 of 34" MISUNDERSTOOD was a design-phase
+prototype figure, now superseded (current: 0 fires at pool 10). Waiting on
 the runner-up exhibit's full need/roadmap text, and on real
 `out/{gaps,roadmap,needs}.json` (file-transfer, not git — verbatim review
 text) to grow the worklist past 9 pairs.
@@ -42,6 +48,13 @@ text) to grow the worklist past 9 pairs.
   PPSSPP appendix.
 
 ## Blocked / need from others
+- **Need `out/top_gaps.json` (or equivalent ranked output) for the current
+  6-need corpus.** Without it there is no answer to "why is this #1" or
+  "why not gap X" — the single most-asked question in the rubric. Highest
+  priority item on this list; see `docs/DEFENSE_DRILL_RESULTS.md`.
+- Need the current corpus's full verdict breakdown (IGNORED /
+  UNDER-PRIORITIZED counts) — the 21/13/0 split on record is the old 34-need
+  corpus and is stale.
 - **Need the runner-up gap's full need statement + matched roadmap item text
   + quotes** ("Dependable account...", symptom 0.46 vs. job 0.22, per
   `docs/status/BLOCK-C.md`) to actually answer the blind adjudication
