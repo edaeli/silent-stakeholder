@@ -7,6 +7,7 @@ import pytest
 
 from src.gaps import (
     GapThresholds,
+    _validate_adjudication,
     detect_gaps,
     deterministic_verdict,
     evaluate_framing,
@@ -234,6 +235,65 @@ def test_framing_verdict_outranks_the_low_similarity_gate():
     )
     assert verdict == "MISUNDERSTOOD"
     assert "symptom" in rationale
+
+
+def test_adjudicator_cannot_create_a_misunderstood_the_framing_gate_declined():
+    """REQ-D-03: the guarantee must be symmetric, not just one-directional.
+
+    ``deterministic_verdict`` already refuses to let an adjudicator override a
+    framing-backed MISUNDERSTOOD. The gap this closes is the reverse: nothing
+    stopped the adjudicator from *inventing* a MISUNDERSTOOD when framing
+    explicitly declined one. Observed on the real WordPress corpus
+    (gap G4208b45c1d4e): framing reported "misunderstood": false at 18% symptom
+    coverage, yet the shipped verdict was MISUNDERSTOOD via adjudication="llm".
+    """
+
+    declined_framing = {"misunderstood": False, "rationale": "no one-sided majority at the 50% cutoff"}
+    item = _filler_item()
+
+    with pytest.raises(ValueError, match="framing gate declined"):
+        _validate_adjudication(
+            {
+                "verdict": "MISUNDERSTOOD",
+                "roadmap_id": item["id"],
+                "roadmap_quote": "Committed notification controls.",
+                "rationale": "looks related",
+            },
+            item,
+            item["id"],
+            framing=declined_framing,
+        )
+
+
+class _AlwaysMisunderstoodAdjudicator:
+    """Stub reproducing the bug: fires MISUNDERSTOOD regardless of framing."""
+
+    def adjudicate(self, *, roadmap_item, allowed_roadmap_id, **_kwargs):
+        return {
+            "verdict": "MISUNDERSTOOD",
+            "roadmap_id": allowed_roadmap_id,
+            "roadmap_quote": roadmap_text(roadmap_item)[:20],
+            "rationale": "adjudicator wrongly asserts a match",
+        }
+
+
+def test_detect_gaps_rejects_an_adjudicator_invented_misunderstood():
+    """End-to-end: an unrelated item in the ambiguous band must not become
+    MISUNDERSTOOD just because the adjudicator says so when framing declined it."""
+
+    gaps = detect_gaps(
+        [_framed_need()],
+        [_filler_item()],
+        signals=[{"id": "S0001", "text": "The export screen crashed again."}],
+        adjudicator=_AlwaysMisunderstoodAdjudicator(),
+        thresholds=GapThresholds(low=0.0, high=1.0),
+        include_covered=True,
+        as_of=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    assert len(gaps) == 1
+    framing = gaps[0]["metadata"]["framing"]
+    assert not framing["misunderstood"]
+    assert gaps[0]["verdict"] != "MISUNDERSTOOD"
 
 
 def test_verdict_tree_has_deterministic_boundaries():
