@@ -35,10 +35,21 @@ prohibits exactly that: *"Do not choose a threshold, merge, or exclusion after
 seeing which value creates a nicer result."* Whichever way it goes, the
 sensitivity table above is the honest artifact and should be presented.
 
-Note also that `sentence-transformers` is **not in the installed dependency set**
-— block-d had to `pip install` it to run this comparison. If it is the release
-backend, it needs to be a pinned dependency and the demo needs the model cached,
-or a conference-wifi model download becomes a live failure.
+> **Correction (same day).** An earlier revision of this file claimed
+> `sentence-transformers` was not a pinned dependency. **That was wrong.** It is
+> declared as `sentence-transformers>=3.3,<6` in both the `nlp` and `all` extras
+> of `pyproject.toml`, and `requirements.txt` is `-e .[all]`. Block-d's
+> environment was built with `pip install -e .` (base dependencies only) and then
+> patched package-by-package as each import failed, so the real embedder was
+> absent from every block-d run until it was noticed. **The dependency
+> declaration was correct; the environment was not.** No pyproject change is
+> required.
+>
+> Operational note that does stand: the release machine must have the
+> `BAAI/bge-small-en-v1.5` weights **cached before the demo**. The model
+> downloads from the HF Hub on first use, so a cold machine on conference wifi
+> is a live failure. Setup is `pip install -r requirements.txt`, not
+> `pip install -e .`.
 
 ## 2. `verdict_stability` measures the wrong margin for MISUNDERSTOOD
 
