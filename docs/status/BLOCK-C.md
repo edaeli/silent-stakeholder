@@ -81,6 +81,48 @@ signals and a 0.475 negative share — the thinnest evidence in the top five, an
 its symptom/job coverages (0.102 vs 0.102) are effectively tied, meaning the
 framing gate can say nothing about it either way.
 
+## 🚨 The `low` threshold is load-bearing and unfitted — say this before a judge finds it
+
+`low = 0.38` decides IGNORED vs everything else. **Nobody fitted it.** It is a
+default, and the entire headline verdict split swings on it:
+
+| `low` | verdict split |
+|---|---|
+| 0.28 | 6 UNDER-PRIORITIZED, **0 IGNORED** |
+| 0.32 | 4 UNDER-PRIORITIZED, 2 IGNORED |
+| 0.36 | 3 / 3 |
+| **0.38 — SHIPPING** | **3 IGNORED / 3 UNDER-PRIORITIZED** |
+| 0.42 | 5 IGNORED, 1 UNDER-PRIORITIZED |
+| 0.46 | **6 IGNORED**, 0 UNDER-PRIORITIZED |
+
+Move it ±0.08 and the result inverts. The one mild comfort: **0.36 and 0.38 give
+identical splits**, so we sit on a small plateau rather than a knife edge — but
+the plateau is narrow.
+
+**We are NOT moving it.** Choosing a threshold after seeing which one produces a
+nicer split is the exact fitting-to-the-answer move we refuse elsewhere. We ship
+the default and disclose the curve.
+
+**Stage answer:** *"It's a default, and it's load-bearing — here is the full
+sensitivity curve. We ship the unfitted value rather than one picked after
+seeing the outcome. Fixing this properly needs adjudicated labels, which we
+don't have — which is the same reason we report an evidence score instead of a
+calibrated probability. This is our single biggest methodological gap and we'd
+rather show you the curve than a number we can't justify."*
+
+### Second finding: `COVERED` is structurally unreachable
+Max observed similarity is **0.458**; `high` is 0.62 and the midpoint fallback
+is 0.50. **The system cannot currently output COVERED at all** — it can only
+ever report gaps, never confirm the roadmap serves a need. Disclose it if asked
+"would you recognise a need that IS covered?" — on this corpus, no.
+
+### → Block E: the highest-value use of your labels just changed
+Don't spend the 30 labels on calibration (we've already decided not to claim
+it). Spend ~20 of them adjudicating **"is this need genuinely absent from the
+roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
+fit `low` defensibly and convert the biggest hole above into a strength. It is
+worth more than any other labelling we could do.
+
 ## 🔬 What the evidence score is actually made of (pre-empt this question)
 
 `gaps.json` now carries `metadata.feature_diagnostics` on every gap. Measured on
