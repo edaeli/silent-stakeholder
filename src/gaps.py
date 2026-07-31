@@ -416,6 +416,8 @@ def evaluate_framing(
         "job_coverage": 0.0,
         "symptom_matched_terms": [],
         "job_matched_terms": [],
+        "symptom_missing_terms": list(symptom_probe),
+        "job_missing_terms": list(job_probe),
         "symptom_item_id": None,
         "symptom_item_index": None,
         "job_item_id": None,
@@ -443,6 +445,9 @@ def evaluate_framing(
                 best_cov, best_matched, best_index = coverage, matched, index
         result[f"{side}_coverage"] = round(best_cov, 6)
         result[f"{side}_matched_terms"] = best_matched
+        # The demo's "why it missed the majority" exhibit: exactly which
+        # distinctive terms the roadmap never mentions.
+        result[f"{side}_missing_terms"] = [t for t in probe if t not in set(best_matched)]
         if best_index is not None:
             result[f"{side}_item_index"] = int(best_index)
             result[f"{side}_item_id"] = str(roadmap_rows[best_index].get("id") or "")
