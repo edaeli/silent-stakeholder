@@ -10,7 +10,7 @@ Everything below is regenerable: the recipe is in `README.md`, and
 
 | path | source | licence | may be used for |
 |---|---|---|---|
-| `data/raw/` (corpus cache) | `sealuzh/app_reviews` | **unresolved** — `unknown` on HF, no upstream LICENSE | local analysis only. Never commit, never publish verbatim text |
+| `data/raw/reviews_upstream.csv` (41 MB, present) | upstream `sealuzh/user_quality/csv_files/reviews.csv` — 288,065 rows, 3,200 for `org.wordpress.android` | **unresolved** — `unknown` on HF, no upstream LICENSE | local analysis only. Never commit, never publish verbatim text. Added 2026-08-01 for the evidence-trace audit (`docs/EVIDENCE_TRACE_AUDIT.md`), which needs the original text to verify ingest fidelity |
 | `data/processed/wordpress-open/` | derived: 3,200 rows → **2,974 signals** + **774** open roadmap items | inherits unresolved | the primary product analysis |
 | `data/processed/ppsspp-open/` | derived: 9,771 rows → **8,316 signals** + **1,320** roadmap items | inherits unresolved | scale appendix — **currently withheld**, see `REQ-E-01` |
 | `data/raw/licensed/trustpilot_reviews_mit.parquet` | `Kerassy/trustpilot-reviews-123k` | **MIT** ✅ | see below — publishable findings |
