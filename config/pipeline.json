@@ -5,7 +5,7 @@
     "backend": "hashing",
     "model": "BAAI/bge-small-en-v1.5",
     "selectable_backends": ["hashing", "auto", "sentence-transformers"],
-    "note": "`backend` is what shipped runs use: hashing, so results are byte-reproducible with no model download. `model` names the embedder used when --embedding sentence-transformers is selected; it is NOT null even though the default backend ignores it, because a null here silently resolved to model_name=None and SentenceTransformer(None) fails without raising (see docs/contracts/REQ-main-3). The MISUNDERSTOOD verdict is deliberately backend-invariant: the embedding only selects candidates, a lexical coverage rule decides the verdict."
+    "note": "`backend` is what shipped runs use: hashing, so results are byte-reproducible with no model download. `model` names the embedder used when --embedding sentence-transformers is selected; it is NOT null even though the default backend ignores it, because a null here silently resolved to model_name=None and SentenceTransformer(None) fails without raising (see docs/contracts/REQ-main-3). The embedding selects the candidate pool (`gap_thresholds.candidate_pool`), and a lexical coverage rule decides the verdict within that pool. Verdicts are therefore backend-SENSITIVE, not invariant: artifact-red-team swapped only the embedder (sentence-transformers -> hashing) on the shipped WordPress run and both MISUNDERSTOOD verdicts fell to IGNORED, because the candidate each depended on dropped out of the pre-filtered pool (see docs/contracts/REQ-main-4). The lexical rule itself is deterministic given a candidate set; it is the retrieval stage upstream of it that is not."
   },
   "clustering": {
     "backend": "minibatch-kmeans",

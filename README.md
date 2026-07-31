@@ -10,8 +10,9 @@ It includes:
 - deterministic review and GitHub ingestion with stable IDs;
 - local embeddings, clustering, aspect sentiment, JTBD/Kano need inference, and offline fallbacks;
 - a deterministic gap-verdict gate with optional Gemini adjudication;
-- feature-derived confidence, cross-fitted Platt/isotonic calibration, ECE/Brier, and a reliability
-  diagram;
+- feature-derived confidence, plus cross-fitted Platt/isotonic calibration, ECE/Brier and a
+  reliability diagram that are **implemented but have never run** — no adjudicated labels exist yet,
+  so every shipped run is explicitly `uncalibrated`. See [Evaluation status](#evaluation-status);
 - ID/quote verification and optional adversarial critique;
 - a cached Streamlit explorer and judge challenge mode;
 - a synthetic credential-free demo, tests, data/evaluation cards, threat model, and defense script.
@@ -57,6 +58,13 @@ Use the Hugging Face parquet file or the richer upstream CSV locally:
 The published parquet contains 288,065 reviews. Local profiling finds exactly 3,200 WordPress Android
 rows and 2,974 deterministic signals after collapsing 226 exact text-and-rating duplicates.
 
+Fetch the corpus to the path the recipe expects (`data/raw/` is gitignored; nothing it writes may be
+committed):
+
+```powershell
+.\.venv\Scripts\python fetch_wp_reviews.py          # --app ppsspp / --verify-only also available
+```
+
 Copy `.env.example` to `.env`, then add a GitHub token if you need all closed history. Add Google
 credentials only if you want the LLM inference layer.
 
@@ -73,12 +81,49 @@ credentials only if you want the LLM inference layer.
 .\.venv\Scripts\python -m src.run analyze `
   --input-dir data/processed/wordpress-open `
   --out-dir out `
-  --embedding hashing `
+  --embedding sentence-transformers `
   --mode exploratory_snapshot `
   --as-of 2026-07-31T00:00:00Z
 
 .\.venv\Scripts\python -m streamlit run app.py
 ```
+
+### The embedding backend changes the verdicts
+
+`--embedding` is not cosmetic. Swapping `sentence-transformers` for `hashing` moves both
+`MISUNDERSTOOD` verdicts on this corpus to `IGNORED`, because the embedding selects the candidate
+roadmap pool *before* the lexical coverage rule decides the verdict. Quote the backend whenever you
+quote a verdict. (`config/pipeline.json` still describes the verdict as backend-invariant; that note
+is wrong and tracked in `docs/contracts/REQ-main-4-backend-invariance-claim-is-false.md`.)
+
+### macOS + conda: set these or the run dies silently
+
+On macOS with conda-installed PyTorch, `--embedding sentence-transformers` **segfaults (exit 139)
+with no Python traceback** — you get a leaked-semaphore warning and an empty `out/`, which looks
+exactly like a hang. Constrain OpenMP threading:
+
+```bash
+OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false KMP_DUPLICATE_LIB_OK=TRUE \
+  python -m src.run analyze --input-dir data/processed/wordpress-open --out-dir out \
+    --embedding sentence-transformers --mode exploratory_snapshot --as-of 2026-07-31T00:00:00Z
+```
+
+Always check the exit code; a silent 139 is easy to mistake for success.
+
+### Verified run (2026-07-31, commit `33b3e1e`)
+
+Two independent runs of the command above produced byte-identical `needs/gaps/top_gaps/verification`
+artifacts, and `run_manifest.json` pins `pipeline_config_sha256` matching the working tree.
+
+| | |
+|---|---|
+| signals / roadmap records | 2,974 / 774 (17 pull requests dropped) |
+| needs / distinct titles | 6 / 6 |
+| top gaps | 5 — two `MISUNDERSTOOD`, three `UNDER-PRIORITIZED` |
+| quote spans verified | 875 / 875 exact against immutable source text |
+| praise signals filtered pre-clustering | 1,407 |
+| clusters dropped as unnameable | 3 |
+| calibration | none — `calibrated: false`, `label_count: 0` |
 
 For the defensible full path:
 
@@ -104,6 +149,38 @@ For the defensible full path:
 The production command refuses to calibrate from `eval/dev_labels.example.json`. The default policy
 requires at least 100 matched, adjudicated labels with both outcomes and uses cross-fitted Platt at
 modest sample sizes. Isotonic is not selected below 1,000 examples.
+
+## Evaluation status
+
+**Nothing in this repository has been calibrated.** Stating that plainly is the point of this
+section — the number a judge sees is a ranking score, and we would rather be asked why than be
+caught implying otherwise.
+
+| Asset | State |
+|---|---|
+| `eval/labels.schema.json` | contract for a label file |
+| `eval/dev_labels.example.json` | four illustrative rows; **rejected** by the calibrator by design |
+| `eval/labeling_worklist.json` | stratified worklist ready for adjudication |
+| `eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` | sealed key; see the contamination note below |
+| `eval/dev_labels.json` | **does not exist** — this is the only missing piece |
+| `out/calibration.png` | never produced, because the above does not exist |
+
+What that means for claims:
+
+- Every run emits `uncalibrated_evidence_score_not_probability`, `calibrated: false`,
+  `label_count: 0`, and `calibrated_confidence: null` on every gap. The UI renders
+  `Evidence score: X (uncalibrated)`.
+- The defensible sentence is *"feature-derived, not a model's opinion, and explicitly not yet a
+  probability."* The sentence *"here is the calibration that proves it"* is **false** and was
+  retracted from the review docs on 2026-07-31 after `artifact-red-team` flagged it.
+- Reaching a calibrated number needs ≥100 matched adjudicated labels with both outcomes, two
+  independent reviewers, and out-of-fold predictions retained. See `docs/ANNOTATION_GUIDE.md` and
+  the `labeling-protocol` skill.
+
+**Contamination warning.** `eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` sits in the same
+directory as the worklist it answers. The filename is the only barrier, and a filename is not an
+access control. Anyone labelling can read it, which would silently void the calibration it exists to
+enable. Move it out of the labelling working set before annotation starts.
 
 ## Configuration
 
@@ -157,10 +234,39 @@ Start with [architecture](docs/ARCHITECTURE.md), [evaluation protocol](docs/EVAL
 
 ## Known release blockers
 
+Standing constraints:
+
 - A GitHub token is needed to cache the exhaustive open+closed WordPress archive.
 - Gemini/Vertex credentials are needed for second-order LLM inference and adversarial critique.
 - Real double-reviewed labels are needed before the UI may claim calibrated probabilities.
 - Recent user signals are needed for a present-day market claim; the bundled corpus validates the
   method on historical reviews.
+
+Open findings from the 2026-07-31 audits (`release-evidence` returned BLOCKED,
+`artifact-red-team` returned NO-GO). Evidence integrity, calibration language, UI visibility,
+reproducibility and data protection all passed; these did not:
+
+1. **`docs/SLIDES.md` describes a different run.** It reports "0 MISUNDERSTOOD" and a formatting
+   need at rank 4; the shipped artifacts have two `MISUNDERSTOOD` at ranks 1–2 and no formatting
+   need. It also claims "one LLM call per cluster" while the manifest records
+   `llm.backend: disabled`. Highest-priority contradiction.
+2. **The filters are not disclosed where a judge looks.** `praise_signals_dropped: 1407` (47% of
+   signals) and `unnameable_clusters_dropped: 3` appear only in `out/needs.json` metadata — not in
+   `run_manifest.json` limitations and not in `app.py`. Only 30.6% of signals are cited by any need.
+3. **JTBD statements are templates, not inferences.** They come from a fixed eight-domain table in
+   `src/needs.py`. On their own cited evidence: "complete time-sensitive work without waiting"
+   matches 0/40 signals; "manage the correct site" matches 0/160. Defend the symptom category, not
+   the invented job.
+4. **`UNDER-PRIORITIZED` carries little information at present.** 770 of 774 roadmap items (99.5%)
+   qualify as low priority, because only `--github-state open` was ingested, so closed and shipped
+   work is invisible by construction. A token and `--github-state all` are needed to make this
+   verdict discriminating.
+5. **The roadmap post-dates the evidence.** Reviews end 2017-05-02; 98.6% of roadmap items were
+   created afterwards. Present verdicts as 2026-snapshot coverage checks, not historical judgments.
+6. **`n` overstates topical support.** Rank 2 cites 389 signals; 42 (11%) mention anything being
+   lost. Quote the clean subset.
+7. **An undisclosed filter** at `src/run.py:313-317` drops any need whose title begins `Reliable `.
+   Inert on the current run, but it belongs in config with the other filters.
+8. **Ruff is unverified** — not installed in this environment. No lint defect is claimed either way.
 
 None of these blockers prevents the deterministic tests or synthetic demo from running.

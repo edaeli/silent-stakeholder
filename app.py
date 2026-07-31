@@ -70,14 +70,28 @@ def artifact_dir() -> tuple[Path, bool]:
     return DEMO_OUTPUT, True
 
 
+# Two parallel vocabularies reach this function and BOTH must be handled.
+# `verdict` is src/schema.py's GapVerdict. `public_planning_state` is the
+# cautious public-scope wording the cards actually display, and it is what the
+# overview tab passes in. Dropping the planning-state keys once made every row
+# on every artifact render grey, because real gaps always carry that metadata.
+VERDICT_COLORS = {
+    # GapVerdict
+    "IGNORED": "#f05252",
+    "UNDER-PRIORITIZED": "#f5a524",
+    "MISUNDERSTOOD": "#8b5cf6",
+    "COVERED": "#10b981",
+    "REVIEW_REQUIRED": "#64748b",
+    # public_planning_state, aligned with the verdict it narrates
+    "NO_PUBLIC_MATCH": "#f05252",
+    "ACKNOWLEDGED_UNSCHEDULED": "#f5a524",
+    "PARTIAL_COVERAGE_HYPOTHESIS": "#8b5cf6",
+    "PUBLIC_MATCH": "#10b981",
+}
+
+
 def verdict_color(verdict: str) -> str:
-    return {
-        "IGNORED": "#f05252",
-        "UNDER-PRIORITIZED": "#f5a524",
-        "MISUNDERSTOOD": "#8b5cf6",
-        "COVERED": "#10b981",
-        "REVIEW_REQUIRED": "#64748b",
-    }.get(verdict, "#64748b")
+    return VERDICT_COLORS.get(str(verdict).upper(), "#64748b")
 
 
 def first(item: dict[str, Any], *names: str, default: Any = None) -> Any:
@@ -134,14 +148,39 @@ gap_payload = load_json(base / "gaps.json", top_payload)
 signal_payload = load_json(base / "signals.json", [])
 roadmap_payload = load_json(base / "roadmap.json", [])
 manifest = load_json(base / "run_manifest.json", {})
+verification_payload = load_json(base / "verification.json", [])
 demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
 
 gaps = records(top_payload, ("gaps", "top_gaps", "items"))
 all_gaps = records(gap_payload, ("gaps", "items")) or gaps
 signals = records(signal_payload, ("signals", "items"))
 roadmap = records(roadmap_payload, ("roadmap", "items"))
+verifications = records(verification_payload, ("verification", "items"))
 signals_by_id = {str(first(row, "id", "signal_id", default="")): row for row in signals}
 roadmap_by_id = {str(first(row, "id", "roadmap_id", default="")): row for row in roadmap}
+verification_by_gap = {str(row.get("gap_id") or ""): row for row in verifications}
+
+
+def verified_spans(gap_id: str) -> tuple[dict[str, str], bool]:
+    """Return {signal_id: verified span} and whether a verification record exists.
+
+    Only spans the verifier confirmed against immutable source text are
+    returned. The UI must never fall back to raw signal text: an unverified
+    quote on screen undoes the entire anti-hallucination argument, and the
+    fallback is indistinguishable from a verified quote once rendered.
+    """
+    record = verification_by_gap.get(str(gap_id))
+    if not record:
+        return {}, False
+    spans: dict[str, str] = {}
+    for report in record.get("quote_reports") or []:
+        if not isinstance(report, dict) or not report.get("valid"):
+            continue
+        signal_id = str(report.get("id") or "")
+        span = str(report.get("matched_span") or "")
+        if signal_id and span:
+            spans[signal_id] = span
+    return spans, True
 
 st.markdown('<div class="eyebrow">Evidence-grounded product intelligence</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero">The Silent Stakeholder</div>', unsafe_allow_html=True)
@@ -227,36 +266,49 @@ with evidence_tab:
         signal_ids = first(
             evidence, "signal_ids", default=first(gap, "supporting_signal_ids", default=[])
         )
-        quotes = evidence.get("quotes", [])
-        quote_by_id = {
-            str(first(quote, "id", "signal_id", default="")): first(
-                quote, "span", "quote", default=""
-            )
-            for quote in quotes
-            if isinstance(quote, dict)
-        }
+        spans, has_record = verified_spans(str(gap.get("id") or ""))
+
         st.markdown("#### Supporting user signals")
-        for signal_id in signal_ids or []:
-            source = signals_by_id.get(str(signal_id), {})
-            quote = quote_by_id.get(str(signal_id)) or first(source, "text", "review", default="")
-            rating = first(source, "rating", "star", default="—")
-            st.markdown(
-                f"<div class='quote'><span class='mono'>{signal_id}</span> · rating {rating}<br>"
-                f"{quote}</div>",
-                unsafe_allow_html=True,
+        if not has_record:
+            st.error(
+                "**No verification record for this gap.** Quotes are hidden. A quote is "
+                "only shown after `src/verify.py` matches it against the immutable source "
+                "text; without that record there is nothing to prove it was not fabricated. "
+                "Re-run the pipeline so `verification.json` is written."
             )
+        else:
+            shown = hidden = 0
+            for signal_id in signal_ids or []:
+                source = signals_by_id.get(str(signal_id), {})
+                rating = first(source, "rating", "star", default="—")
+                span = spans.get(str(signal_id))
+                if span:
+                    shown += 1
+                    # Native components only: model- and user-authored text is
+                    # never interpolated into raw HTML.
+                    st.caption(f"{signal_id} · rating {rating} · verified")
+                    st.markdown(f"> {span}")
+                else:
+                    hidden += 1
+                    st.caption(f"{signal_id} · rating {rating}")
+                    st.warning("Quote failed verification and is not displayed.")
+            if hidden:
+                st.warning(
+                    f"{hidden} of {shown + hidden} cited signals have no verified span. "
+                    "Treat this gap's evidence as incomplete."
+                )
+
         roadmap_id = str(first(gap, "matched_roadmap_id", "roadmap_id", default=""))
         match = roadmap_by_id.get(roadmap_id, {})
         st.markdown("#### Closest public roadmap evidence")
         if roadmap_id:
+            st.caption(roadmap_id)
             st.markdown(
-                f"<div class='quote'><span class='mono'>{roadmap_id}</span><br>"
-                f"{first(match, 'title', default='Roadmap record unavailable in artifact')}</div>",
-                unsafe_allow_html=True,
+                f"> {first(match, 'title', default='Roadmap record unavailable in artifact')}"
             )
         st.caption(
-            "Verified evidence means the IDs and quote spans exist in the cached input. It does not "
-            "prove access to a product team's private intent."
+            "A displayed quote is an exact span matched against the cached source text. "
+            "Absence from the inspected public scope is not proof of a team's private intent."
         )
 
 with calibration_tab:

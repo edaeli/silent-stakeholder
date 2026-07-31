@@ -27,6 +27,94 @@ corpus" below. Don't conflate the two: one is the synthetic demo fixture
 (shareable, already committed), the other is the real product corpus (not
 committed, license-restricted).
 
+## WordPress `--llm` run, 2026-07-31 — 3 MISUNDERSTOOD, **2 rejected on review**
+
+> **This is an AI pre-review by block-d, not an adjudicated human label.** It does
+> not satisfy the two-independent-reviewer protocol and must not be copied into
+> `eval/` as a label. Its purpose is to stop two defective verdicts reaching a
+> slide, and to hand the human reviewers a much shorter job.
+
+Source: `out/wordpress-llm/gaps.json` (2,974 signals / 774 roadmap items,
+`gemini-3.5-flash-lite`, `SC_SAMPLES=1`, pool 10). Not committed —
+license-restricted.
+
+| gap | framing gate | symptom cov | job cov | verdict source | review |
+|---|---|---|---|---|---|
+| `G21f9ee01d91b` | fired | 0.540 | 0.230 | deterministic | **weakly agree** |
+| `G4be04c00c022` | fired | 0.603 | 0.141 | deterministic | **reject** |
+| `G4208b45c1d4e` | **did not fire** | 0.182 | 0.000 | **LLM adjudicator** | **reject** |
+
+### `G4208b45c1d4e` — reject. The deterministic gate said no.
+
+Need: *comprehensive formatting and editing controls on mobile.*
+Matched roadmap item `R6b208465f308`: *"Me: Provide access to previous profile
+images"* — undoing a profile-photo change.
+
+These are unrelated features. The framing record says so itself:
+`"misunderstood": false`, `"rationale": "symptom coverage 18% (1/6 terms), job
+coverage 0% (0/6); no one-sided majority at the 50% cutoff"`. The verdict came
+from `metadata.adjudication: "llm"`, i.e. the ambiguous-band adjudicator
+overrode a negative deterministic result.
+
+The adjudicator's own rationale defeats its own verdict: *"The roadmap item
+focuses narrowly on profile image management … whereas the latent need is about
+comprehensive inline content editing."* Two unrelated things is the definition of
+**IGNORED**. MISUNDERSTOOD means the roadmap addresses the reported symptom but
+misses the job — it requires the item to be *about* the need.
+
+`verdict_stability` already flags it: `borderline: true`, `flips_to: IGNORED`,
+`margin_to_flip: 0.0298` (similarity 0.410 against an unfitted `low` of 0.38).
+
+**Design question this raises (for the lead):** the code guarantees the LLM
+adjudicator can never *override* a framing-backed MISUNDERSTOOD. Nothing stops it
+*creating* one the framing gate rejected. That asymmetry looks unintended.
+
+### `G4be04c00c022` — reject. The gate fired on generic vocabulary.
+
+Need: *a 'read more' break in the mobile editor.*
+Matched roadmap item: `R6b208465f308` again — *previous profile images.*
+
+Also unrelated. But this one is more troubling, because the deterministic gate
+**did** fire at 0.603. The symptom probe's matched terms were
+`['cannot', 'find', 'option', 'button']` — generic UI-complaint words that appear
+in a large share of bug reports. They carry a symptom probe past the 50% majority
+without the two texts sharing any subject matter.
+
+The job probe (`laptop, organize, clean, break, insert`) matched nothing, so the
+one-sided-majority test passed on a coincidence of generic vocabulary.
+
+**This is a real limitation of the framing method, not a data problem.** The IDF
+weighting is computed over the roadmap corpus, where `cannot`/`find`/`option` are
+common enough to be weak but evidently not weak enough. Worth a stoplist or a
+requirement that at least one matched term be domain-bearing.
+
+### `G21f9ee01d91b` — weakly agree, but do not lead with it.
+
+Need: *reliable media integration — upload images and set featured media from
+mobile without errors or delays.*
+Matched roadmap item `Rddeea0917754`: *"Jetpack Android app cannot upload media or
+display Media Library after logging in to some WordPress sites."*
+
+Here the two texts genuinely share a subject: media upload failure. The argument
+holds in shape — the roadmap tracks one specific Jetpack login-related upload bug,
+while the need is general upload reliability including featured media, with the
+job terms `desktop / accurate / delay` absent from every candidate.
+
+Caveat: the symptom coverage is again carried by generic negation words
+(`cannot`, `fail`). The verdict is *right for defensible reasons* but the
+*measurement* supporting it is the same weak signal that produced the two false
+positives. Present it only with that caveat stated.
+
+### What the human reviewers still need to do
+
+1. Independently label all three blind, per `docs/LABELING_INSTRUCTIONS.md`,
+   without reading this section.
+2. Freeze raw agreement before discussing.
+3. Only then compare against this pre-review.
+
+If the human labels agree, the honest headline is **one weak MISUNDERSTOOD on
+WordPress, not three**.
+
 ## Gap `Ga2525612f63f`: "Recoverable media uploads" -- agree with MISUNDERSTOOD
 
 - **Need (`N7f915d83a416`):** "Recoverable media uploads" -- upload media in

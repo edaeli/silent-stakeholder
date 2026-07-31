@@ -46,10 +46,18 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 1. **Cluster → ABSA → second-order LLM lift.** One LLM call per *cluster*, not per review, producing
    `{latent_need, jtbd_statement, kano_class, symptom, supporting_signal_ids}`. Frequency is one
    confidence feature, not the answer.
-2. **Deterministic verdict gate.** `s* = max cosine(need, roadmap_item)`. Below `τ_low` → IGNORED.
-   Above `τ_high`, compare `symptom_similarity` vs `latent_similarity`: a large gap → MISUNDERSTOOD
-   (roadmap addresses the words, misses the job); otherwise UNDER-PRIORITIZED or COVERED. Only the
-   ambiguous middle band goes to an LLM adjudicator, and it must cite the roadmap ID + quote.
+2. **Deterministic verdict gate.** MISUNDERSTOOD is decided **first**, and *not* by comparing two
+   cosines — that rule was measured and found structurally unreachable (§5). Instead each need is
+   split into two **disjoint, equal-size** term probes: words unique to the symptom, words unique to
+   the job. MISUNDERSTOOD fires only when some roadmap item covers a majority of the *symptom's*
+   distinctive IDF mass while no candidate covers a majority of the *job's* — same measure, same
+   cutoff, both sides. Equal probe size makes it length-fair; disjointness makes the two framings
+   competing hypotheses rather than two views of one topic. If the framings share all their
+   vocabulary the need is **ineligible**, not guessed at.
+   Otherwise: `s* = max cosine(need, roadmap_item)`; below `τ_low` → IGNORED; low roadmap priority →
+   UNDER-PRIORITIZED; else COVERED. Only the ambiguous middle band goes to an LLM adjudicator, and it
+   must cite the roadmap ID + an exact quote. The adjudicator can never override a framing-backed
+   MISUNDERSTOOD.
 3. **Anti-hallucination, stacked.** ID-constrained generation → code-side ID-subset check →
    quote-back verification against immutable signal text → adversarial critique pass
    (DEFENSIBLE / WEAK / UNSUPPORTED).
@@ -85,12 +93,29 @@ match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume st
 50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
 not a near-miss. Full pool-sensitivity table in §5.
 
-**Real, verified MISUNDERSTOOD illustration (demo corpus, not WordPress):** block-d's `src.run
-analyze` run over synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict —
-"Recoverable media uploads" matched to a roadmap item that only warns about a failed upload (100%
-symptom-term coverage, 0% job-term coverage, both measured the same way). Hand-checked and agreed
-with in `docs/MISUNDERSTOOD_REVIEW.md` — use this on stage for "walk me through a MISUNDERSTOOD
-gap," clearly labeled as the demo corpus, not WordPress, since WordPress itself has none to show.
+**Real, verified MISUNDERSTOOD illustration (demo corpus):** block-d's `src.run analyze` run over
+synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict — "Recoverable media uploads"
+matched to a roadmap item that only warns about a failed upload (100% symptom-term coverage, 0%
+job-term coverage, both measured the same way). Hand-checked and agreed with in
+`docs/MISUNDERSTOOD_REVIEW.md`. Safe to walk through on stage, clearly labeled as the demo corpus.
+
+> ### ⚠️ NEW, 2026-07-31 — the "0 MISUNDERSTOOD on WordPress" line above is conditional
+>
+> The 6-need / 0-MISUNDERSTOOD split is the **offline** run, where need text comes from a hardcoded
+> WordPress keyword table (`_OFFLINE_DOMAINS`). Those canned frames reuse the same vocabulary in
+> `symptom` and `jtbd`, which starves the disjoint probes — so the gate has little to work with.
+>
+> With `--llm` on the **same 2,974-signal corpus**, Gemini writes each need fresh and the split
+> changes materially: **26 needs → 20 IGNORED / 3 UNDER-PRIORITIZED / 3 MISUNDERSTOOD**, one of them
+> at rank 5. So the zero is a property of the *offline need text*, not of WordPress.
+>
+> **Do not present the 3 as a finding.** A block-d pre-review (`docs/MISUNDERSTOOD_REVIEW.md`)
+> **rejects 2 of the 3**: one was produced by the LLM adjudicator *after the deterministic framing
+> gate declined it* (`"misunderstood": false`), and the other fired on generic UI vocabulary
+> (`cannot / find / option / button`) against an unrelated roadmap item about profile photos. Only
+> the media-upload one survives, and weakly. The run also used `gemini-3.5-flash-lite` with
+> `SC_SAMPLES=1`. Say **"one weak candidate, two rejected on review, none adjudicated"** — and note
+> that catching them is the evidence trace working as designed.
 
 **The #6 gap ("gap you missed" material):** a 6th need, "Reliable more," ranked below the cut —
 lowest opportunity score (7.83), and its symptom/job text shares too much vocabulary to even attempt
@@ -138,13 +163,33 @@ table **supersedes** the "1 of 34" prototype number that appeared in an earlier 
 | 25 | 1 ("Lossless drafting…" symptom 0.536) |
 | 50 | 2 |
 
+**c) Need-text source — the largest single lever, and the one to disclose first**
+(same 2,974-signal corpus, same thresholds, same pool of 10; only the need text differs):
+
+| Need text written by | Needs | MISUNDERSTOOD |
+|---|---|---|
+| Offline `_OFFLINE_DOMAINS` keyword table | 6 | **0** |
+| `gemini-3.5-flash-lite`, `SC_SAMPLES=1` | 26 | **3** |
+
+The offline frames reuse the same words in `symptom` and `jtbd`, so the disjoint probes come out
+small and the gate has almost nothing to separate. Model-written JTBD text separates cleanly. The
+zero is therefore a property of the *offline need text*, not of WordPress — and the 3 are **measured
+but not yet adjudicated** (weaker model, self-consistency off, no hand-check).
+
 Table (a) is the direct rebuttal to "you tuned a knob until MISUNDERSTOOD lit up" — two plausible
 fixes were tried and rejected because they were still degenerate, and the shipped approach changed
 the *representation*, not a threshold. Table (b) is the direct rebuttal to "did you just widen the
 pool until it fired" — the pool size was pre-registered *before* these measurements, and moving it
 now would be exactly that. Line to use on stage: *"implemented, proven reachable and discriminating
-by tests; at the pre-registered retrieval depth nothing crosses the majority yet — here is the
-runner-up at 0.46 and exactly which terms are missing."*
+by tests; at the pre-registered retrieval depth and with offline need text nothing crosses the
+majority — here is the runner-up at 0.46 and exactly which terms are missing."*
+
+**Do not claim the verdict is backend-invariant.** An earlier draft of this argument said the
+lexical rule makes MISUNDERSTOOD independent of the embedding. `REQ-main-4` retracted that: the
+embedding selects the candidate pool *before* the lexical rule runs, and changing the embedder
+turned both MISUNDERSTOOD results into IGNORED. The correct statement is narrower — *the decision
+step is lexical and auditable term by term; candidate retrieval is not, so the verdict is sensitive
+to the embedding backend and we pin one.*
 
 **Source:** `docs/status/BLOCK-C.md` (integration lead), correcting `docs/blocks/BLOCK-E.md`'s
 earlier design-phase number. **Independently re-derived this pass** (§4) by running `python -m

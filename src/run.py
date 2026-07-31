@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -73,6 +74,48 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _git_commit() -> str | None:
+    """The commit an artifact was produced at, so a claim can be reproduced."""
+
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            ["git", "rev-parse", "HEAD"],  # noqa: S607
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    sha = result.stdout.strip()
+    return sha if result.returncode == 0 and sha else None
+
+
+def _observed_llm(client: Any, *, use_llm: bool) -> dict[str, Any]:
+    """Measured call accounting, not configuration.
+
+    ``status`` answers the only question a reader actually has: did model
+    inference happen? ``requested_but_no_calls`` means the run asked for Gemini
+    and got nothing, so any need text in the artifact came from the offline
+    fallback frames rather than a model.
+    """
+
+    if not use_llm:
+        return {"status": "not_requested", "calls": 0}
+    stats = getattr(client, "stats", None)
+    counts = stats.as_dict() if hasattr(stats, "as_dict") else {}
+    calls = int(counts.get("calls", 0) or 0)
+    failures = int(counts.get("failures", 0) or 0)
+    if calls == 0:
+        status = "requested_but_no_calls"
+    elif failures:
+        status = "partial"
+    else:
+        status = "ok"
+    return {"status": status, **counts}
 
 
 def _combined_sha256(paths: Sequence[Path]) -> str:
@@ -156,10 +199,80 @@ def _attach_public_states(gaps: Sequence[dict[str, Any]]) -> None:
         gap["metadata"] = metadata
 
 
+DEMO_AS_OF = datetime(2026, 7, 31, 12, 0, 0, tzinfo=UTC)
+
+
 def _copy_demo(output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for source in DEMO_DIR.glob("*.json"):
         shutil.copyfile(source, output_dir / source.name)
+
+
+def _regenerate_demo(output_dir: Path) -> dict[str, Any]:
+    """Run the real pipeline over the committed synthetic inputs.
+
+    Copying the fixture made reproducibility pass vacuously: two "runs" were
+    byte-identical because neither ran anything, so stale code and config hashes
+    survived every check. This regenerates through :func:`analyze`, so the
+    manifest's hashes describe the code that is actually checked out.
+
+    Inputs are read from ``examples/demo`` and only ``signals.json`` and
+    ``roadmap.json`` are used; everything else is derived.
+    """
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if output_dir.resolve() != DEMO_DIR.resolve():
+        for name in ("signals.json", "roadmap.json"):
+            shutil.copyfile(DEMO_DIR / name, output_dir / name)
+
+    manifest = analyze(
+        output_dir,
+        output_dir,
+        embedding_backend="hashing",
+        use_llm=False,
+        label_file=None,
+        min_calibration_labels=100,
+        top_k=5,
+        as_of=DEMO_AS_OF,
+        analysis_mode="exploratory_snapshot",
+        include_covered=False,
+    )
+    _stamp_demo_mode(output_dir, manifest)
+    return manifest
+
+
+def _stamp_demo_mode(output_dir: Path, manifest: Mapping[str, Any]) -> None:
+    """Make every artifact self-describing as synthetic.
+
+    ``analyze`` writes bare JSON lists. The fixture wraps them so
+    ``mode: "demo_fixture"`` travels with the data itself -- the UI must be able
+    to prove provenance from the file it loaded rather than infer it from a
+    sibling file that may not have been copied alongside.
+    """
+
+    wrappers = {
+        "signals.json": "signals",
+        "roadmap.json": "roadmap",
+        "needs.json": "needs",
+        "gaps.json": "gaps",
+        "top_gaps.json": "gaps",
+        "verification.json": "verification",
+    }
+    for name, key in wrappers.items():
+        path = output_dir / name
+        if not path.exists():
+            continue
+        payload = read_json(path)
+        rows = payload if isinstance(payload, list) else payload.get(key, payload)
+        atomic_write_json(path, {"schema_version": "1.0", "mode": "demo_fixture", key: rows})
+
+    manifest_path = output_dir / "run_manifest.json"
+    stored = dict(read_json(manifest_path)) if manifest_path.exists() else dict(manifest)
+    stored["mode"] = "demo_fixture"
+    scope = dict(stored.get("scope") or {})
+    scope["product"] = "ExamplePress for Android (synthetic)"
+    stored["scope"] = scope
+    atomic_write_json(manifest_path, stored)
 
 
 def doctor(*, live: bool = False) -> dict[str, Any]:
@@ -372,10 +485,17 @@ def analyze(
     adjudicator = None
     critic = None
     llm_info: dict[str, Any] = {"backend": "disabled"}
+    llm_client: Any = None
     if use_llm:
         llm_cfg = LLMConfig.load()
         client = build_client(llm_cfg, strict=True)
-        extractor = GeminiNeedExtractor(client, llm_cfg.model)
+        llm_client = client
+        # Pass the configured budget explicitly: GeminiNeedExtractor defaults to
+        # 1200 output tokens, which truncated 15 of 16 extractions mid-JSON on the
+        # real corpus and stalled the run in retry. See REQ-D-01.
+        extractor = GeminiNeedExtractor(
+            client, llm_cfg.model, max_output_tokens=llm_cfg.max_output_tokens
+        )
         adjudicator = GeminiGapAdjudicator(client, llm_cfg.model)
         critic = GeminiGapCritic(client, llm_cfg.model)
         llm_info = describe_backend(llm_cfg)
@@ -502,10 +622,17 @@ def analyze(
         "generated_at": _utc_now().isoformat(),
         "scope": scope,
         "embedding": {
+            "requested_backend": embedding_backend,
             "backend": type(embedder).__name__,
             "model": pipeline_cfg.embedding_model if embedding_backend != "hashing" else None,
         },
         "llm": llm_info,
+        # What the run *configured* is not what it *did*. A run can request
+        # Gemini, have every call fail, silently fall back to offline need
+        # frames, and still look model-backed if only `llm` is recorded.
+        # `llm_observed` is measured after the fact and is the field to trust.
+        "llm_observed": _observed_llm(llm_client, use_llm=use_llm),
+        "code_version": _git_commit(),
         "calibration": calibration,
         "counts": {
             "signals": len(signals),
@@ -556,8 +683,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    demo = subparsers.add_parser("demo", help="copy the credential-free synthetic demo to out/")
+    demo = subparsers.add_parser(
+        "demo", help="regenerate the credential-free synthetic demo through the pipeline"
+    )
     demo.add_argument("--out-dir", type=Path, default=ROOT / "out")
+    demo.add_argument(
+        "--copy-only",
+        action="store_true",
+        help="copy the committed fixture verbatim instead of regenerating "
+        "(reproducibility checks are meaningless against a copy)",
+    )
 
     doctor_parser = subparsers.add_parser(
         "doctor", help="show safe configuration and optionally test live Gemini access"
@@ -592,8 +727,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "demo":
-            _copy_demo(args.out_dir)
-            print(f"demo artifacts copied to {args.out_dir.resolve()}")
+            if args.copy_only:
+                _copy_demo(args.out_dir)
+                print(f"demo artifacts copied verbatim to {args.out_dir.resolve()}")
+                return 0
+            manifest = _regenerate_demo(args.out_dir)
+            counts = manifest["counts"]
+            print(
+                f"demo regenerated through the pipeline: {counts['top_gaps']} top gaps from "
+                f"{counts['signals']} synthetic signals -> {args.out_dir.resolve()}"
+            )
             return 0
         if args.command == "doctor":
             print(json.dumps(doctor(live=args.live), indent=2, sort_keys=True))

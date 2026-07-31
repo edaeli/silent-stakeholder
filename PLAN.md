@@ -2,8 +2,12 @@
 
 > Surface the TOP 3–5 user needs a product's roadmap is missing/under-serving, from the gap
 > between a real product's **GitHub roadmap** (issues + milestones) and its **user-signal corpus**
-> (reviews/tickets) — each gap carrying a calibrated confidence, an ID-level evidence trace, and a
+> (reviews/tickets) — each gap carrying a confidence score, an ID-level evidence trace, and a
 > verdict (IGNORED / UNDER-PRIORITIZED / MISUNDERSTOOD). Ranked by evidence strength.
+>
+> *This originally read "a calibrated confidence". Nothing shipped is calibrated — no adjudicated
+> labels exist — so the goal is restated as what the system actually delivers. See
+> [`eval/STATUS.md`](eval/STATUS.md).*
 
 > [!IMPORTANT]
 > **Implementation audit — 2026-07-31.** This document preserves the original design brief, but
@@ -28,6 +32,42 @@
 >
 > The runnable system, release gates, and known blockers are summarized in `README.md`,
 > `docs/RELEASE_CHECKLIST.md`, and `docs/MODEL_CARD.md`.
+
+> [!NOTE]
+> **Verified run and audit outcome — 2026-07-31, commit `33b3e1e`.** The first reproducible
+> real-corpus run. Numbers below supersede any figure elsewhere in this document.
+>
+> | | |
+> |---|---|
+> | reviews → signals | 3,200 of 288,065 package rows → **2,974** (226 duplicates collapsed) |
+> | roadmap records | **774** — 769 issues + 5 milestones, **17** pull requests dropped |
+> | needs / distinct titles | **6 / 6** |
+> | top gaps | **5** — two `MISUNDERSTOOD`, three `UNDER-PRIORITIZED` |
+> | quote spans verified | **875 / 875** exact against immutable source text |
+> | calibration | **none** — `calibrated: false`, `label_count: 0` |
+>
+> The PR-drop count is 17 in this run; the audit notice above says 18, from an earlier snapshot.
+> Reproducibility is now provable: two independent runs produce byte-identical artifacts and
+> `run_manifest.json` pins a `pipeline_config_sha256` matching the working tree.
+>
+> **Two gates were run against these artifacts.** `release-evidence` returned **BLOCKED** and
+> `artifact-red-team` returned **NO-GO**. What passed: evidence and quote integrity, calibration
+> language, UI scope visibility, reproducibility, and data protection. What did not, in priority
+> order — full detail in `README.md` § *Known release blockers*:
+>
+> 1. `docs/SLIDES.md` describes a different, earlier run (claims 0 `MISUNDERSTOOD`; ships 2).
+> 2. The pre-clustering filters (1,407 praise signals, 3 unnameable clusters, 30.6% citation rate)
+>    are disclosed only in `out/needs.json` metadata — not in the manifest, not in the UI.
+> 3. JTBD statements are templates from an eight-domain table, not inferences; two of them match
+>    0 of their own cited signals.
+> 4. `UNDER-PRIORITIZED` is near-vacuous while only `--github-state open` is ingested — 99.5% of
+>    roadmap items qualify as low priority by construction.
+> 5. 98.6% of roadmap items post-date the last review, so verdicts are 2026-snapshot coverage
+>    checks, not historical judgments.
+>
+> Also disproved: `config/pipeline.json` claims the `MISUNDERSTOOD` verdict is backend-invariant.
+> Swapping only the embedder moves both `MISUNDERSTOOD` verdicts to `IGNORED`
+> (`docs/contracts/REQ-main-4-backend-invariance-claim-is-false.md`).
 
 ---
 
