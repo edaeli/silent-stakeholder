@@ -235,10 +235,19 @@ class LLMConfig:
     api_version: str = "v1"
     api_key: str = ""
     temperature: float = 0.0
-    self_consistency_samples: int = 5
+    # Throughput defaults target a FREE-TIER key, which is what this project
+    # actually runs on.  Free Gemini tiers sit around 10-15 requests/minute; the
+    # previous defaults (5 samples, 4 concurrent, 60 RPM) were sized for a paid
+    # tier and would spend a live run trading 429s for exponential backoff.
+    # A full analyze is ~28 clusters, so samples directly sets call volume:
+    # 2 -> ~56 calls, 3 -> ~84, 5 -> ~140.  Three keeps a usable agreement
+    # signal while finishing inside a free-tier minute budget.  Raise all three
+    # via FIRECODE_SC_SAMPLES / FIRECODE_LLM_CONCURRENCY / FIRECODE_LLM_RPM on
+    # a paid key.
+    self_consistency_samples: int = 3
     self_consistency_temperature: float = 0.7
     max_output_tokens: int = 8192
-    max_concurrency: int = 4
+    max_concurrency: int = 2
     max_retries: int = 5
     timeout_s: float = 120.0
     cache_enabled: bool = True
@@ -269,10 +278,10 @@ class LLMConfig:
             api_version=env_str("FIRECODE_GEMINI_API_VERSION", "v1"),
             api_key=api_key,
             temperature=env_float("FIRECODE_LLM_TEMPERATURE", 0.0),
-            self_consistency_samples=env_int("FIRECODE_SC_SAMPLES", 5),
+            self_consistency_samples=env_int("FIRECODE_SC_SAMPLES", 3),
             self_consistency_temperature=env_float("FIRECODE_SC_TEMPERATURE", 0.7),
             max_output_tokens=env_int("FIRECODE_MAX_OUTPUT_TOKENS", 8192),
-            max_concurrency=env_int("FIRECODE_LLM_CONCURRENCY", 4),
+            max_concurrency=env_int("FIRECODE_LLM_CONCURRENCY", 2),
             max_retries=env_int("FIRECODE_LLM_RETRIES", 5),
             timeout_s=env_float("FIRECODE_LLM_TIMEOUT", 120.0),
             cache_enabled=not env_bool("FIRECODE_LLM_NO_CACHE", False),

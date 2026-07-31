@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from src.confidence import (
+    FEATURE_NAMES,
     ConfidenceConfig,
     ProbabilityCalibrator,
     brier_score,
@@ -63,7 +64,7 @@ def test_all_confidence_features_are_mechanistic_unit_values():
         need=_need(),
         as_of=datetime(2026, 1, 1, tzinfo=UTC),
     )
-    assert set(features) == {"vol", "div", "sent", "rec", "cons", "selfc", "agree"}
+    assert set(features) == set(FEATURE_NAMES)
     assert all(0 <= value <= 1 for value in features.values())
     assert features["div"] > 0
     assert features["sent"] == 0.8
@@ -72,7 +73,7 @@ def test_all_confidence_features_are_mechanistic_unit_values():
 
 
 def test_harmonic_fusion_penalizes_low_self_consistency():
-    base = {name: 0.9 for name in ("vol", "div", "sent", "rec", "cons", "selfc", "agree")}
+    base = {name: 0.9 for name in FEATURE_NAMES}
     high = raw_confidence(base, config=ConfidenceConfig(fusion="harmonic"))
     base["selfc"] = 0.1
     low = raw_confidence(base, config=ConfidenceConfig(fusion="harmonic"))
@@ -144,15 +145,7 @@ def test_score_gaps_attaches_features_provenance_and_calibrated_value():
     scored = score_gaps([gap], signals=_signals(), needs=[_need()])
     assert len(scored) == 1
     assert scored[0]["calibrated_confidence"] is None
-    assert set(scored[0]["features"]) == {
-        "vol",
-        "div",
-        "sent",
-        "rec",
-        "cons",
-        "selfc",
-        "agree",
-    }
+    assert set(scored[0]["features"]) == set(FEATURE_NAMES)
     assert "raw_confidence" in scored[0]["metadata"]
     assert (
         scored[0]["metadata"]["confidence_status"]
@@ -213,3 +206,47 @@ def test_feature_diagnostics_skipped_for_a_single_gap():
 
     scored = score_gaps([_gap()], signals=_signals(), needs=[])
     assert "feature_diagnostics" not in scored[0]["metadata"]
+
+
+def test_cohesion_separates_tight_evidence_from_scattered_evidence():
+    """`coh` must move with how related a gap's cited signals actually are.
+
+    It exists because div/selfc/agree are constant on a single-source offline
+    run, leaving the evidence score with almost no dynamic range.
+    """
+
+    tight = [
+        {"id": "S0001", "source": "review", "text": "media upload fails halfway every time"},
+        {"id": "S0002", "source": "review", "text": "media upload fails halfway again"},
+        {"id": "S0003", "source": "review", "text": "media upload keeps failing halfway"},
+    ]
+    scattered = [
+        {"id": "S0001", "source": "review", "text": "media upload fails halfway every time"},
+        {"id": "S0002", "source": "review", "text": "the font picker has too few typefaces"},
+        {"id": "S0003", "source": "review", "text": "billing renewed without any warning"},
+    ]
+
+    def coh(signals):
+        gap = {
+            "id": "G0001",
+            "need_id": "N0001",
+            "evidence": {"signal_ids": [s["id"] for s in signals], "quotes": []},
+            "metadata": {},
+        }
+        return confidence_features(gap, signals=signals)["coh"]
+
+    assert coh(tight) > coh(scattered)
+    assert 0.0 <= coh(scattered) <= coh(tight) <= 1.0
+
+
+def test_cohesion_is_neutral_for_a_single_signal():
+    """Pairwise similarity is undefined for one item; do not score it as incoherent."""
+
+    signals = [{"id": "S0001", "source": "review", "text": "upload fails"}]
+    gap = {
+        "id": "G0001",
+        "need_id": "N0001",
+        "evidence": {"signal_ids": ["S0001"], "quotes": []},
+        "metadata": {},
+    }
+    assert confidence_features(gap, signals=signals)["coh"] == 0.5

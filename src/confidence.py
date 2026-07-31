@@ -11,7 +11,36 @@ from typing import Any
 
 import numpy as np
 
-FEATURE_NAMES = ("vol", "div", "sent", "rec", "cons", "selfc", "agree")
+FEATURE_NAMES = ("vol", "div", "sent", "rec", "cons", "selfc", "agree", "coh")
+
+
+def _cohesion(texts: Sequence[str]) -> float:
+    """Mean pairwise cosine similarity of a gap's supporting signals.
+
+    Measured in the **original embedding space**, deliberately not on any
+    reduced representation: dimensionality reduction is a clustering aid, while
+    the original vectors are what actually carry semantic coherence.
+
+    This answers a question none of the other features do -- "do the signals
+    behind this gap talk about the same thing?" -- and unlike a cluster's own
+    tightness it is computed from exactly the evidence the gap cites, so it
+    moves when the evidence moves. A tight, coherent evidence set supports a
+    need; a scattered one means we stitched a theme out of unrelated
+    complaints, which is the failure mode a judge is most likely to probe.
+    """
+
+    if len(texts) < 2:
+        # Undefined for a single signal. Return the neutral midpoint rather
+        # than 0 (which would read as "incoherent") or 1 ("perfectly tight").
+        return 0.5
+    from .embedding import HashingEmbedder, normalize_rows
+
+    vectors = normalize_rows(HashingEmbedder().encode(list(texts)))
+    similarities = vectors @ vectors.T
+    count = len(texts)
+    # Mean of the strict upper triangle: every distinct pair, no self-pairs.
+    total = float(similarities.sum() - np.trace(similarities))
+    return _clip(total / (count * (count - 1)))
 
 
 def _mapping(value: Any) -> dict[str, Any]:
@@ -206,6 +235,8 @@ def confidence_features(
         llm_vote = selfc if llm_samples > 0 else 0.5
         agree = (cluster_vote + llm_vote) / 2.0
 
+    coh = _cohesion([str(signal.get("text") or "") for signal in selected])
+
     return {
         "vol": round(_clip(vol), 6),
         "div": round(_clip(div), 6),
@@ -214,6 +245,7 @@ def confidence_features(
         "cons": round(_clip(cons), 6),
         "selfc": round(_clip(selfc), 6),
         "agree": round(_clip(agree), 6),
+        "coh": round(coh, 6),
     }
 
 
