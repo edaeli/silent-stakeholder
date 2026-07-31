@@ -348,6 +348,66 @@ regenerated (`docs/contracts/REQ-main-5`), which means none of it has reached
 behind that one blocker instead of shrinking it. Worth revisiting once a
 regen clears the backlog — the idea doesn't go stale, the queue does.
 
+## ✅ Re-ingest with the fixed priority parser — measured, and it changes no verdict
+
+`REQ-main-6` fixed `[Pri] High/Medium/Low` parsing. I re-ingested the real
+corpus offline from the saved `github_raw.json` snapshot (same 2,974 signals,
+same 774 roadmap items, `--as-of 2026-07-31`) and ran the **same current code**
+over the old and new priority data, so the only variable is the parser.
+
+**What the parser fix changed in the data:**
+
+| | broken parser | fixed parser |
+|---|---|---|
+| `has_explicit_priority` | **1** / 774 | **235** / 774 |
+| `is_low_priority` | 770 / 774 (99.5%) | 759 / 774 (98.1%) |
+| tiers | low 753, backlog 16, unspecified 4, medium 1 | low 679, **medium 69**, backlog 11, **high 11**, unspecified 4 |
+
+Exactly **11 items** flipped out of low-priority — all 11 the `[Pri] High` set,
+including `R7504f9506a76` *"Editor: Post contains local changes even when the
+user doesn't…"* and `R02be18e81616` *"Preview Out-Of-Date if Save is In
+Progress"*, both squarely inside the drafting need.
+
+**What it changed in the output: nothing.**
+
+| need | verdict, broken parser | verdict, fixed parser |
+|---|---|---|
+| Dependable account and self-hosted access | IGNORED | IGNORED |
+| Lossless drafting and publishing | IGNORED | IGNORED |
+| Recoverable media uploads | UNDER-PRIORITIZED | UNDER-PRIORITIZED |
+| Flexible mobile formatting and customization | UNDER-PRIORITIZED | UNDER-PRIORITIZED |
+| Unambiguous multi-site management | UNDER-PRIORITIZED | UNDER-PRIORITIZED |
+
+Cause: none of the five *matched* roadmap items is among the 11 that flipped.
+The match is chosen by embedding retrieval, and those 11 were not retrieved.
+
+**Say this plainly rather than burying it.** It cuts both ways and both halves
+are worth volunteering:
+
+- *Good:* our published verdicts were **not** resting on the parser bug. The
+  headline survives a fix that could have moved it.
+- *Honest:* the fix therefore does **not** rescue UNDER-PRIORITIZED from being
+  near-vacuous. 98.1% of the roadmap still qualifies, because only **18 of 774**
+  items carry a milestone at all, so `"no committed release milestone"` fires on
+  98.2% regardless of how well we read labels. That is why the fix ships
+  alongside `priority_reason_diagnostics` rather than as a claimed win.
+
+**One real gain in claim quality.** Before the fix all five matched items read
+as having no stated priority. Now two of five cite the maintainers' own label:
+`R1db2c9bdadde` is `[Pri] Low` (rank 1's match) and `Rfd5be6fa4e1a` is
+`[Pri] Medium` (rank 4's match). So rank 4's UNDER-PRIORITIZED is no longer us
+inferring parking from a missing milestone — the maintainers labelled it
+Medium and never scheduled it. That is a materially stronger sentence even
+though the verdict string did not change.
+
+**Also settled:** *"Flexible mobile formatting and customization"* — which an
+audit reported as existing in no artifact on disk — **is real**, at rank 4 on
+the current code. The deck's table was stale, not fabricated.
+
+Artifacts live in `out/wordpress-repri` and `out/wordpress-oldpri` on the
+ingest machine and are **not committed** (licence boundary). Reproduce with
+`python -m src.ingest … --github-fixture data/processed/wordpress-open/github_raw.json --offline`.
+
 ## Blocked / need from others
 
 **Both prior items resolved.** Block B's naming fix (`79b2bdf`) and off-target
@@ -355,9 +415,8 @@ guard (`3919f31`) landed; Block E has real-artifact access and has since filed
 REQ-E-01 through E-05 from it, two of which (E-01, E-03) are independently
 replicated findings already fixed on `main`.
 
-- **Block D**: `examples/demo/**` has not been regenerated against `main`
-  since REQ-D-03 first touched `src/gaps.py` seven merge-train cycles ago
-  (`docs/contracts/REQ-main-5`). The fix is one command,
-  `python -m examples.regenerate_demo`, already documented in your own
-  `BLOCK-D.md` notes. Every cycle since has shipped real, tested work on top
-  of the same stale fixture; none has run it.
+- **Block D**: `examples/demo/**` regeneration — **RESOLVED** at `4cb8e54`.
+  Ten merge-train cycles were blocked on it. The reason it kept failing was
+  ordering: regenerating *before* merging is wasted, because every later `src/`
+  change re-stales the pinned contract hash. The regen has to be the **last**
+  code-touching step in a batch.
