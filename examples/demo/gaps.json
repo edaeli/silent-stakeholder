@@ -750,14 +750,14 @@
         },
         "weakest_assumption": {
           "all_applicable": [
-            "verdict sits near the similarity gate"
+            "confidence is uncalibrated"
           ],
-          "factor": "verdict sits near the similarity gate",
+          "factor": "confidence is uncalibrated",
           "note": "Derived from measured fields only. Stated by us rather than left for a reader to find.",
-          "severity": 4,
-          "value": 0.0046,
-          "what_would_change_it": "adjudicated labels to fit the gate empirically",
-          "why": "Best roadmap similarity is 0.375 against a low gate of 0.38. A gate shift of 0.005 would change this verdict, and the gate itself is an unfitted default."
+          "severity": 1,
+          "value": null,
+          "what_would_change_it": "adjudicated labels sufficient to fit a calibrator",
+          "why": "No adjudicated labels exist for this run, so the evidence score is an ordering signal and not a probability."
         }
       },
       "need_id": "N7f915d83a416",
@@ -962,10 +962,10 @@
         },
         "verdict_stability": {
           "borderline": false,
-          "flips_to": "COVERED",
+          "flips_to": null,
           "governing_gate": "low",
-          "margin_to_flip": 0.187279,
-          "note": "Best similarity 0.193 against gate 0.38. This verdict becomes COVERED if `low` fell below 0.193. The gate is an unfitted default, so treat a small margin as a soft label. Rank position is unaffected -- it comes from the priority proxy and evidence score."
+          "margin_to_flip": null,
+          "note": "Best similarity 0.193 against gate 0.38. No value of `low` changes this verdict: COVERED requires similarity >= 0.500 (the midpoint of low/high) and this gap measures 0.193. On this corpus COVERED is structurally unreachable, which is a limitation of the roadmap-similarity scale, not a property of this gap. Rank position is unaffected."
         },
         "verification": {
           "issues": [],

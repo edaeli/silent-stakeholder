@@ -284,24 +284,62 @@ def weakest_assumption(
     metadata = _nested_mapping(row.get("metadata"))
     framing = _nested_mapping(metadata.get("framing"))
     thresholds = _nested_mapping(metadata.get("thresholds"))
+    stability = _nested_mapping(metadata.get("verdict_stability"))
     similarity = float(row.get("similarity") or 0.0)
     low = float(thresholds.get("low") or 0.0)
 
     candidates: list[dict[str, Any]] = []
 
-    margin = abs(similarity - low)
-    if low and margin <= 0.05:
-        candidates.append({
-            "severity": 4,
-            "factor": "verdict sits near the similarity gate",
-            "value": round(margin, 4),
-            "why": (
-                f"Best roadmap similarity is {similarity:.3f} against a low gate of "
-                f"{low:.2f}. A gate shift of {margin:.3f} would change this verdict, "
-                "and the gate itself is an unfitted default."
-            ),
-            "what_would_change_it": "adjudicated labels to fit the gate empirically",
-        })
+    # Which gate actually decided this verdict is `verdict_stability`'s
+    # question, and it is answered there.  Recomputing our own view of it is
+    # how the two fields came to contradict each other on the flagship
+    # MISUNDERSTOOD gap: stability reported `framing_coverage` ... "robust to
+    # any `low` value" while this function reported, as the single most
+    # fragile thing the gap rests on, "a gate shift of 0.005 would change this
+    # verdict."  Both cannot be true, and the false one carried the louder
+    # label.  Read the governing gate rather than inferring it, so the two
+    # fields can only ever agree.
+    governing_gate = str(stability.get("governing_gate") or "")
+    if not governing_gate:
+        # Older artifacts predate verdict_stability; fall back to the framing
+        # record, which is the same thing stability derives from.
+        governing_gate = "framing_coverage" if framing.get("misunderstood") else "low"
+
+    if governing_gate == "low":
+        margin = abs(similarity - low)
+        if low and margin <= 0.05:
+            candidates.append({
+                "severity": 4,
+                "factor": "verdict sits near the similarity gate",
+                "value": round(margin, 4),
+                "why": (
+                    f"Best roadmap similarity is {similarity:.3f} against a low gate of "
+                    f"{low:.2f}. A gate shift of {margin:.3f} would change this verdict, "
+                    "and the gate itself is an unfitted default."
+                ),
+                "what_would_change_it": "adjudicated labels to fit the gate empirically",
+            })
+    elif governing_gate == "framing_coverage":
+        # MISUNDERSTOOD is decided by one-sided coverage, so the fragile
+        # quantity is the distance to the coverage cutoff, not to `low`.
+        flip_margin = stability.get("margin_to_flip")
+        if flip_margin is not None and float(flip_margin) <= 0.05:
+            candidates.append({
+                "severity": 4,
+                "factor": "verdict sits near the framing-coverage cutoff",
+                "value": round(float(flip_margin), 4),
+                "why": (
+                    f"This verdict is decided by one-sided framing coverage, and the "
+                    f"closer of its two coverage margins is {float(flip_margin):.3f} from "
+                    f"the {float(framing.get('coverage_threshold') or 0.5):.0%} cutoff. "
+                    "A small vocabulary change would retire it. The similarity gate is "
+                    "not in play here."
+                ),
+                "what_would_change_it": (
+                    "richer, more contrastive symptom and job text, or adjudicated "
+                    "labels to fit the coverage cutoff empirically"
+                ),
+            })
 
     if dissent_share >= 0.25:
         candidates.append({

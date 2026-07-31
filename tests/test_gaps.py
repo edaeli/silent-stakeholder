@@ -664,6 +664,54 @@ def test_verdict_stability_reports_the_flip_point_and_direction():
     assert far["flips_to"] == "UNDER-PRIORITIZED"
 
 
+def test_ignored_never_claims_it_would_flip_to_an_unreachable_covered():
+    """A non-low-priority IGNORED gap must not promise a transition it cannot make.
+
+    Lowering `low` past `similarity` does not hand the gap to COVERED -- the
+    tree falls through to the midpoint branch, which keeps returning IGNORED
+    until `low <= 2*similarity - high`. The shipped artifact previously
+    advertised `flips_to: "COVERED"` on a gap where no admissible `low`
+    reaches it, which is a false counterfactual in a judge-facing field.
+    """
+
+    from src.gaps import verdict_stability
+
+    thresholds = GapThresholds(low=0.38, high=0.62)
+    report = verdict_stability(
+        similarity=0.193,  # far below the 0.50 midpoint
+        low_priority=False,
+        verdict="IGNORED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert report["flips_to"] is None
+    assert report["margin_to_flip"] is None
+    assert report["borderline"] is False
+    assert "structurally unreachable" in report["note"]
+
+    # Cross-check the claim against the tree itself: no admissible `low` flips it.
+    for candidate_low in (0.30, 0.19, 0.10, 0.0):
+        verdict, _ = deterministic_verdict(
+            similarity=0.193,
+            symptom_similarity=0.0,
+            latent_similarity=0.0,
+            low_priority=False,
+            thresholds=GapThresholds(low=candidate_low, high=0.62),
+            framing=None,
+        )
+        assert verdict == "IGNORED", f"low={candidate_low} unexpectedly moved the verdict"
+
+    # A gap above the midpoint genuinely can reach COVERED, and still says so.
+    reachable = verdict_stability(
+        similarity=0.55,
+        low_priority=False,
+        verdict="IGNORED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert reachable["flips_to"] == "COVERED"
+
+
 def test_framing_backed_verdicts_are_immune_to_the_similarity_gate():
     """MISUNDERSTOOD is decided by coverage, so no `low` value can move it."""
 

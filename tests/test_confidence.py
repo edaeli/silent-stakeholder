@@ -363,6 +363,49 @@ def test_weakest_assumption_picks_the_most_severe_applicable_risk():
     assert len(report["all_applicable"]) >= 3
 
 
+def test_weakest_assumption_never_contradicts_verdict_stability():
+    """The two judge-facing fields must name the same governing gate.
+
+    On the shipped flagship MISUNDERSTOOD gap these disagreed: verdict_stability
+    said `framing_coverage` ... "robust to any `low` value", while
+    weakest_assumption reported, as the single most fragile thing the gap rests
+    on, "a gate shift of 0.005 would change this verdict". Both cannot be true,
+    and the false one carried the louder label. weakest_assumption now reads the
+    governing gate rather than inferring its own.
+    """
+
+    from src.confidence import weakest_assumption
+
+    # Similarity sits 0.005 from `low` -- the old code's severity-4 trigger --
+    # but the verdict is decided by framing coverage, so `low` is inert.
+    gap = {
+        "id": "G0001",
+        "similarity": 0.375,
+        "metadata": {
+            "thresholds": {"low": 0.38},
+            "framing": {"misunderstood": True, "coverage_threshold": 0.5},
+            "verdict_stability": {
+                "governing_gate": "framing_coverage",
+                "margin_to_flip": 0.5,
+                "flips_to": None,
+            },
+        },
+    }
+    features = {name: 0.9 for name in FEATURE_NAMES}
+    report = weakest_assumption(gap, features)
+
+    factors = [report["factor"], *report["all_applicable"]]
+    assert not any("similarity gate" in f for f in factors), (
+        f"similarity gate claimed on a framing-decided verdict: {factors}"
+    )
+
+    # And when framing IS close to its own cutoff, that is what gets named.
+    gap["metadata"]["verdict_stability"]["margin_to_flip"] = 0.017
+    tight = weakest_assumption(gap, features)
+    assert "framing-coverage cutoff" in tight["factor"]
+    assert tight["value"] == pytest.approx(0.017, abs=1e-6)
+
+
 def test_weakest_assumption_falls_back_to_the_calibration_caveat():
     """A gap with no specific weakness still must not present as unqualified."""
 

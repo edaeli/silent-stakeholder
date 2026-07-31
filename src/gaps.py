@@ -698,23 +698,50 @@ def verdict_stability(
 
     margin = abs(float(similarity) - float(thresholds.low))
     if verdict == "IGNORED":
-        flips_to = "UNDER-PRIORITIZED" if low_priority else "COVERED"
+        if low_priority:
+            flips_to = "UNDER-PRIORITIZED"
+        else:
+            # Lowering `low` past `similarity` does not hand this gap to
+            # COVERED: the tree then falls through to the midpoint branch,
+            # which keeps returning IGNORED until `low <= 2*similarity - high`.
+            # Measured on the shipped corpus, that value is negative for every
+            # gap, so no admissible `low` (which __post_init__ constrains to
+            # `low < high`) reaches COVERED.  Reporting COVERED here was a
+            # false counterfactual in a judge-facing field.
+            midpoint_reachable = float(similarity) >= (
+                float(thresholds.low) + float(thresholds.high)
+            ) / 2.0
+            flips_to = "COVERED" if midpoint_reachable else None
         direction = f"if `low` fell below {similarity:.3f}"
     else:
         flips_to = "IGNORED"
         direction = f"if `low` rose above {similarity:.3f}"
 
-    return {
-        "borderline": margin <= borderline_margin,
-        "margin_to_flip": round(margin, 6),
-        "flips_to": flips_to,
-        "governing_gate": "low",
-        "note": (
+    if flips_to is None:
+        # State the structural fact rather than a transition that cannot happen.
+        midpoint = (float(thresholds.low) + float(thresholds.high)) / 2.0
+        note = (
+            f"Best similarity {similarity:.3f} against gate {thresholds.low:.2f}. "
+            f"No value of `low` changes this verdict: COVERED requires similarity "
+            f">= {midpoint:.3f} (the midpoint of low/high) and this gap measures "
+            f"{similarity:.3f}. On this corpus COVERED is structurally unreachable, "
+            "which is a limitation of the roadmap-similarity scale, not a property "
+            "of this gap. Rank position is unaffected."
+        )
+    else:
+        note = (
             f"Best similarity {similarity:.3f} against gate {thresholds.low:.2f}. "
             f"This verdict becomes {flips_to} {direction}. The gate is an unfitted "
             "default, so treat a small margin as a soft label. Rank position is "
             "unaffected -- it comes from the priority proxy and evidence score."
-        ),
+        )
+
+    return {
+        "borderline": margin <= borderline_margin and flips_to is not None,
+        "margin_to_flip": round(margin, 6) if flips_to is not None else None,
+        "flips_to": flips_to,
+        "governing_gate": "low",
+        "note": note,
     }
 
 
