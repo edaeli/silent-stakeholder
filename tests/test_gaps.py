@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import numpy as np
+import pytest
 
 from src.gaps import (
     GapThresholds,
@@ -502,3 +503,57 @@ def test_tuning_still_returns_thresholds_when_folds_exceed_rows():
     )
     assert tuned.low == 0.2
     assert metrics["examples"] == 2.0
+
+
+def test_verdict_stability_reports_the_flip_point_and_direction():
+    """A verdict near the gate must say so, and say what it would become."""
+
+    from src.gaps import verdict_stability
+
+    thresholds = GapThresholds(low=0.38, high=0.62)
+    # Just above the gate, low-priority match -> UNDER-PRIORITIZED, but barely.
+    near = verdict_stability(
+        similarity=0.39,
+        low_priority=True,
+        verdict="UNDER-PRIORITIZED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert near["borderline"] is True
+    assert near["margin_to_flip"] == pytest.approx(0.01)
+    assert near["flips_to"] == "IGNORED"
+    assert near["governing_gate"] == "low"
+
+    # Comfortably below the gate -> IGNORED, and not borderline.
+    far = verdict_stability(
+        similarity=0.10,
+        low_priority=True,
+        verdict="IGNORED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert far["borderline"] is False
+    assert far["flips_to"] == "UNDER-PRIORITIZED"
+
+
+def test_framing_backed_verdicts_are_immune_to_the_similarity_gate():
+    """MISUNDERSTOOD is decided by coverage, so no `low` value can move it."""
+
+    from src.gaps import verdict_stability
+
+    report = verdict_stability(
+        similarity=0.01,
+        low_priority=False,
+        verdict="MISUNDERSTOOD",
+        framing={"misunderstood": True},
+        thresholds=GapThresholds(low=0.38, high=0.62),
+    )
+    assert report["borderline"] is False
+    assert report["margin_to_flip"] is None
+    assert report["governing_gate"] == "framing_coverage"
+
+
+def test_detect_gaps_publishes_verdict_stability():
+    gaps = _detect([_framed_need()], [_symptom_item(), _filler_item()])
+    stability = gaps[0]["metadata"]["verdict_stability"]
+    assert "borderline" in stability and "note" in stability

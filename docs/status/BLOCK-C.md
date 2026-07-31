@@ -148,6 +148,31 @@ roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
 fit `low` defensibly and convert the biggest hole above into a strength. It is
 worth more than any other labelling we could do.
 
+## 🎯 Each verdict now carries its own flip margin
+
+`metadata.verdict_stability` gives, per gap, the distance to the decision
+boundary, what the verdict would become on the other side, and a `borderline`
+flag. The gate is `low`, and because the tree tests `similarity < low` first,
+the flip point is exactly `similarity` — closed form, not searched.
+
+| # | verdict | | margin | would become |
+|---|---|---|---|---|
+| 1 | IGNORED | **BORDERLINE** | 0.0348 | UNDER-PRIORITIZED |
+| 2 | IGNORED | firm | 0.0770 | UNDER-PRIORITIZED |
+| 3 | UNDER-PRIORITIZED | firm | 0.0782 | IGNORED |
+| 4 | UNDER-PRIORITIZED | **BORDERLINE** | 0.0046 | IGNORED |
+| 5 | UNDER-PRIORITIZED | **BORDERLINE** | 0.0019 | IGNORED |
+
+**MISUNDERSTOOD is exempt by construction** — it is decided by one-sided framing
+coverage, which no `low` value can move. That is a real structural advantage of
+the framing gate over the similarity gate, and it is now visible per gap rather
+than asserted in prose.
+
+Say the distinction precisely, because a judge will otherwise infer the stronger
+claim: **the ranking is robust; three of the five verdict labels are not.** Rank
+order comes from the priority proxy (span 7.1–13.3) and the evidence score, so
+none of these margins move a gap's position in the list.
+
 ## 🪤 Every gap now names its own weakest assumption — and the answer is uncomfortable
 
 `metadata.weakest_assumption` derives each gap's most fragile input from measured

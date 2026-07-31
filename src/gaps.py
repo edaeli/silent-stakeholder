@@ -591,6 +591,67 @@ def deterministic_verdict(
     return "COVERED", "ambiguous similarity falls on the covered side of the midpoint"
 
 
+def verdict_stability(
+    *,
+    similarity: float,
+    low_priority: bool,
+    verdict: str,
+    framing: Mapping[str, Any] | None,
+    thresholds: GapThresholds,
+    borderline_margin: float = 0.05,
+) -> dict[str, Any]:
+    """How far this verdict is from flipping, and what it would flip to.
+
+    Measured on the shipping corpus, three of five verdicts sit within 0.035 of
+    the ``low`` gate and one within 0.002 -- and that gate is an unfitted
+    default.  Disclosing the sensitivity curve once in a document is weaker than
+    each gap carrying its own margin, because the reader wanting to know is
+    looking at one gap, not at our methodology notes.
+
+    Ranking is unaffected by this: rank order comes from the priority proxy and
+    evidence score, not from which side of the gate a gap falls on.  So a
+    borderline flag marks a soft *label*, not a soft position in the list, and
+    the artifact should let a reader see that distinction rather than infer it.
+
+    ``low`` is the only gate in play: the tree tests ``similarity < low`` first,
+    so the exact flip point is ``similarity`` itself and the margin is closed
+    form rather than searched.
+    """
+
+    if framing is not None and framing.get("misunderstood"):
+        return {
+            "borderline": False,
+            "margin_to_flip": None,
+            "flips_to": None,
+            "governing_gate": "framing_coverage",
+            "note": (
+                "Decided by one-sided framing coverage, which does not depend on "
+                "the similarity gate. Robust to any `low` value."
+            ),
+        }
+
+    margin = abs(float(similarity) - float(thresholds.low))
+    if verdict == "IGNORED":
+        flips_to = "UNDER-PRIORITIZED" if low_priority else "COVERED"
+        direction = f"if `low` fell below {similarity:.3f}"
+    else:
+        flips_to = "IGNORED"
+        direction = f"if `low` rose above {similarity:.3f}"
+
+    return {
+        "borderline": margin <= borderline_margin,
+        "margin_to_flip": round(margin, 6),
+        "flips_to": flips_to,
+        "governing_gate": "low",
+        "note": (
+            f"Best similarity {similarity:.3f} against gate {thresholds.low:.2f}. "
+            f"This verdict becomes {flips_to} {direction}. The gate is an unfitted "
+            "default, so treat a small margin as a soft label. Rank position is "
+            "unaffected -- it comes from the priority proxy and evidence score."
+        ),
+    }
+
+
 def _validate_adjudication(
     result: Mapping[str, Any], item: Mapping[str, Any], allowed_id: str
 ) -> dict[str, str]:
@@ -798,6 +859,13 @@ def detect_gaps(
                         "candidate_pool": settings.candidate_pool,
                     },
                     "framing": framing,
+                    "verdict_stability": verdict_stability(
+                        similarity=similarity,
+                        low_priority=is_low,
+                        verdict=verdict,
+                        framing=framing,
+                        thresholds=settings,
+                    ),
                     "adjudication": "llm" if used_adjudicator else "deterministic",
                     "as_of": reference.isoformat() if reference else None,
                 },
