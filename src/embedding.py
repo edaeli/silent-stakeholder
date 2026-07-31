@@ -97,6 +97,31 @@ class HashingEmbedder:
         return normalize_rows(rows)
 
 
+DEFAULT_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+def _require_loaded(model: object, model_name: str) -> None:
+    """Fail loudly if the transformer body did not actually load.
+
+    ``SentenceTransformer`` returns a usable-looking object whose first module is
+    ``None`` when the name is empty or a download did not complete. Encoding then
+    dies with an opaque ``'NoneType' has no attribute 'tokenize'`` several stages
+    downstream. A teammate on a cold cache hits this, so it must name its cause.
+    """
+
+    try:
+        body = model[0]  # type: ignore[index]
+    except (IndexError, KeyError, TypeError):
+        body = None
+    if body is None:
+        raise RuntimeError(
+            f"sentence-transformers model {model_name!r} did not load "
+            "(the transformer body is empty). This usually means the model "
+            "download was interrupted or the name is wrong. Re-run to finish "
+            "the download, or use --embedding hashing to stay offline."
+        )
+
+
 class SentenceTransformerEmbedder:
     """Lazy sentence-transformers adapter.
 
@@ -106,11 +131,17 @@ class SentenceTransformerEmbedder:
 
     def __init__(
         self,
-        model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+        model_name: str | None = DEFAULT_MODEL_NAME,
         *,
         device: str | None = None,
         model: object | None = None,
     ) -> None:
+        # ``config/pipeline.json`` ships ``"embedding": {"model": null}`` because
+        # shipped runs use hashing. A null reaches us as None, and
+        # ``SentenceTransformer(None)`` returns an *empty* model without raising
+        # — the failure then surfaces as an AttributeError inside encode(), long
+        # after ingest. Resolve it here instead of crashing mid-pipeline.
+        resolved = (model_name or "").strip() or DEFAULT_MODEL_NAME
         if model is None:
             try:
                 from sentence_transformers import SentenceTransformer
@@ -119,8 +150,9 @@ class SentenceTransformerEmbedder:
                     "sentence-transformers is not installed; use backend='hashing' "
                     "or install the optional embedding dependency"
                 ) from exc
-            model = SentenceTransformer(model_name, device=device)
-        self.model_name = model_name
+            model = SentenceTransformer(resolved, device=device)
+            _require_loaded(model, resolved)
+        self.model_name = resolved
         self._model = model
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
@@ -136,7 +168,7 @@ class SentenceTransformerEmbedder:
 def get_embedder(
     backend: str = "hashing",
     *,
-    model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+    model_name: str | None = DEFAULT_MODEL_NAME,
     dimensions: int = 768,
     device: str | None = None,
 ) -> Embedder:
