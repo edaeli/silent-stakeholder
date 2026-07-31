@@ -73,7 +73,24 @@ Legend: `[x]` verified · `[~]` partially true, caveat stated · `[ ]` not done.
 - [x] Top results are distinct. *(4 of 4 distinct latent needs in the demo
   artifact; the degenerate-duplicate failure does not reproduce.)*
 - [x] Evidence, confidence, challenge, and provenance tabs work. *(All five tabs
-  render; evidence is now verification-gated and hides unverified spans.)*
+  render; evidence is verification-gated and hides unverified spans. Each gap
+  card opens its own score arithmetic, weakest assumption, counterevidence and
+  verdict flip margin.)*
+- [x] Stale artifacts are blocked. *(`stale_artifact_reasons()` recomputes the
+  config and inference-contract hashes against the checkout and shows a blocking
+  banner on mismatch. Fails **closed**: a source file that cannot be read is
+  reported as unverifiable, not passed. Tested in three directions — fresh,
+  drifted, unreadable.)*
+- [x] No artifact content reaches raw HTML unescaped. *(One interpolation site
+  remained; now `html.escape`d. An AST test fails on any unescaped
+  interpolation into `unsafe_allow_html`, and was mutation-checked.)*
+- [x] Findings are exportable as human-approved issue drafts. *(Verification-
+  gated quotes, acceptance criteria, weakest assumption, provenance to the
+  commit SHA. Files nothing; dedupes on cited-evidence identity, not title;
+  excerpt-capped for the unresolved corpus licence.)*
+- [x] Ranking decomposes on demand. *("Why this rank" tab shows
+  `evidence × priority` per gap and names the deciding factor, including when
+  the two disagree.)*
 - [ ] The team rehearses `docs/DEFENSE_PLAYBOOK.md`. *(Not done this pass.)*
 
 ## Blocking before any demo freeze

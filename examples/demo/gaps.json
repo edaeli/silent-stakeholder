@@ -1,4 +1,6 @@
 {
+  "schema_version": "1.0",
+  "mode": "demo_fixture",
   "gaps": [
     {
       "calibrated_confidence": null,
@@ -115,6 +117,7 @@
         },
         "framing": {
           "candidate_pool": 5,
+          "coverage_margin": -0.785434,
           "coverage_threshold": 0.5,
           "eligible": true,
           "job_coverage": 1.0,
@@ -133,6 +136,7 @@
             "transition",
             "acros"
           ],
+          "margin_floor": 0.1,
           "misunderstood": false,
           "probe_size": 4,
           "rationale": "symptom coverage 21% (1/4 terms), job coverage 100% (4/4); no one-sided majority at the 50% cutoff",
@@ -351,6 +355,7 @@
         },
         "framing": {
           "candidate_pool": 5,
+          "coverage_margin": 0.130694,
           "coverage_threshold": 0.5,
           "eligible": true,
           "job_coverage": 0.0,
@@ -373,6 +378,7 @@
             "respond",
             "review"
           ],
+          "margin_floor": 0.1,
           "misunderstood": false,
           "probe_size": 6,
           "rationale": "symptom coverage 13% (1/6 terms), job coverage 0% (0/6); no one-sided majority at the 50% cutoff",
@@ -577,7 +583,7 @@
       "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
       "kano_class": "basic",
       "latent_need": "Recoverable media uploads",
-      "latent_similarity": 0.329581,
+      "latent_similarity": 0.32958,
       "matched_roadmap_id": "R000001",
       "metadata": {
         "adjudication": "deterministic",
@@ -613,6 +619,7 @@
         },
         "framing": {
           "candidate_pool": 5,
+          "coverage_margin": 1.0,
           "coverage_threshold": 0.5,
           "eligible": true,
           "job_coverage": 0.0,
@@ -633,9 +640,10 @@
             "recov",
             "restart"
           ],
+          "margin_floor": 0.1,
           "misunderstood": true,
           "probe_size": 5,
-          "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides",
+          "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides, margin 100% clears the 10% floor (REQ-E-03)",
           "symptom_coverage": 1.0,
           "symptom_item_id": "R000001",
           "symptom_item_index": 0,
@@ -659,7 +667,7 @@
         "priority_reasons": [],
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "PARTIAL_COVERAGE_HYPOTHESIS",
-        "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides",
+        "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides, margin 100% clears the 10% floor (REQ-E-03)",
         "raw_confidence": 0.564845229139,
         "score_breakdown": {
           "analytic_score": 0.564845,
@@ -731,8 +739,8 @@
           "borderline": false,
           "flips_to": null,
           "governing_gate": "framing_coverage",
-          "margin_to_flip": null,
-          "note": "Decided by one-sided framing coverage, which does not depend on the similarity gate. Robust to any `low` value."
+          "margin_to_flip": 0.5,
+          "note": "Decided by one-sided framing coverage at cutoff 50%, not by the similarity gate -- robust to any `low` value. Closer margin is symptom_coverage (0.500 from symptom coverage dropping below the cutoff); the verdict falls back to IGNORED (from `similarity` alone) if that margin closes."
         },
         "verification": {
           "issues": [],
@@ -840,6 +848,7 @@
         },
         "framing": {
           "candidate_pool": 5,
+          "coverage_margin": 0.0,
           "coverage_threshold": 0.5,
           "eligible": true,
           "job_coverage": 0.0,
@@ -858,6 +867,7 @@
             "correct",
             "identify"
           ],
+          "margin_floor": 0.1,
           "misunderstood": false,
           "probe_size": 4,
           "rationale": "symptom coverage 0% (0/4 terms), job coverage 0% (0/4); no one-sided majority at the 50% cutoff",
@@ -983,7 +993,5 @@
       "verdict": "IGNORED",
       "why_rank": null
     }
-  ],
-  "mode": "demo_fixture",
-  "schema_version": "1.0"
+  ]
 }
