@@ -1,5 +1,49 @@
 # Claude project contract
 
+> ## CODEX RECONCILIATION — 2026-07-31
+>
+> Fetch `origin/main` before launching repair blocks. Commit `a625923` is the
+> current integration tip. The deterministic WordPress run now yields five
+> distinct framed needs and both `IGNORED` and `UNDER-PRIORITIZED` verdicts; the
+> stale `out/wordpress-open` snapshot is not the current quality baseline.
+> Forty-eight tests, Ruff, compilation, demo regeneration, UI QA, and a repeated
+> 2,974-signal determinism check pass.
+>
+> Do **not** commit or publish `data/raw/`, `data/processed/`, or real-run `out/`
+> artifacts. The dataset's redistribution license is unresolved and processed
+> evidence still contains verbatim reviews. Commit `90658a6` was corrected at
+> the tip; do not reintroduce those files.
+
+> ## ⚠️ ACTIVE PARALLEL BUILD — READ BEFORE WRITING ANY FILE
+>
+> Four AI agents work this repo simultaneously, on separate machines. **Your branch
+> is your identity.** Run `git branch --show-current`, then write only your files:
+>
+> | Branch | You own (exclusive write) |
+> |---|---|
+> | `block-a` | `src/ingest.py`, `config/apps.json`, `scripts/` |
+> | `block-b` | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
+> | `block-c` | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `eval/`, `tests/test_gaps.py`, `tests/test_confidence.py` |
+> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `tests/test_{verify,rank,run}.py` |
+> | `main` | integration lead only |
+>
+> Everything else belongs to someone else — **including `src/schema.py`,
+> `src/config.py`, `src/llm.py`, `src/io_utils.py`, `pyproject.toml`**, which are
+> frozen. Need a change there? Do not edit it. Write
+> `docs/contracts/REQ-<block>-<n>-<slug>.md` and keep working around it.
+>
+> Everyone may always write `docs/status/BLOCK-<X>.md` (yours alone),
+> `docs/contracts/`, and `docs/blocks/`.
+>
+> - Your mission: **`docs/blocks/BLOCK-<X>.md`**
+> - The rules: **`.claude/skills/parallel-git-protocol/SKILL.md`**
+> - What everyone else is doing: **`docs/PROMPTS.md`**
+> - Who you are: `pwsh scripts/whoami.ps1`
+>
+> **Never run** `git clean` (deletes 60 MB of ungitted data), `git push` to main,
+> `git rebase`, `git switch`, `git reset --hard`. If you see `CONFLICT`, run
+> `git merge --abort` and report the filename to the lead — do not resolve it.
+
 This repository implements **The Silent Stakeholder**: find the top evidence-backed latent user
 needs that a real product roadmap ignores, under-prioritizes, or misunderstands.
 

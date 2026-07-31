@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Lane enforcement for the parallel build.
+#
+# Etiquette fails under time pressure, so ownership is enforced mechanically:
+# your branch determines which files you may commit. An agent that forgets the
+# rule is stopped by git rather than discovered at merge time.
+#
+# Enable per clone:  git config core.hooksPath .githooks
+# Emergency bypass:  git commit --no-verify   (tell the lead if you use it)
+
+set -u
+
+branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+
+case "$branch" in
+  block-a) allow='^(src/ingest\.py|config/apps\.json|scripts/)' ;;
+  block-b) allow='^(src/(needs|embedding)\.py|tests/test_needs\.py)' ;;
+  block-c) allow='^(src/(gaps|confidence)\.py|config/pipeline\.json|eval/|tests/test_(gaps|confidence)\.py)' ;;
+  block-d) allow='^(src/(verify|rank|run)\.py|app\.py|tests/test_(verify|rank|run)\.py)' ;;
+  *)       exit 0 ;;   # main and any other branch: the lead, unrestricted
+esac
+
+# Coordination surfaces are namespaced per owner, so they can never collide.
+always='^(docs/(status|contracts|blocks)/|\.gitignore$)'
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$staged" ] && exit 0
+
+offenders="$(printf '%s\n' "$staged" | grep -Ev "$allow" | grep -Ev "$always" || true)"
+
+if [ -n "$offenders" ]; then
+  {
+    echo ""
+    echo "  x COMMIT BLOCKED - these files are outside your lane ($branch):"
+    echo ""
+    printf '%s\n' "$offenders" | sed 's/^/      /'
+    echo ""
+    echo "  You own: $allow"
+    echo ""
+    echo "  Fix it one of two ways:"
+    echo "    1. Unstage them:   git restore --staged <file>"
+    echo "    2. If you genuinely need the change, do not make it. Write"
+    echo "       docs/contracts/REQ-<block>-<n>-<slug>.md describing what you"
+    echo "       need and why, commit that, and keep working around it. The"
+    echo "       integration lead applies it and broadcasts the update."
+    echo ""
+    echo "  Why: file-disjoint ownership is what keeps four parallel agents"
+    echo "  merge-clean. One out-of-lane edit turns a 10-minute merge train"
+    echo "  into a stalled afternoon."
+    echo ""
+  } >&2
+  exit 1
+fi
+
+exit 0
