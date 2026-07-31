@@ -13,7 +13,7 @@ canonical, and every judge-facing number must resolve from it:
 | Input | `data/processed/wordpress-open` — 2,974 signals × 774 roadmap items |
 | `--as-of` | `2026-08-01T00:00:00Z` |
 | Config | `config/pipeline.json` at the freeze commit |
-| Result shape | 6 needs · 3 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated |
+| Result shape | 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated *(re-verified against `689ffac`; the earlier 6-gap 3/3/0 shape predated REQ-E-03/E-08 and the junk-need kill — do not quote it)* |
 
 Rules that follow:
 1. **No slide, defense line, or doc may quote a count or verdict from any other
