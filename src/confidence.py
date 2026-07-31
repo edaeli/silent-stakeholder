@@ -261,6 +261,122 @@ def _sigmoid(value: float) -> float:
     return z / (1.0 + z)
 
 
+def weakest_assumption(
+    gap: Mapping[str, Any] | Any,
+    features: Mapping[str, float],
+    *,
+    dissent_share: float = 0.0,
+) -> dict[str, Any]:
+    """The most fragile thing this gap rests on, named by us first.
+
+    Our audience is engineering and product teams, who have watched dashboards
+    assert priorities with no provenance and will assume the worst about any
+    number that arrives unqualified.  Against that reader, volunteering the
+    weakest link buys more credibility than an extra decimal place -- and it is
+    the question they would reach for anyway.
+
+    Every candidate below is a structured, checkable measurement, and each
+    carries what would have to change to retire it.  No prose, no judgement
+    calls, nothing a model wrote.
+    """
+
+    row = _mapping(gap)
+    metadata = _nested_mapping(row.get("metadata"))
+    framing = _nested_mapping(metadata.get("framing"))
+    thresholds = _nested_mapping(metadata.get("thresholds"))
+    similarity = float(row.get("similarity") or 0.0)
+    low = float(thresholds.get("low") or 0.0)
+
+    candidates: list[dict[str, Any]] = []
+
+    margin = abs(similarity - low)
+    if low and margin <= 0.05:
+        candidates.append({
+            "severity": 4,
+            "factor": "verdict sits near the similarity gate",
+            "value": round(margin, 4),
+            "why": (
+                f"Best roadmap similarity is {similarity:.3f} against a low gate of "
+                f"{low:.2f}. A gate shift of {margin:.3f} would change this verdict, "
+                "and the gate itself is an unfitted default."
+            ),
+            "what_would_change_it": "adjudicated labels to fit the gate empirically",
+        })
+
+    if dissent_share >= 0.25:
+        candidates.append({
+            "severity": 3,
+            "factor": "a large minority of cited evidence disagrees",
+            "value": round(dissent_share, 4),
+            "why": (
+                f"{dissent_share:.0%} of the signals this gap cites read as positive "
+                "about the same area. The need may be narrower than stated, or real "
+                "for only a subset of users."
+            ),
+            "what_would_change_it": "segmenting the evidence by user cohort or app version",
+        })
+
+    coh = float(features.get("coh") or 0.0)
+    if coh < 0.10:
+        candidates.append({
+            "severity": 3,
+            "factor": "cited signals are only loosely related to each other",
+            "value": round(coh, 4),
+            "why": (
+                f"Mean pairwise similarity across the evidence is {coh:.3f}, so this "
+                "may be several distinct problems grouped under one heading rather "
+                "than one need."
+            ),
+            "what_would_change_it": "tighter clustering, or splitting the need",
+        })
+
+    if framing and not framing.get("eligible", True):
+        candidates.append({
+            "severity": 2,
+            "factor": "symptom and job could not be separated",
+            "value": int(framing.get("probe_size") or 0),
+            "why": (
+                "The need's symptom and job wording share too much vocabulary to "
+                "tell apart, so we could not assess whether the roadmap addresses "
+                "the surface complaint instead of the underlying job."
+            ),
+            "what_would_change_it": "more contrastive need framing",
+        })
+
+    vol = float(features.get("vol") or 0.0)
+    if vol < 0.6:
+        candidates.append({
+            "severity": 2,
+            "factor": "thin evidence base",
+            "value": round(vol, 4),
+            "why": "Comparatively few distinct signals support this gap.",
+            "what_would_change_it": "more signals, or a wider ingest window",
+        })
+
+    if not candidates:
+        candidates.append({
+            "severity": 1,
+            "factor": "confidence is uncalibrated",
+            "value": None,
+            "why": (
+                "No adjudicated labels exist for this run, so the evidence score is "
+                "an ordering signal and not a probability."
+            ),
+            "what_would_change_it": "adjudicated labels sufficient to fit a calibrator",
+        })
+
+    candidates.sort(key=lambda item: (-item["severity"], item["factor"]))
+    primary = candidates[0]
+    return {
+        **primary,
+        "all_applicable": [item["factor"] for item in candidates],
+        "note": (
+            "Derived from measured fields only. Stated by us rather than left for "
+            "a reader to find."
+        ),
+    }
+
+
 def counterevidence(
     gap: Mapping[str, Any] | Any,
     signals: Sequence[Mapping[str, Any] | Any] = (),
@@ -781,7 +897,11 @@ def score_gaps(
         metadata["score_breakdown"] = score_breakdown(
             features, config=settings, generative_observed=generative_observed
         )
-        metadata["counterevidence"] = counterevidence(row, signals)
+        dissent = counterevidence(row, signals)
+        metadata["counterevidence"] = dissent
+        metadata["weakest_assumption"] = weakest_assumption(
+            row, features, dissent_share=float(dissent.get("share_of_evidence") or 0.0)
+        )
         row["metadata"] = metadata
         results.append(row)
         raw_scores.append(raw)

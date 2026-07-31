@@ -340,3 +340,43 @@ def test_default_weights_cover_every_declared_feature():
     """A feature in FEATURE_NAMES but missing from the defaults scores at 0 silently."""
 
     assert set(ConfidenceConfig().weights) == set(FEATURE_NAMES)
+
+
+def test_weakest_assumption_picks_the_most_severe_applicable_risk():
+    """A near-gate verdict outranks scattered evidence: it is the one that flips."""
+
+    from src.confidence import weakest_assumption
+
+    gap = {
+        "id": "G0001",
+        "similarity": 0.39,
+        "metadata": {"thresholds": {"low": 0.38}},
+    }
+    features = {name: 0.9 for name in FEATURE_NAMES}
+    features["coh"] = 0.02  # also scattered, but less severe than a flippable verdict
+    report = weakest_assumption(gap, features, dissent_share=0.30)
+
+    assert "similarity gate" in report["factor"]
+    assert report["value"] == pytest.approx(0.01, abs=1e-6)
+    assert report["what_would_change_it"]
+    # Lesser risks are still listed, not discarded.
+    assert len(report["all_applicable"]) >= 3
+
+
+def test_weakest_assumption_falls_back_to_the_calibration_caveat():
+    """A gap with no specific weakness still must not present as unqualified."""
+
+    from src.confidence import weakest_assumption
+
+    gap = {"id": "G0001", "similarity": 0.9, "metadata": {"thresholds": {"low": 0.38}}}
+    features = {name: 0.9 for name in FEATURE_NAMES}
+    report = weakest_assumption(gap, features, dissent_share=0.0)
+
+    assert "uncalibrated" in report["factor"]
+    assert report["all_applicable"] == ["confidence is uncalibrated"]
+
+
+def test_score_gaps_publishes_the_weakest_assumption():
+    scored = score_gaps([_gap()], signals=_signals(), needs=[_need()])
+    report = scored[0]["metadata"]["weakest_assumption"]
+    assert report["factor"] and report["why"] and report["what_would_change_it"]

@@ -79,12 +79,14 @@ def download(target: Path, *, force: bool) -> Path:
     tmp = None
     try:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(request, timeout=300) as response:
-            with tempfile.NamedTemporaryFile(
+        with (
+            urllib.request.urlopen(request, timeout=300) as response,
+            tempfile.NamedTemporaryFile(
                 dir=target.parent, suffix=".partial", delete=False
-            ) as handle:
-                tmp = Path(handle.name)
-                shutil.copyfileobj(response, handle, length=1 << 20)
+            ) as handle,
+        ):
+            tmp = Path(handle.name)
+            shutil.copyfileobj(response, handle, length=1 << 20)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         if tmp is not None and tmp.exists():
             tmp.unlink()

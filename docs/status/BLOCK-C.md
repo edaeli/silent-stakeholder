@@ -148,6 +148,38 @@ roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
 fit `low` defensibly and convert the biggest hole above into a strength. It is
 worth more than any other labelling we could do.
 
+## 🪤 Every gap now names its own weakest assumption — and the answer is uncomfortable
+
+`metadata.weakest_assumption` derives each gap's most fragile input from measured
+fields only, with what would have to change to retire it. On the shipping run:
+
+| # | weakest assumption | value |
+|---|---|---|
+| 1 | verdict sits near the similarity gate | margin **0.0348** |
+| 2 | large minority of cited evidence disagrees | 29.8% |
+| 3 | large minority of cited evidence disagrees | 30.8% |
+| 4 | verdict sits near the similarity gate | margin **0.0046** |
+| 5 | verdict sits near the similarity gate | margin **0.0019** |
+
+**Three of five verdicts sit within 0.035 of the gate; one is within 0.002.**
+Combined with the sensitivity table above — where ±0.08 inverts the whole split —
+this says plainly that the IGNORED/UNDER-PRIORITIZED assignment is the least
+robust thing we ship.
+
+It does **not** undermine the ranked list: rank order is driven by the priority
+proxy (span 7.1–13.3) and evidence score, not by which side of the gate a gap
+falls on. But it does mean **the verdict label is softer than the ranking**, and
+we should say so before a judge derives it.
+
+**Stage answer:** *"Rank order is robust; the verdict label on three of these is
+not. Here is each gap's margin to the gate, which we compute and publish. Fixing
+it needs adjudicated labels — the same gap that keeps our confidence
+uncalibrated. We would rather show you the margin than a verdict that looks
+firmer than it is."*
+
+This is the strongest argument yet for spending Block E's labels on gate-fitting
+rather than calibration.
+
 ## ⚖️ Cohesion: what it does and does not tell you
 
 `coh` = mean pairwise cosine over a gap's cited signals, in the **original**
