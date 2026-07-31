@@ -3,9 +3,9 @@
   "random_seed": 42,
   "embedding": {
     "backend": "hashing",
-    "model": null,
+    "model": "BAAI/bge-small-en-v1.5",
     "selectable_backends": ["hashing", "auto", "sentence-transformers"],
-    "note": "Deterministic offline default. Shipped runs use hashing so results are byte-reproducible with no model download; sentence-transformers is selectable via --embedding. The MISUNDERSTOOD verdict is deliberately backend-invariant: the embedding only selects candidates, a lexical coverage rule decides the verdict."
+    "note": "`backend` is what shipped runs use: hashing, so results are byte-reproducible with no model download. `model` names the embedder used when --embedding sentence-transformers is selected; it is NOT null even though the default backend ignores it, because a null here silently resolved to model_name=None and SentenceTransformer(None) fails without raising (see docs/contracts/REQ-main-3). The MISUNDERSTOOD verdict is deliberately backend-invariant: the embedding only selects candidates, a lexical coverage rule decides the verdict."
   },
   "clustering": {
     "backend": "minibatch-kmeans",
