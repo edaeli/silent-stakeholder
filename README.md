@@ -208,6 +208,31 @@ enable. Move it out of the labelling working set before annotation starts.
 | `GOOGLE_GENAI_USE_VERTEXAI=true` + project/location | Vertex AI path |
 | `FIRECODE_GEMINI_MODEL` | pinned experiment model; defaults to `gemini-3.5-flash` |
 | `FIRECODE_OFFLINE=true` | prevent live model access |
+| `FIRECODE_OUTPUT_DIR` | **pin the explorer to one cached run.** Read by `app.py` but previously undocumented — see below |
+
+### ⚠️ Pin the explorer before demoing
+
+`app.py` scans `out/` and offers **every** subdirectory containing a
+`top_gaps.json` in a sidebar picker, with no quality distinction between them. If
+several runs are cached — an earlier backend, a scale-appendix run, an audit
+re-run — a viewer can select any of them, and every real run declares
+`mode: deterministic_baseline`, so none carries a warning banner.
+
+That matters because a run can be *real data* and still not be presentable: the
+PPSSPP appendix is withheld (`REQ-E-01`) because its offline need titles are
+fabricated WordPress vocabulary, yet it renders identically to the primary run.
+
+So pin it explicitly rather than trusting the picker:
+
+```powershell
+$env:FIRECODE_OUTPUT_DIR="out"          # or the exact run you intend to show
+.\.venv\Scripts\python -m streamlit run app.py
+```
+
+Verified in a dress rehearsal (`docs/DEMO_DRESS_REHEARSAL.md`): the app starts
+and serves in about a second, and the live re-run is **4 s** on the hashing
+backend and **20 s** with `sentence-transformers` on a warm model cache — both
+inside the 30-second budget the `demo-ui` skill requires.
 
 Install the heavier NLP/LLM stack only when needed:
 

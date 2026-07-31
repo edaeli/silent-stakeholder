@@ -438,6 +438,53 @@ rather than my audit. The fix to the skill text (lead) and the answer in the
 playbook (block-d) are separate needs — the skill could stay wrong and we would
 still survive the question, but not the other way round.
 
+## 🎬 Demo dress rehearsal — first time `app.py` ran against real data
+
+`streamlit` was not even installed in this clone. Full results:
+`docs/DEMO_DRESS_REHEARSAL.md`.
+
+**Passes.** App serves **HTTP 200 in ~1 s**. Invariant 1 (provenance from the
+manifest, never from a missing file) is correctly implemented. And **invariant 4
+is measured for the first time: live re-run is 4 s on `hashing`, 20 s on
+`sentence-transformers`** (warm model cache) — both inside the 30 s budget, so the
+"gap you missed" answer is genuinely available on stage. Warm the model cache
+before presenting; a cold clone pays the download first.
+
+**🔴 Finding 1 — the run picker will show a withheld run.** `artifact_dir()`
+offers *every* `out/` subdirectory with a `top_gaps.json` — five here, including
+both PPSSPP runs that `REQ-E-01` says must not be presented. Selecting
+`ppsspp-st` renders *"Lossless drafting and publishing — preserve edits across
+drafting, syncing and publishing transitions"* over a **PlayStation Portable
+emulator** corpus, with a full verified evidence trace and no warning. Invariant 1
+cannot catch this and shouldn't: the data is real, the *need statement* is
+fabricated. Partly my mess — four of those five are my audit scratch runs sitting
+in `out/`. Moving them under `data/` would clear the picker without deleting
+anything; not done unilaterally since several audits reference them.
+**Mitigation needing no code and no file moves:** `FIRECODE_OUTPUT_DIR` pins the
+app to one run and bypasses the picker. It was implemented in `app.py` and
+documented **nowhere** — I've now documented it in `README.md` (my lane) with the
+rehearsal numbers.
+
+**🔴 Finding 2 — deck, default UI, and audits point at three different runs.**
+Confirmed empirically, not inferred:
+
+| | run | MISUNDERSTOOD |
+|---|---|---|
+| `docs/SLIDES.md` §4 top-5 | hashing | **0** |
+| `app.py` default (`out/`) | hashing | **0** |
+| all four audits this session | sentence-transformers | **1** (`Ge8ce84f342e3`) |
+
+The gap that survived four attacks, whose 398 quotes trace to the original corpus,
+whose closed history was searched and whose cohesion was measured — **does not
+appear in the deck or the app's default view.** A judge following the deck never
+reaches it. Blocker unchanged and still the lead's: **decide the shipping
+configuration.** `REQ-E-02` carries the deck corrections; `SLIDES.md` is block-d's.
+
+**Not verified:** invariants 2/3/5 need eyes on rendered pages, not an HTTP 200;
+the offline path was not tested with networking physically off; and **nobody has
+read the five-minute script aloud against the live UI with a timer.** That last
+one is the only remaining item that a document cannot fix.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
