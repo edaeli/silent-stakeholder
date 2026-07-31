@@ -15,7 +15,7 @@
 - [ ] Historical archive mode uses all-state GitHub data.
 - [ ] Public states are used in the presentation; internal intent is not claimed.
 - [ ] Dataset license/reuse decision is documented.
-- [ ] Raw reviews are not redistributed.
+- [ ] Raw reviews and processed artifacts containing verbatim reviews are not redistributed.
 - [ ] “Shipped” claims have implementation/release proof.
 
 ## Models and scoring

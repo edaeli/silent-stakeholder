@@ -3,6 +3,13 @@
 This repository implements **The Silent Stakeholder**: find the top evidence-backed latent user
 needs that a real product roadmap ignores, under-prioritizes, or misunderstands.
 
+## Data distribution boundary
+
+The review dataset has no confirmed redistribution license. Never stage, commit, or publish
+`data/raw/`, `data/processed/`, or real-run `out/` artifacts: processed signals and evidence traces
+still contain verbatim review text. Share the synthetic `examples/demo/` fixture and the documented
+ingest recipe instead.
+
 ## Locked product choices
 
 - Primary product: WordPress for Android

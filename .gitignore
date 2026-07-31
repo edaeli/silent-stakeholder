@@ -24,15 +24,6 @@ data/llm_cache/*
 out/*
 !out/.gitkeep
 
-# Teammates work on separate machines, so the canonical ingest output and the
-# baseline run are tracked deliberately: they are how every clone gets identical
-# inputs without re-pulling 40 MB of raw reviews or re-hitting the GitHub API.
-# Raw corpora stay ignored. Do not add data/raw/reviews.csv here.
-!data/processed/wordpress-open/
-!data/processed/wordpress-open/*.json
-!out/wordpress-open/
-!out/wordpress-open/*.json
-
 research/quarantine/*
 !research/quarantine/README.md
 

@@ -47,7 +47,8 @@ Run the quality gate:
 
 ## Real WordPress run
 
-The repository does not redistribute the review corpus because its published license is unknown.
+The repository does not redistribute the review corpus—or processed artifacts containing verbatim
+review text—because its published license is unknown.
 Use the Hugging Face parquet file or the richer upstream CSV locally:
 
 - [Hugging Face dataset card](https://huggingface.co/datasets/sealuzh/app_reviews)
