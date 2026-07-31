@@ -1,24 +1,76 @@
 # animikaeliann/Silent-stakeholder-Fire
 
-**Threat: LOW on delivery, HIGH on method design.** The best-written specification in the field,
-attached to 89 lines of code.
+**Threat: HIGH — upgraded from LOW at 22:35.** They shipped the spec. In roughly two hours this went
+from one normalization script to a complete, tested, end-to-end pipeline with a rejection log, an
+API and a dashboard. **Now the most methodologically disciplined entry in the field, including ours.**
 
 - Target: **Bluesky** (`bluesky-social/social-app`), 8,359 Play Store reviews
-- Stack: Python; one normalization script
-- 3 commits, 1 contributor, **89 LOC**, **zero tests**
-- Last commit 20:45 — the most recent activity of any entry
+- Stack: Python, no LLM at all — fully deterministic
+- 11 commits (was 3), 1 contributor, **1,160 LOC** (was 89), **13 passing tests**
+- Last commit 22:35
 
-## What exists
+## What exists now
 
 ```
-SPEC.md                          the contract, locked at kickoff
-scripts/01_normalize_reviews.py  89 LOC
-data/raw/bluesky_reviews.csv     8,359 raw records (committed)
-data/normalized/reviews.jsonl    normalized output (committed)
-logs/filtered.jsonl              what normalization rejected, and why
+SPEC.md                            the contract, locked at kickoff
+scripts/01_normalize_reviews.py    normalize reviews
+scripts/02_fetch_github_roadmap.py roadmap pull (unauthenticated, open scope)
+scripts/03_infer_gaps.py           gap inference, no external API
+scripts/04_generate_report.py      presentation-ready report
+tests/test_pipeline.py             13 tests, all passing
+backend/app.py + tests/test_api.py API layer with its own tests
+frontend/index.html                dashboard
+output/gaps.json / gaps.md         ranked output
+output/rejected_candidates.jsonl   falsification log
+logs/filtered.jsonl                what normalization rejected, and why
 ```
 
-Ingest and normalization only. No clustering, no matching, no verdicts, no output.
+Verified locally: `pytest tests/` → **13 passed**. (Their backend tests need `fastapi`, absent from
+my environment — not their defect.)
+
+## Their output beats ours on the thing judges read first
+
+Their needs are **specific**; ours are **categories**:
+
+| Theirs | Ours |
+|---|---|
+| "Users can't sign in or join the waitlist because the on-screen keyboard flashes…" | "Dependable account and self-hosted access" |
+| "Users have no way to stop bot/spam accounts from following them: there is no pri…" | "Unambiguous multi-site management" |
+| "Follower counts and follower lists don't reflect reality: blocked accounts still…" | "Responsive, crash-free mobile work" |
+
+Our own `cluster-quality` skill sets the test: *"if the title could be pasted into a bug tracker
+unchanged, it is a complaint — reframe it."* Theirs read as jobs a person is trying to get done.
+Ours are drawn from an eight-entry domain menu and read as categories. **This is our single largest
+qualitative deficit and it is visible in the first ten seconds of any comparison.**
+
+## The 2-source rule is real, enforced, and we would fail it
+
+Verified against their shipped artifact — every gap cites reviews **and** GitHub issues:
+
+```
+#1 ['review-play-04353','review-play-04921','github-issue-6264','github-issue-2371']  PASS
+#2 ['review-play-02336','review-play-04510','github-issue-1155','github-issue-1160']  PASS
+#3 ['review-play-07735','review-play-05862','github-issue-853','github-issue-7370']   PASS
+```
+
+Our `div` (source-diversity) feature is **0.0 on every gap**, because all 2,974 of our signals are
+`source: app_review`. Their hard rule would reject every gap we ship. Ours does not model this at all.
+
+## The rejection log is the single best artifact any competitor has produced
+
+`output/rejected_candidates.jsonl` records candidates that did not survive falsification, with
+reasons. Real entries:
+
+- *"falsified: resolved during the data window. 30 independent c…"*
+- *"falsified: feature appears to already exist. The ask (review…"*
+- *"rejected: signal is confounded with partisan sentiment about…"*
+
+That third one is genuine analytical maturity — recognising that a signal is confounded by politics
+rather than product. It is exactly the reasoning a judge probes for and cannot usually find.
+
+We drop **1,407 praise signals and 3 clusters** and persist only *counts*. `artifact-red-team`
+flagged precisely this: the dropped clusters' contents are recorded nowhere, so "nothing nameable
+was discarded" cannot be checked. Their design made it checkable from the first commit.
 
 ## The spec is better than ours in three specific places
 
@@ -61,20 +113,28 @@ lowers confidence. None of the rest of us model disconfirmation at all.
 
 ## What is bad
 
-- **Almost nothing is built.** 89 LOC, one script. With hours left, the spec may stay a spec —
-  and an unimplemented contract scores nothing.
-- **Different app (Bluesky)**, so no head-to-head collision with us.
-- **Zero tests.**
+- **Only one verdict type ships.** All three gaps are `UNDER-PRIORITIZED` — no `IGNORED`, no
+  `MISUNDERSTOOD`. Their own SPEC defines all three, so a judge will ask why two thirds of the
+  taxonomy never fires. Ours ships 2 `MISUNDERSTOOD` + 3 `UNDER-PRIORITIZED`, which is more
+  convincing evidence that the tree discriminates. *(Caveat: our own block-e review rejected 3 of 5
+  `MISUNDERSTOOD` verdicts on inspection — REQ-E-03 — so our variety may be partly noise.)*
+- **Only 3 gaps** against a 3–5 brief. Fewer shots at a resonant finding.
+- **Confidence is a rubric, not calibration.** Weights 0.35/0.25/0.20/0.20 are asserted, and
+  rounding to 0.05 invites "why 0.95 and not 0.93?" with nothing behind either number. Same class of
+  problem as ours — though at least their rubric is legible.
+- **No quote verification.** They cite IDs and excerpts, but nothing checks the excerpt against
+  immutable source text. Our 875/875 span check has no counterpart here.
 - **Raw and normalized corpora committed** — same licence exposure as lilit.
-- **Round-to-0.05 on confidence** invites "why is this 0.85 and not 0.83?" with no calibration
-  behind either number. Same class of problem as ours, dressed more precisely.
-- The rubric is asserted, not fitted — the four weights have no labels behind them.
+- **Different app (Bluesky)**, so no head-to-head collision with us on findings.
+- **Zero independent audit.** Nobody has red-teamed their output; we have run two gates against ours
+  and published the failures.
 
 ## Attack lines
 
-1. "Show me a gap." — none exists.
+1. "All three of your gaps are UNDER-PRIORITIZED. When does IGNORED or MISUNDERSTOOD ever fire?"
 2. "Your rubric weights are 0.35/0.25/0.20/0.20. Where did those come from?"
-3. "What is the licence on the 8,359 reviews you committed?"
+3. "What checks that your quoted excerpt actually appears in the review you cite?"
+4. "What is the licence on the 8,359 reviews you committed?"
 
 ## What to take — the most valuable competitor findings in this review
 
