@@ -8,7 +8,7 @@ prompt, and fixing a prompt is an edit-and-push rather than re-messaging people.
 
 ## Bootstrap — send this to each teammate
 
-Replace `<X>` with their block letter (`b`, `c`, or `d`).
+Replace `<X>` with their block letter (`b`, `d`, or `e`).
 
 ```powershell
 # 1. Accept the GitHub invite to GEV44/silent-stakeholder, then:
@@ -19,8 +19,8 @@ cd silent-stakeholder
 git config core.autocrlf false          # or every doc churns
 git config core.hooksPath .githooks     # enforces file ownership
 
-# 3. Your branch = your identity
-git switch -c block-<X> origin/main
+# 3. Your branch = your identity (it already exists on GitHub — just switch)
+git switch block-<X>
 
 # 4. Environment
 python -m venv .venv
@@ -68,10 +68,13 @@ Until data lands, every block has real work that needs none — see each brief.
 | Branch | Owner | Owns (exclusive write) |
 |---|---|---|
 | `block-a` | Codex | `src/ingest.py`, `config/apps.json`, `scripts/` |
-| `block-b` | Pro #1 | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
-| `block-c` | Pro #2 | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `eval/`, `tests/test_{gaps,confidence}.py` |
-| `block-d` | Pro #3 | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `tests/test_{verify,rank,run}.py` |
-| `main` | Lead | frozen contracts, `docs/`, `.claude/`, merges |
+| `block-b` | Teammate 1 | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
+| `block-d` | Teammate 2 | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/demo/`, `tests/test_{verify,rank,run}.py` |
+| `block-e` | Teammate 3 | `docs/`, `eval/*.json` label **data** only, `README.md`, `PLAN.md` — no `.py` at all |
+| `main` | Lead (Claude Max) | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `tests/test_{gaps,confidence}.py`, frozen contracts, `.claude/`, all merges |
+
+There is no teammate on `block-c` — the gaps/confidence lane is the lead's own
+build work (the MISUNDERSTOOD fix is the hardest piece in the sprint).
 
 **Frozen (lead only):** `src/schema.py`, `src/config.py`, `src/llm.py`,
 `src/io_utils.py`, `pyproject.toml`.
@@ -82,25 +85,29 @@ Until data lands, every block has real work that needs none — see each brief.
 
 Read your own in full; skim the others so you know who to ask.
 
-- **[BLOCK A — Ingest, data, provenance](blocks/BLOCK-A.md)**
+- **[BLOCK A — Ingest, data, provenance](blocks/BLOCK-A.md)** *(Codex)*
   Re-ingest authenticated with `--github-state all`. Right now the pull is
   open-issues-only, so we cannot rule out that a need was addressed in a *closed*
   issue — which weakens every `IGNORED` verdict we report.
 
-- **[BLOCK B — Latent need quality](blocks/BLOCK-B.md)**
-  34 needs currently collapse to ~4 distinct titles ("Lossless drafting and
-  publishing" ×3). Make them distinct, phrase them as jobs, and prove each is
-  *latent* rather than merely frequent. This is the "are you a summarizer?" block.
+- **[BLOCK B — Latent need quality](blocks/BLOCK-B.md)** *(Teammate 1)*
+  34 needs currently collapse to ~12 titles, 8 of them junk ("Reliable nice",
+  "Reliable thanks") coming from clusters of five-star praise. Gate on actual
+  dissatisfaction, merge same-frame clusters, phrase titles as jobs. This is the
+  "are you a summarizer?" block.
 
-- **[BLOCK C — Verdicts and calibration](blocks/BLOCK-C.md)**
-  `MISUNDERSTOOD` never fires (0 of 34). And confidence is `null` everywhere
-  because there are no labels — so there is no reliability diagram, and "defend
-  this confidence" is half the live score.
+- **[BLOCK D — Verification, demo, defense](blocks/BLOCK-D.md)** *(Teammate 2)*
+  Delete the `startswith("reliable ")` band-aid in `src/run.py`, regenerate the
+  stale demo fixture (it claims a MISUNDERSTOOD verdict the code cannot produce),
+  stop the app cold-opening on fixtures, fix the amber-renders-gray color bug,
+  build the <30-second "gap you missed" re-run.
 
-- **[BLOCK D — Verification, demo, defense](blocks/BLOCK-D.md)**
-  The app can render synthetic fixtures with **no DEMO banner** — a real
-  credibility risk. Plus the scope caption is blank on real runs, and the
-  <30-second "gap you missed" re-run needs building.
+- **[BLOCK E — Labels, adjudication, story](blocks/BLOCK-E.md)** *(Teammate 3)*
+  Blind 30-row labeling worklist, hand-adjudicate 100% of MISUNDERSTOOD verdicts,
+  build the deck with the ablation table. Touches no code at all.
+
+- **[BLOCK C — Verdicts](blocks/BLOCK-C.md)** *(the lead — do not pick this up)*
+  The MISUNDERSTOOD framing-coverage reformulation in `src/gaps.py`.
 
 ---
 

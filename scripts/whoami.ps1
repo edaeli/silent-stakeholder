@@ -14,17 +14,21 @@ $lanes = @{
     Owns  = @('src/needs.py', 'src/embedding.py', 'tests/test_needs.py')
     Brief = 'docs/blocks/BLOCK-B.md'
   }
-  'block-c' = @{
-    Name  = 'C - Gap verdicts and calibration'
-    Owns  = @('src/gaps.py', 'src/confidence.py', 'config/pipeline.json', 'eval/',
-              'tests/test_gaps.py', 'tests/test_confidence.py')
-    Brief = 'docs/blocks/BLOCK-C.md'
-  }
   'block-d' = @{
     Name  = 'D - Verification, demo, defense'
-    Owns  = @('src/verify.py', 'src/rank.py', 'src/run.py', 'app.py',
+    Owns  = @('src/verify.py', 'src/rank.py', 'src/run.py', 'app.py', 'examples/demo/',
               'tests/test_verify.py', 'tests/test_rank.py', 'tests/test_run.py')
     Brief = 'docs/blocks/BLOCK-D.md'
+  }
+  'block-e' = @{
+    Name  = 'E - Labels, adjudication, story (no code)'
+    Owns  = @('docs/', 'eval/*.json (label data only)', 'README.md', 'PLAN.md')
+    Brief = 'docs/blocks/BLOCK-E.md'
+  }
+  'block-c' = @{
+    Name  = 'C - LEAD-OWNED (do not pick up). Gaps/confidence live on main.'
+    Owns  = @('(nothing - this lane belongs to the integration lead on main)')
+    Brief = 'docs/blocks/BLOCK-C.md'
   }
 }
 

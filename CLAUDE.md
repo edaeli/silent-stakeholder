@@ -17,16 +17,18 @@
 
 > ## ⚠️ ACTIVE PARALLEL BUILD — READ BEFORE WRITING ANY FILE
 >
-> Four AI agents work this repo simultaneously, on separate machines. **Your branch
+> Five AI agents work this repo simultaneously, on separate machines. **Your branch
 > is your identity.** Run `git branch --show-current`, then write only your files:
 >
 > | Branch | You own (exclusive write) |
 > |---|---|
 > | `block-a` | `src/ingest.py`, `config/apps.json`, `scripts/` |
 > | `block-b` | `src/needs.py`, `src/embedding.py`, `tests/test_needs.py` |
-> | `block-c` | `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `eval/`, `tests/test_gaps.py`, `tests/test_confidence.py` |
-> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `tests/test_{verify,rank,run}.py` |
-> | `main` | integration lead only |
+> | `block-d` | `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`, `examples/demo/`, `tests/test_{verify,rank,run}.py` |
+> | `block-e` | `docs/`, `eval/*.json` label **data**, `README.md`, `PLAN.md` — no `.py` at all |
+> | `main` | **integration lead only** — also owns `src/gaps.py`, `src/confidence.py`, `config/pipeline.json`, `tests/test_{gaps,confidence}.py` (the MISUNDERSTOOD fix) |
+>
+> There is no teammate on `block-c`; that lane's files moved to the lead.
 >
 > Everything else belongs to someone else — **including `src/schema.py`,
 > `src/config.py`, `src/llm.py`, `src/io_utils.py`, `pyproject.toml`**, which are
