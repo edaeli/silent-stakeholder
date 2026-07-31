@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "status": "AI_PRE_REVIEW_NOT_A_HUMAN_LABEL_NOT_FOR_CALIBRATION",
+  "protocol_warning": "This is an AI pre-review, not an adjudicated human label. It does NOT satisfy the two-independent-reviewer protocol and must not be counted as a label, fed to the calibrator, or merged into dev_labels.json. Same standing as block-d's pre-review in docs/MISUNDERSTOOD_REVIEW.md. Its purpose is to stop defective verdicts reaching a slide and to shorten the human reviewers' job. Human reviewers: label blind per docs/LABELING_INSTRUCTIONS.md and freeze your agreement BEFORE reading this file.",
+  "source_run": "real WordPress corpus, 2,974 signals / 774 open roadmap items, --embedding sentence-transformers --mode exploratory_snapshot --as-of 2026-07-31, run locally by block-e; output NOT committed (data/CLAUDE.md boundary)",
+  "note": "100% adjudication of every MISUNDERSTOOD verdict the REAL WordPress corpus produces. This supersedes the previous 'satisfied vacuously (0 fire)' position: with the real sentence-transformers embedder the corpus fires TWO MISUNDERSTOOD verdicts, not zero. Blind question per docs/blocks/BLOCK-E.md: 'Does this issue address what the user is trying to DO, or only what they reported happening?' -> job / symptom_only / neither. No verbatim review text appears in this file; roadmap quotes are public GitHub issue text.",
+  "reviewers": ["block-e-hand-check"],
+  "labels": [
+    {
+      "gap_id": "Ge8ce84f342e3",
+      "need_id": "N7376dc3cad3f",
+      "roadmap_id": "Raf3b5d01ed4e",
+      "need_supported": true,
+      "public_artifact_match": "partial",
+      "public_claim_defensible": true,
+      "verdict": "MISUNDERSTOOD",
+      "adjudicated": false,
+      "notes": "STRONG -- agree with the verdict, and this is the best gap in the project. Need: 'Lossless drafting and publishing' (job: preserve edits across drafting, syncing and publishing transitions). Matched roadmap item Raf3b5d01ed4e is titled 'Perceived content loss when users mistakenly overwrite published posts with drafts' (open, tier=low). Blind question answer: symptom_only. The roadmap engages the same topic at high similarity (0.749) but diagnoses it as a user-error/perception problem -- the words 'PERCEIVED' and 'MISTAKENLY' are in the roadmap's own title -- while the user's job is a system reliability guarantee that edits survive state transitions. Same subject, opposite diagnosis: that is exactly what MISUNDERSTOOD is for, and it is the single most quotable finding available because the misframing is visible in the roadmap's own words rather than inferred. Margin is robust, not knife-edge: symptom coverage 53.6% (matched 'save','chang') vs job coverage 14.3% (missing 'preserve','transition','acros') -- a 39-point spread against a 50% cutoff applied symmetrically to both sides. 398 supporting quotes, all verified (valid=true, valid_quote_count=398). critique=DEFENSIBLE. Needs a second independent reviewer per protocol before it is called adjudicated."
+    },
+    {
+      "gap_id": "G3775ca1ab59e",
+      "need_id": "Na772c730faea",
+      "roadmap_id": "R6943f50bc142",
+      "need_supported": true,
+      "public_artifact_match": "none",
+      "public_claim_defensible": false,
+      "verdict": "IGNORED",
+      "adjudicated": false,
+      "notes": "WEAK -- do NOT present this one as MISUNDERSTOOD. Need: 'Dependable account and self-hosted access' (job: open every authorized site without repeated authentication failures). The engine matched roadmap item R6943f50bc142, 'Login: passwordless users can't use Magic Links to associate social accounts' (open, tier=low), whose own text reads 'As a user with an existing WordPress.com account that uses Magic Links to sign in, I want to associate my social account that shares the same email address and log in that way.' Blind question answer: neither. That item is a narrow convenience feature for WordPress.com passwordless users associating a social account; the need is about reliable access to every authorized site INCLUDING SELF-HOSTED ones. Different user population, different mechanism. The overlap that triggered the verdict is generic login vocabulary ('sign','connect'), not genuine topical engagement -- and the job's two decisive terms ('authoriz','authentication') are both missing. Two independent reasons to distrust it: (1) the margin is 4.8 points with BOTH sides straddling the cutoff (symptom coverage 51.7%, job coverage 46.9%) -- the verdict is decided by symptom clearing 50% by 1.7 points while job misses by 3.1, which is inside the noise of a lexical measure; (2) the substance does not support 'the roadmap addressed the symptom' in the first place. Recommend this be reported as IGNORED (no material public artifact for self-hosted access) rather than MISUNDERSTOOD. Flagged to block-c/lead: a minimum margin between symptom_coverage and job_coverage would suppress verdicts like this one without being fitted to it."
+    }
+  ]
+}

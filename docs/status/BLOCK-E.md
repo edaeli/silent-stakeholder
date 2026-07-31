@@ -4,101 +4,186 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
-## Now
-**Ran the real pipeline locally** (own venv, own machine): ingested the real
-WordPress corpus (`sealuzh/app_reviews` -> 2,974 signals, matches
-`docs/status/BLOCK-C.md` exactly) and GitHub roadmap (774 open items), then
-ran `src.run analyze --embedding hashing --mode exploratory_snapshot` (no
-Gemini credentials needed for the deterministic path). This produced real
-`out/{signals,roadmap,needs,gaps,top_gaps,verification,run_manifest}.json`
-locally. **None of it is committed or will be** — `data/CLAUDE.md` forbids
-it outright, and it stays under `data/processed/` and `out/`, both
-gitignored. Only aggregate facts and public roadmap text go into docs/.
+## 🔴 REQ-E-03 — block-d and I found the same defect independently
 
-**Then ran PPSSPP (the scale appendix) the same way — and it's a real
-finding, not a clean win.** 9,771 reviews -> 8,316 signals, 1,320 open
-roadmap items (matches `PLAN.md`'s estimate). **14 of 15 needs (93%) are
-junk**, all following the "Reliable `<word>`" pattern (`Reliable psp`,
-`Reliable sound`, `Reliable hai`, ... down to `Reliable its`) — the exact
-praise-cluster-becomes-a-need defect block-b fixed on WordPress. **It does
-not generalize to this corpus.** All 15 gaps came back IGNORED (0/0 for the
-other two verdicts) — itself a red flag, since WordPress produced a real
-3/3/0 split on the same code. Only one PPSSPP need is legitimate
-("Responsive, crash-free mobile work"). Updated `docs/SLIDES.md` §7 to
-report this honestly instead of claiming scale-robustness — see there for
-the full writeup and a possible lead (the deterministic hashing-embedding
-fallback may be too weak for PPSSPP's larger, noisier corpus; untested with
-real embeddings).
+Filed after merging block-d's work. **Five MISUNDERSTOOD verdicts have now been
+produced on the real WordPress corpus across three configurations; independent
+review accepted two and rejected three** — and block-d and I, neither having seen
+the other's review, rejected for the *same reason*: the symptom probe clears the
+50% majority on vocabulary generic to complaints rather than specific to the
+subject (`cannot / find / option / button` in their run, `sign / connect` in
+mine). Two candidate fixes in `REQ-E-03`, both derived rather than fitted to
+these cases. **This is the highest-value finding of the session** — an
+independently replicated method limitation, caught before anything reached a
+slide.
 
-This resolves almost every open item from the last two passes:
-- Real ranked top-5 now known (verdict, score, similarity, matched roadmap
-  item) — answers "why is this #1."
-- Full real verdict breakdown: **3 IGNORED / 3 UNDER-PRIORITIZED / 0
-  MISUNDERSTOOD**, 6 needs total (confirms `docs/status/BLOCK-C.md`'s
-  pool-10 measurement independently, from a second machine).
-- The "Dependable account..." runner-up now has its full data: symptom
-  coverage 46% (2/4 terms), job coverage 22% (1/4) — matches the lead's
-  numbers exactly. Its actual verdict is IGNORED (`similarity 0.345 <
-  τ_low 0.38`, so it never reaches the framing-coverage comparison in the
-  first place) — it's the closest-to-MISUNDERSTOOD gap by framing numbers,
-  but not itself a MISUNDERSTOOD verdict, so it isn't subject to the
-  100%-adjudication rule. Recorded as a "how close" exhibit instead.
-- Worklist regenerated at the real 30-pair target from real data (see
-  below).
-- All 6 matched roadmap items are **open**, 0 closed — direct rebuttal
-  material for "reviews are from 2016-17."
+| run | needs | IGN | U-P | MIS | review |
+|---|---|---|---|---|---|
+| offline `hashing` | 6 | 3 | 3 | 0 | n/a |
+| offline `sentence-transformers` (me) | 6 | 0 | 4 | 2 | 1 agree, 1 reject |
+| `--llm` flash-lite (block-d) | 26 | 20 | 3 | 3 | 1 weak, 2 reject |
 
-Possible flag for block-b (not mine to fix, just noting): one of the 6
-needs is titled "Reliable more" with 0 distinctive symptom/job terms
-(`rationale: symptom and job share too much vocabulary to separate...
-ineligible for MISUNDERSTOOD`) — reads like a residual generic/junk-need
-pattern. Lowest opportunity score of the six (7.83), ranked #6, correctly
-below the top-5 cut either way.
+## ⚠️ My defect, flagged by block-d — needs your decision
+
+`eval/STATUS.md` (Tigran) is right about a hazard **I created**:
+`eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` sits in the same committed
+directory as the worklist it answers. *"A filename is not an access control"* —
+correct, and I should not have put it there. Anyone or any agent reading the
+directory contaminates the labels silently.
+
+It is also **redundant**: every model verdict in it is recoverable from
+`out/gaps.json` at scoring time, which labellers do not have during labelling.
+So the fix costs nothing: delete it from the working tree and re-derive
+agreement from the run output afterwards.
+
+**I have not deleted it** — deletions are the repo owner's call. Say the word and
+I will, plus update `docs/LABELING_INSTRUCTIONS.md` to describe re-deriving from
+the run instead. Note that it stays in git history regardless (block-d's point
+stands), so removal reduces accident risk rather than un-publishing it.
+
+## Also — findings from my own runs
+
+Re-ran both corpora on current code with **real `sentence-transformers`
+embeddings** (now that `f24bbfa`/`82fd9fd` made them load). Same data, same
+thresholds, only the embedder changed. Both runs local, **nothing committed**
+(`data/CLAUDE.md`); numbers below are aggregates + public GitHub text only.
+
+**1. The real WordPress corpus fires 2 MISUNDERSTOOD verdicts, not 0.**
+
+| | hashing | sentence-transformers |
+|---|---|---|
+| needs / junk titles | 6 / 1 | 6 / **0** |
+| IGNORED | 3 | **0** |
+| UNDER-PRIORITIZED | 3 | 4 |
+| MISUNDERSTOOD | **0** | **2** |
+
+So "0 MISUNDERSTOOD on the real corpus, must-ship satisfied vacuously" is a
+statement about the *hashing backend*, not about the corpus. Both verdicts are
+now hand-adjudicated — the actual must-ship, done on real data:
+`eval/wordpress_misunderstood_review.json`.
+
+- **`Ge8ce84f342e3` — STRONG, agree, and it should be the deck's headline
+  gap.** Need *"Lossless drafting and publishing"* matched to roadmap item
+  *"Perceived content loss when users mistakenly overwrite published posts with
+  drafts."* The roadmap's **own title** says "perceived" and "mistakenly" — it
+  diagnoses real data loss as user error and misperception, while the user's job
+  is a reliability guarantee that edits survive state transitions. Symptom
+  coverage 53.6% vs. job coverage 14.3% (39-point margin, robust), similarity
+  0.749, 398 verified quotes, critique DEFENSIBLE. This is better than the
+  synthetic ExamplePress example the deck currently leads with, because the
+  misframing is quotable from the roadmap itself.
+- **`G3775ca1ab59e` — WEAK, recommend downgrading to IGNORED.** 51.7% vs. 46.9%
+  is a 4.8-point margin with both sides straddling the cutoff, and
+  substantively the matched item is a WordPress.com passwordless-login
+  convenience feature while the need is about *self-hosted* access. Overlap is
+  generic login vocabulary. Suggested to block-c/lead: a minimum
+  symptom−job margin would suppress this class without being fitted to it.
+
+**2. `REQ-main-4` confirmed independently, from the opposite direction.** The
+red-team saw demo-corpus MISUNDERSTOOD verdicts *collapse* to IGNORED on an
+embedder swap; I saw real-corpus verdicts *appear* under the same swap. Same
+conclusion: **the verdict is not backend-invariant** (`candidate_pool`
+pre-filters by embedding before the lexical rule runs). **Which embedder we
+present is now an explicit decision for the lead**, and whichever we pick has to
+be named out loud on the slide.
+
+**3. Filed `REQ-E-01` (high) — the junk-title fix fabricates needs off-target.**
+PPSSPP with real embeddings: 15 needs/14 junk → 2 needs/0 junk, 28 clusters
+dropped. Looks like a win, isn't: one survivor is titled *"Lossless drafting and
+publishing"* — a WordPress publishing need, with a matching JTBD and symptom,
+asserted over a **PlayStation Portable emulator** cluster whose own aspects are
+`game`/`games`/`play` and whose 40 supporting reviews are about game files
+failing to load. Every ID resolves, every quote verifies, and the need is still
+fabricated. That is strictly more dangerous than `Reliable hai`: obvious junk
+costs credibility once, a fluent fabrication with 40 verified citations costs
+the rigor half of the score. **PPSSPP should not be presented at all until this
+is fixed.**
+
+## Data & prior-art survey (2026-07-31) — nothing added to `data/`, deliberately
+
+Surveyed HF / GitHub / the primary papers for a licensed corpus that could
+replace ours. **There isn't one** — `docs/DATA_LICENSE_SURVEY.md`. Three things
+the team should know:
+
+- ⚠️ **A laundered MIT copy of our corpus exists.**
+  `Sharathhebbar24/app_reviews_modded` is tagged `license: mit` and has
+  **exactly 288,065 rows** — identical to `sealuzh/app_reviews`, plus one
+  column. An uploader cannot grant MIT on data they don't own. If anyone finds
+  it and commits data on that basis we'd publish unlicensed text *believing we
+  were clear*. Worse than today.
+- ✅ **Citable novelty.** The closest published work (Alizadeh et al., ACM
+  TOSEM 2024, arXiv:2308.14211) joins **app reviews + GitHub issues** — our
+  exact two sources — to classify review intent, and explicitly does **not** do
+  roadmap alignment. Verified against the paper. Good answer to "hasn't this
+  been done?"
+- ❌ **Do not import the CC-BY-NC ticket corpus to fix `div = 0.0`.** It would
+  make the number non-zero without making it mean anything (those tickets
+  aren't WordPress users). `div = 0.0` plus a one-line reason is the stronger
+  answer. Legitimate alternative if wanted: user-filed GitHub issue bodies —
+  but circularity risk, since issues are the roadmap side.
+
+**Warning propagated** into the three files block-e owns: `README.md` (right
+under the dataset links, where people actually go looking), `docs/DATA_CARD.md`
+(canonical data doc), and the survey. Filed **`REQ-E-05`** for the two that
+matter more and aren't mine: `data/CLAUDE.md` (the boundary contract) and
+**`.claude/agents/ingest-engineer.md`** — that one is the real risk, because it
+has `WebFetch` and is briefed to acquire the corpus, so it could reach the MIT
+mirror and treat the tag as authoritative with no human seeing the row-count
+coincidence. A human reads a README warning; an autonomous ingest run does not.
+
+Filed **`REQ-E-04`**: the licence blocker is two fields (`Signal.text`,
+`quotes[].span`), not every field. A quote-stripped export would let us commit
+real verdicts/coverage/scores — our own measurements plus public GitHub text —
+instead of asking judges to trust a local run.
 
 ## Done
-- **`eval/labeling_worklist.json` — real 30-pair target hit**, generated
-  from real `out/{gaps,needs,roadmap}.json`. Only paraphrased
-  need/jtbd/symptom text + public roadmap title/body/labels — no raw
-  review text, verified by grep before writing.
-- `docs/LABELING_INSTRUCTIONS.md`, `docs/DEFENSE_DRILL_RESULTS.md`,
-  `docs/MISUNDERSTOOD_REVIEW.md`, `eval/demo_fixture_misunderstood_review.json`,
-  `docs/SLIDES.md` — all updated with real numbers in this pass (see each
-  file's own history for specifics); no more "TBD," "blocked," or "unknown"
-  placeholders for anything this run answers.
-- Still separately true: block-d's real, code-produced MISUNDERSTOOD
-  verdict from the ExamplePress demo corpus (`Ga2525612f63f`) remains
-  hand-checked and agreed with — kept as the "real, verified, and
-  reproducible on a laptop" illustration, since the WordPress corpus itself
-  has zero MISUNDERSTOOD verdicts to show.
+- `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
+  100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
+  answered for each, schema-validated, no review text.
+- `docs/contracts/REQ-E-01-...md` — the off-target fabrication defect, to
+  block-b + lead, with a regression test they could add (assert a need's title
+  vocabulary intersects its own cluster's aspects).
+- `docs/contracts/REQ-E-02-...md` — what is now stale in `docs/SLIDES.md` and
+  `docs/MISUNDERSTOOD_REVIEW.md`, **which moved to block-d's lane** in the
+  updated `CLAUDE.md` table. Block E wrote their current contents and is not
+  editing them further; the corrections are handed over rather than applied.
+- `docs/DEFENSE_DRILL_RESULTS.md` — third-pass block at the top with the
+  backend-variance table; open-questions list re-prioritised.
+- Earlier this session (unchanged): real ingest + hashing runs for both corpora,
+  the 30-pair worklist, and the demo-fixture MISUNDERSTOOD hand-check.
 
 ## Blocked / need from others
-- Nothing blocking on data anymore for this pass. Everything above was
-  self-served locally.
-- Still true: no calibration is being pursued this sprint
-  (`docs/blocks/BLOCK-E.md` decision) — confidence stays uncalibrated by
-  design, not by omission (`calibrated_confidence: null` on every gap,
-  confirmed in the real output too).
-- **Flagging for block-b (real bug, not mine to fix): the junk-need fix
-  does not generalize to PPSSPP** — 14/15 needs are "Reliable `<word>`"
-  junk there, vs. a clean 6/6 on WordPress with the same code. Worth
-  checking before anyone cites PPSSPP as a scale-robustness result. The
-  earlier WordPress-only flag ("Reliable more") was the same pattern in
-  miniature — this PPSSPP run makes it unambiguous that it's a real,
-  reproducible defect, not one odd cluster.
+- **Lead: `REQ-E-03`** — the generic-vocabulary defect, replicated by two
+  reviewers. Owns `src/gaps.py`/`config/pipeline.json`.
+- **Lead: pick the shipping embedder.** It changes the headline result. Nothing
+  else in the deck can be finalised until this is decided.
+- **Block B / lead: `REQ-E-01`** before PPSSPP appears anywhere.
+- **Block D: `REQ-E-02`** — deck and review doc corrections, now their files.
+- **A second reviewer for the two MISUNDERSTOOD adjudications.** Protocol wants
+  two independent reviewers; I am one.
+- ~~Nobody has run `--llm` on the real corpus.~~ **Done by block-d** — 26 needs,
+  20/3/3, and it partly settles REQ-C-02: the LLM path does write needs fresh
+  (26 vs. 6 offline), so the WordPress-prior criticism really is specific to the
+  offline fallback. Remaining question for the lead: the `--llm` run also
+  produced the two *worst* MISUNDERSTOOD verdicts of the five, so "use the model
+  path" is not a clean fix — see `REQ-E-03`.
+- **`REQ-E-02` is now narrower than filed.** Block-d has since added their own
+  `--llm` caveat to `docs/SLIDES.md`, so the "0 MISUNDERSTOOD" line is already
+  qualified there. What is still missing from their files is my
+  `sentence-transformers` result (2 MISUNDERSTOOD, gap `Ge8ce84f342e3` as the
+  candidate headline gap) and the §7 PPSSPP withdrawal.
 
 ## Numbers others depend on
-- Worklist: **30 of 30 target pairs**, real WordPress data —
-  `eval/labeling_worklist.json`.
-- WordPress real verdict split (6 needs): 3 IGNORED / 3 UNDER-PRIORITIZED /
-  0 MISUNDERSTOOD. Top 5 by rank (score/verdict/need): see
-  `docs/SLIDES.md` §4.
-- All 6 WordPress gaps' matched roadmap items are state=open, priority
-  tier=low.
-- MISUNDERSTOOD: 0 on real WordPress corpus (confirmed independently); 1
-  real verified example from the ExamplePress demo corpus
-  (`Ga2525612f63f`, agree with verdict).
-- **PPSSPP: 9,771 reviews / 8,316 signals / 1,320 open roadmap items. 15
-  needs, 14 junk (93%), all 15 gaps IGNORED. Do not cite as a
-  scale-robustness result** — see `docs/SLIDES.md` §7.
-- No calibration is being pursued this sprint — confidence stays
-  uncalibrated by design.
+- WordPress, real embedder: 6 needs, 0 junk, **0 IGNORED / 4
+  UNDER-PRIORITIZED / 2 MISUNDERSTOOD**.
+- WordPress, hashing: 6 needs, 1 junk, 3 IGNORED / 3 UNDER-PRIORITIZED / 0
+  MISUNDERSTOOD.
+- PPSSPP, real embedder: 8,316 signals, 1,320 roadmap items, 2 needs (28
+  clusters dropped, 4,995 praise signals filtered), 2 UNDER-PRIORITIZED — **1
+  of the 2 needs is fabricated, see `REQ-E-01`**.
+- PPSSPP, hashing: 15 needs, 14 junk, 15 IGNORED.
+- The 30-pair worklist was built from the **hashing** need set and no longer
+  matches the sentence-transformers needs — regenerate against whichever
+  backend ships before anyone labels it.
+- Calibration: still none, by design. `calibrated_confidence` is `null` on every
+  gap in every run above.
