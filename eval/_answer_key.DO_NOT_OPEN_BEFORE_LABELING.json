@@ -1,0 +1,74 @@
+{
+  "P001": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000003",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000001",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P002": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000003",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000002",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P003": {
+    "model_confidence": 0.82,
+    "model_verdict": "MISUNDERSTOOD",
+    "need_id": "N000001",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R000001",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P004": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000002",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000001",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P005": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000002",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000003",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P006": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000001",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000002",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P007": {
+    "model_confidence": 0.77,
+    "model_verdict": "MISUNDERSTOOD",
+    "need_id": "N000003",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R000003",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P008": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N000001",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R000003",
+    "source_gaps_file": "examples/demo/gaps.json"
+  },
+  "P009": {
+    "model_confidence": 0.74,
+    "model_verdict": "UNDER_PRIORITIZED",
+    "need_id": "N000002",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R000002",
+    "source_gaps_file": "examples/demo/gaps.json"
+  }
+}

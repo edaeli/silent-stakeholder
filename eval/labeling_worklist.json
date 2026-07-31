@@ -1,0 +1,288 @@
+{
+  "schema_version": "1.0",
+  "instructions": "See docs/LABELING_INSTRUCTIONS.md before filling this in.",
+  "pairs": [
+    {
+      "pair_id": "P001",
+      "need_id": "N000003",
+      "latent_need": "Recoverable background media workflows",
+      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
+      "symptom": "Batch uploads block editing and restart after failure.",
+      "roadmap_id": "R000001",
+      "roadmap_title": "Show a warning when network is unavailable",
+      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "roadmap_labels": [
+        "editor",
+        "enhancement"
+      ],
+      "roadmap_milestone": "Future",
+      "roadmap_priority": "backlog",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P002",
+      "need_id": "N000003",
+      "latent_need": "Recoverable background media workflows",
+      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
+      "symptom": "Batch uploads block editing and restart after failure.",
+      "roadmap_id": "R000002",
+      "roadmap_title": "Refresh site switcher colors",
+      "roadmap_body": "Update visual styling in the site picker.",
+      "roadmap_labels": [
+        "design"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "unplanned",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P003",
+      "need_id": "N000001",
+      "latent_need": "Trustworthy offline-first drafting",
+      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
+      "symptom": "Draft changes disappear across network transitions.",
+      "roadmap_id": "R000001",
+      "roadmap_title": "Show a warning when network is unavailable",
+      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "roadmap_labels": [
+        "editor",
+        "enhancement"
+      ],
+      "roadmap_milestone": "Future",
+      "roadmap_priority": "backlog",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P004",
+      "need_id": "N000002",
+      "latent_need": "Unambiguous multi-site workspace identity",
+      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
+      "symptom": "Users act in the wrong site after switching.",
+      "roadmap_id": "R000001",
+      "roadmap_title": "Show a warning when network is unavailable",
+      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "roadmap_labels": [
+        "editor",
+        "enhancement"
+      ],
+      "roadmap_milestone": "Future",
+      "roadmap_priority": "backlog",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P005",
+      "need_id": "N000002",
+      "latent_need": "Unambiguous multi-site workspace identity",
+      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
+      "symptom": "Users act in the wrong site after switching.",
+      "roadmap_id": "R000003",
+      "roadmap_title": "Display media upload progress",
+      "roadmap_body": "Show progress for each queued image.",
+      "roadmap_labels": [
+        "media"
+      ],
+      "roadmap_milestone": "Next release",
+      "roadmap_priority": "active",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P006",
+      "need_id": "N000001",
+      "latent_need": "Trustworthy offline-first drafting",
+      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
+      "symptom": "Draft changes disappear across network transitions.",
+      "roadmap_id": "R000002",
+      "roadmap_title": "Refresh site switcher colors",
+      "roadmap_body": "Update visual styling in the site picker.",
+      "roadmap_labels": [
+        "design"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "unplanned",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P007",
+      "need_id": "N000003",
+      "latent_need": "Recoverable background media workflows",
+      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
+      "symptom": "Batch uploads block editing and restart after failure.",
+      "roadmap_id": "R000003",
+      "roadmap_title": "Display media upload progress",
+      "roadmap_body": "Show progress for each queued image.",
+      "roadmap_labels": [
+        "media"
+      ],
+      "roadmap_milestone": "Next release",
+      "roadmap_priority": "active",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P008",
+      "need_id": "N000001",
+      "latent_need": "Trustworthy offline-first drafting",
+      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
+      "symptom": "Draft changes disappear across network transitions.",
+      "roadmap_id": "R000003",
+      "roadmap_title": "Display media upload progress",
+      "roadmap_body": "Show progress for each queued image.",
+      "roadmap_labels": [
+        "media"
+      ],
+      "roadmap_milestone": "Next release",
+      "roadmap_priority": "active",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P009",
+      "need_id": "N000002",
+      "latent_need": "Unambiguous multi-site workspace identity",
+      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
+      "symptom": "Users act in the wrong site after switching.",
+      "roadmap_id": "R000002",
+      "roadmap_title": "Refresh site switcher colors",
+      "roadmap_body": "Update visual styling in the site picker.",
+      "roadmap_labels": [
+        "design"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "unplanned",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    }
+  ]
+}
