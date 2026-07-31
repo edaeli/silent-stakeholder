@@ -159,3 +159,57 @@ def test_score_gaps_attaches_features_provenance_and_calibrated_value():
         == "uncalibrated_evidence_score_not_probability"
     )
     assert scored[0]["metadata"]["evidence_score"] == scored[0]["metadata"]["raw_confidence"]
+
+
+def test_feature_diagnostics_name_the_features_that_did_no_work():
+    """The evidence score must disclose its own dynamic range.
+
+    On a single-source offline set several features are constant, so they carry
+    no discriminating information regardless of weight. That has to be visible
+    in the artifact rather than something a reader discovers by inspection.
+    """
+
+    signals = [
+        {"id": "S0001", "source": "review", "rating": 1, "timestamp": "2026-01-01T00:00:00Z"},
+        {"id": "S0002", "source": "review", "rating": 2, "timestamp": "2026-01-02T00:00:00Z"},
+        {"id": "S0003", "source": "review", "rating": 1, "timestamp": "2026-01-03T00:00:00Z"},
+    ]
+    gaps = [
+        {
+            "id": "G0001",
+            "need_id": "N0001",
+            "evidence": {"signal_ids": ["S0001"], "quotes": []},
+            "metadata": {},
+        },
+        {
+            "id": "G0002",
+            "need_id": "N0002",
+            "evidence": {"signal_ids": ["S0001", "S0002", "S0003"], "quotes": []},
+            "metadata": {},
+        },
+    ]
+    scored = score_gaps(gaps, signals=signals, needs=[])
+    diagnostics = scored[0]["metadata"]["feature_diagnostics"]
+
+    # Every feature is classified exactly once, either constant or varying.
+    classified = set(diagnostics["constant_features"]) | set(
+        diagnostics["discriminating_features"]
+    )
+    assert classified == set(scored[0]["features"])
+    assert not (
+        set(diagnostics["constant_features"]) & set(diagnostics["discriminating_features"])
+    )
+    # Single-source corpus: source diversity cannot discriminate.
+    assert "div" in diagnostics["constant_features"]
+    # The share of live weight spent on constants is reported, not hidden.
+    assert 0.0 <= diagnostics["weight_on_constant_features"] <= 1.0
+    assert diagnostics["evidence_score_range"] >= 0.0
+    # All gaps carry the same run-level diagnostic.
+    assert scored[1]["metadata"]["feature_diagnostics"] == diagnostics
+
+
+def test_feature_diagnostics_skipped_for_a_single_gap():
+    """Variance is undefined for one row; do not claim a diagnostic we cannot make."""
+
+    scored = score_gaps([_gap()], signals=_signals(), needs=[])
+    assert "feature_diagnostics" not in scored[0]["metadata"]

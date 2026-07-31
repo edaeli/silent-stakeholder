@@ -81,6 +81,33 @@ signals and a 0.475 negative share — the thinnest evidence in the top five, an
 its symptom/job coverages (0.102 vs 0.102) are effectively tied, meaning the
 framing gate can say nothing about it either way.
 
+## 🔬 What the evidence score is actually made of (pre-empt this question)
+
+`gaps.json` now carries `metadata.feature_diagnostics` on every gap. Measured on
+the shipping run:
+
+| | features | note |
+|---|---|---|
+| **Constant — zero discriminating power** | `agree`=0.75, `div`=0.0, `selfc`=0.5 | **57.9% of live weight** |
+| **Actually varying** | `cons` (0.257), `sent` (0.257), `vol` (0.033), `rec` (~0) | `sent`/`rec` are weighted 0 by design |
+
+**So the evidence score is, in practice, almost entirely the consistency
+feature**, and its total range across all six gaps is **0.064**.
+
+We did **not** renormalize the constants away — that would hide the score's real
+dynamic range. They are named in the artifact instead.
+
+**Stage answer if asked "what work is each feature doing?":** *"Three of seven
+are constant on this run and we say so in the artifact. That is a property of
+the data, not a bug: `div` needs more than one signal source and we have one;
+`selfc` needs LLM sampling and this run is deterministic. Both come alive the
+moment we add a source or run with the model. Today the score is mostly
+consistency, its range is 0.064, and that is why we rank on the priority proxy —
+which spans 7.1 to 13.3 — and why we call it an evidence score rather than a
+probability."*
+
+That answer is stronger than a wide-looking score we could not decompose.
+
 ## ⚠️ Honesty constraint for the deck → Block E, and the demo → Block D
 
 The regenerated `examples/demo/` fixture now shows **all three verdicts,
