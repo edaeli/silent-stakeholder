@@ -177,8 +177,21 @@ table **supersedes** the "1 of 34" prototype number that appeared in an earlier 
 | 25 | 1 ("Lossless drafting…" symptom 0.536) |
 | 50 | 2 |
 
-**c) Need-text source — the largest single lever, and the one to disclose first**
-(same 2,974-signal corpus, same thresholds, same pool of 10; only the need text differs):
+**c) Embedding backend — the single largest lever, and the one a judge will test**
+(same 2,974-signal corpus, same code, same thresholds, offline, only `--embedding` differs):
+
+| Embedding backend | Needs | IGNORED | U-P | MISUNDERSTOOD |
+|---|---|---|---|---|
+| `hashing` (deterministic fallback) | 5 | 2 | 3 | **0** |
+| `sentence-transformers` `bge-small-en-v1.5` | 6 | 0 | 4 | **2** |
+
+Both sentence-transformers MISUNDERSTOOD are framing-backed, deterministic,
+`DEFENSIBLE`, non-borderline, with **398 and 139 verified quotes** — hand-reviewed in
+`docs/MISUNDERSTOOD_REVIEW.md`. This is why the embedding backend must be **pre-registered, not
+chosen after seeing which one produces the nicer verdict split** (`REQ-D-04`, lead-owned). Present
+this table; do not present one row of it.
+
+**d) Need-text source** (same corpus, same thresholds, pool 10, `hashing`; only the need text differs):
 
 | Need text written by | Needs | MISUNDERSTOOD | verdict split |
 |---|---|---|---|
