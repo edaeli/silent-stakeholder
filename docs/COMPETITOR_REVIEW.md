@@ -4,168 +4,182 @@ Running assessment of other teams' public repos. Append new entries to the
 registry, then add a section. Snapshots are point-in-time; re-clone before
 relying on any claim here.
 
-**Last updated:** 2026-07-31 15:55 +04
+**Last updated:** 2026-07-31 ~17:35 +04 (second pass)
 **Hackathon window** (per nshany's `DESIGN.md`): 2026-07-31 11:40 → 2026-08-01 12:00
 
 ## Registry
 
-| # | Repo | Owner | Reviewed | Same brief as us? |
+| # | Repo | Owner | Target app | Same brief? |
 |---|---|---|---|---|
-| 1 | https://github.com/nshany/silent-stakeholder.git | nshany | 2026-07-31 | **No** — different problem |
-| 2 | https://github.com/arsengspeyan/Silent-Stakeholder.git | arsengspeyan, sophie-dasmeta-com | 2026-07-31 | **Yes** — direct competitor |
+| 1 | https://github.com/nshany/silent-stakeholder.git | nshany | any GitHub repo | **No** — different problem |
+| 2 | https://github.com/arsengspeyan/Silent-Stakeholder.git | arsengspeyan, sophie-dasmeta-com | PPSSPP | **Yes** |
+| 3 | https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon.git | lilitkarapetyan | **WordPress Android** | **Yes** |
 
-## Snapshot at review time
+## Head to head
 
-| | nshany | arsengspeyan | us |
-|---|---|---|---|
-| Commits | 8 | 4 | 8 |
-| Last commit | 12:41 | 15:10 | 15:5x |
-| Contributors | 1 | 2 | 1 + 4 agent lanes |
-| Python LOC | 438 (incl. tests) | 576 | ~7,000 |
-| Tests | 5 files, ~155 LOC | **none** | 75 passing |
-| Runs end to end? | **Yes** (with `--mock`) | **No** — `make run` prints a placeholder | Yes |
-| LLM | Anthropic, `claude-opus-5` | Anthropic, `claude-sonnet-4-6` | Gemini |
-| Embeddings | none | `sentence-transformers` (local) | local + hashing fallback |
+| | nshany | arsengspeyan | lilit | **us** |
+|---|---|---|---|---|
+| Commits | 8 | 10 | 3 | **40** |
+| Last commit | 12:41 **(stalled ~5h)** | 17:28 | 17:25 | 16:14 |
+| LOC | 438 py | 1,596 py | 1,456 ts | **8,286 py** |
+| Tests | 5 files, ~155 LOC | **none** | **none** | **82 passing** |
+| Runs end to end | yes (+ mock) | yes | yes | yes |
+| Clustering | n/a | ST + UMAP + HDBSCAN | **Jaccard on keywords** | embeddings + fallback |
+| Confidence from | LLM severity | formula | **LLM (0–100)** | features + calibration |
+| Evidence IDs | **none** | review + issue | review + issue | enum-constrained + revalidated |
+| Quote verification | no | no | re-fetches source | fuzzy vs immutable text |
+| Calibration | no | **claims it, absent** | no | Platt/isotonic, ECE/Brier |
+| Need dedup | n/a | **hardcoded constants** | none | algorithmic |
 
----
-
-## 1. nshany/silent-stakeholder — *answering a different question*
-
-**What they built.** A "digital shareholder": point it at a GitHub repo, it clones
-the repo, reads `ROADMAP.md`, builds a token-budgeted digest of the code, asks
-Claude for a structured verdict, and optionally **files GitHub issues** for each
-gap it finds. FastAPI backend with a job queue, polling endpoint, and a static
-dashboard.
-
-**The headline finding: they are not solving our problem.** Their axis is
-*roadmap vs. code* — "is the dev team actually delivering what they promised?"
-Their stakeholder is a **non-technical investor**. Ours (and arsengspeyan's) is
-the **user**, and the axis is *user reviews vs. roadmap*. There is not a single
-user review anywhere in their repo — no dataset, no clustering, no sentiment.
-
-Whether that sinks them depends entirely on how the brief is worded. If the
-rubric says "latent user needs," they have answered a different exam question
-with a well-built product. Worth watching whether they pivot: their last commit
-was 12:41, roughly three hours before this snapshot.
-
-**Genuine strengths — do not underestimate these:**
-
-- **It actually runs, today.** Scaffold → digest → analyze → tickets → web UI, all
-  wired. That is a demo they can give right now.
-- **`--mock` mode** (`shareholder/analyzer.py:41`) replays a canned report so the
-  dashboard survives a dead network on stage. That is real demo discipline and
-  it is a lesson worth copying.
-- **They file tickets back into GitHub**, with dedupe against existing open
-  issues. Closing the loop from analysis to action is a strong demo beat that
-  neither we nor arsengspeyan have.
-- **They have tests.** Five files covering schema, repo, analyzer, tickets, app.
-
-**Where they are attackable:**
-
-- **One LLM call decides everything.** `analyzer.py` makes a single
-  `claude-opus-5` call with `max_tokens=16000` that returns the whole report.
-  The `Gap` model (`shareholder/schema.py`) carries `severity` as a
-  `Literal["critical","high","medium","low"]` — **assigned by the model** — and
-  the gap list is ranked by the model too (`gaps: List[Gap]  # ranked, most
-  important first`).
-- **No evidence IDs, no confidence number.** `Gap` has `title`, `severity`,
-  `rationale`, `acceptance_criteria`. `RoadmapItem.evidence` is a free-text
-  string. Nothing is traceable to a stable ID, so a judge cannot audit a claim
-  back to a source. This is precisely the ground our evidence contract is built
-  on.
-- **No calibration, no quote verification, no fabrication defense.**
+**Threat order: arsengspeyan > lilit > nshany.**
 
 ---
 
-## 2. arsengspeyan/Silent-Stakeholder — *our real competition*
+## 1. nshany — off-brief and stalled
 
-**What they built.** The same pipeline we did. Their `CLAUDE.md` reads almost
-like ours: same `sealuzh/app_reviews` dataset, same three verdicts
-(`IGNORED | UNDER-PRIORITIZED | MISUNDERSTOOD`), same "confidence comes from a
-FORMULA, never from the LLM's opinion," same "LLM is a helper, not the brain,"
-same evidence-trace requirement. The convergence is close enough that we are
-almost certainly working from the same brief.
+Unchanged since 12:41; no new commits in ~5 hours. A "digital shareholder" that
+reads a repo's `ROADMAP.md`, digests the code, asks Claude for a verdict, and
+files GitHub issues. Their stakeholder is a **non-technical investor**; the axis
+is roadmap-vs-**code**. There is not one user review in the repo.
 
-**They chose PPSSPP** (`org.ppsspp.ppsspp`, `hrydgard/ppsspp`) — our documented
-scale appendix. 9,771 reviews, 70 milestones. They switched to it at commit
-`e9d8320`. So we are not competing head-on for the same product story: we own
-WordPress, they own PPSSPP.
+Still the only team that **closes the loop** by filing real tickets, and their
+`--mock` replay mode (`shareholder/analyzer.py:41`) is genuine demo discipline.
+They also have tests, which two of three rivals do not.
 
-**Where they are genuinely ahead of us — take this seriously:**
+Attackable: one `claude-opus-5` call produces the whole report, with `severity`
+as a model-assigned `Literal` and the gap list ranked by the model
+(`gaps: List[Gap]  # ranked, most important first`). No IDs, no confidence
+number, no verification. If the rubric says "latent user needs," they answered a
+different question — well.
 
-- **Their clustering is better than our default path.** `sentence-transformers`
-  → UMAP (384→10 dims) → HDBSCAN with cosine distance, `random_state=42`, and
-  noise preserved as `-1` rather than force-assigned. The comments explaining
-  *why* UMAP precedes HDBSCAN (density estimation collapses in 384 dims) are
-  the kind of reasoning a judge rewards.
-- This is exactly what our own `cluster-quality` skill tells us to do, and it is
-  what our `HashingEmbedder` fallback cannot do — feature hashing matches
-  surface tokens, so "can't upload" and "media fails to attach" land far apart.
+---
 
-**Where they are behind — badly:**
+## 2. arsengspeyan — the strongest competitor
 
-- **Four of six stages are empty.** `label.py` (12 lines), `match.py` (12),
-  `score.py` (14), `pipeline.py` (18) are docstrings and `TODO` comments. No LLM
-  call exists yet. No matching. No scoring. No `gaps.json`. Their own README
-  says: *"Pipeline not yet implemented. `make run` currently prints a
-  placeholder."*
-- **Zero tests.** Nothing in the repo verifies any behavior.
-- **Latent ID collision.** `src/ingest.py` assigns issues `"id": item["number"]`
-  and milestones `"id": m["number"]` — both raw GitHub integers in the same
-  namespace. Issue #42 and milestone #42 are both `42`. They are in separate
-  files today, so it is not yet a live bug, but the moment both land in one
-  evidence trace the reference is ambiguous. Our prefixed `R000001` scheme is a
-  concrete, demonstrable advantage — and their own ingest docstring says *"IDs
-  are the evidence currency for the entire pipeline — never drop them."*
-- **Review IDs are positional.** `f"rev_{i+1:04d}"` over a sorted list. They do
-  sort deterministically first, which is careful, but the ID encodes rank rather
-  than identity — re-ingest with one new review and every downstream ID shifts.
+**They finished the pipeline while we were writing the first draft of this
+file.** At 15:10 four of six stages were TODO stubs; by 17:28 they had stages
+3, 4, 5, cluster merging, a viewer, and a real `gaps.json`. 576 → 1,596 LOC in
+~2.5 hours. Treat their velocity as the main threat.
+
+Their `gaps.json` is a strong deliverable: 5 headline gaps, 19 total, verdict
+spread including a `MISUNDERSTOOD`, and evidence carrying **both** review IDs and
+`matched_issue_numbers` (513 reviews / 13 issues on the top gap). Their verdict
+tree is rule-based with the LLM confined to the genuinely ambiguous
+`MISUNDERSTOOD`-vs-`addressed` branch — close to our own design.
+
+Their best move is the confidence breakdown, which prints the arithmetic:
+
+```
+(0.35 × 1.0000) + (0.2 × 0.5189) + (0.45 × 0.8000) = 0.8138
+```
+
+A judge can audit that in one glance. We should make sure ours is equally legible.
+
+**Three real weaknesses:**
+
+1. **`MERGE_GROUPS` is hardcoded.** `src/score.py:57` is a literal Python
+   constant listing `["c_18","c_06"]` and `["c_09","c_20","c_22"]` with
+   hand-written reasons. Their dedup is editorial curation for this one run — it
+   does not survive a re-cluster, a new seed, or a different app. They frame it
+   as auditable, which is honest, but "re-run it on WordPress" breaks it. Our
+   `merge_redundant_needs` is algorithmic (cosine + union-find, order-independent).
+2. **They say "calibrated" and are not.** `src/score.py:4` — *"Assigns each gap a
+   calibrated confidence score from an explicit formula."* A weighted formula is
+   not calibration; there are no held-out labels and no reliability check. This
+   is precisely the claim our own contract forbids without labels.
+3. **`gap_clarity` is derived from the verdict** (IGNORED 1.00 /
+   UNDER-PRIORITIZED 0.80 / MISUNDERSTOOD 0.60) at weight 0.45. So nearly half
+   the confidence score restates the verdict — the number is partly circular.
+
+Still **zero tests**, and no quote verification.
+
+---
+
+## 3. lilit — same app, same LLM, weakest method
+
+**Our most direct collision: WordPress for Android, on Gemini.** A judge may
+compare us side by side. Next.js 15 / React 19 / Tailwind, three agents
+(Preprocessor → LatentNeedDetector → EvidenceVerifier), 1,456 LOC TypeScript,
+polished UI with theme toggle, stat bar, filter bar.
+
+**The fatal flaw: Gemini writes the confidence number.**
+`lib/agents/latent-need-detector.ts:82` seeds `"confidence": 85` in the prompt
+and line 101 instructs *"confidence MUST be an integer from 0-100."*
+`evidence-verifier.ts:50` merely clamps it into range, and line 69 multiplies a
+degraded case by `0.8`. That is a model's verbalized percentage presented as a
+confidence score — the exact thing our invariant 5 prohibits and the single
+most attackable line in any of the three repos.
+
+**Credit where due — their evidence layer is better than it first looks.** The
+verifier maps IDs against real `reviewMap`/`issueMap` and drops what does not
+resolve; a gap with zero verifiable reviews is removed outright ("no evidence,
+no gap"). Critically it re-fetches review text **from the source record**
+(`r.content.slice(0,300)`) instead of trusting a model-supplied quote, which
+sidesteps quote fabrication by construction. That is a legitimately clean idea.
+
+**Other weaknesses:**
+
+- **Clustering is Jaccard similarity over extracted keywords**
+  (`preprocessor.ts:31`) — surface-token overlap, no embeddings. Weakest of the
+  three. "Can't upload" and "media fails to attach" will not group.
+- **Sample is small:** "500+ reviews and 1,000+ issues" against our 3,200
+  WordPress reviews and arsengspeyan's 9,771.
+- **No tests.**
+- **They committed raw data**: `data/raw/reviews.json` (174K) and
+  `issues.json` (858K), plus `.cache/gemini/` responses. We deliberately do not,
+  because the corpus has no confirmed redistribution licence. If a judge asks
+  about data provenance, we have an answer and they have a liability.
+- Model chain is `gemini-3.5-flash` → `gemini-2.0-flash` fallback; worth
+  checking whether the primary ID actually resolves or silently degrades.
 
 ---
 
 ## Where we stand
 
-**Our edge:** we are the only one of the three with a complete, running,
-tested pipeline. 75 passing offline tests, enum-constrained evidence IDs with
-code-side revalidation, quote verification against immutable source text,
-feature-derived confidence with calibration honesty, and a verdict tree with
-tested boundaries. Neither competitor has any of the verification layer.
+**Our moat is the verification layer, and nobody else has one.** 82 passing
+offline tests, enum-constrained evidence IDs revalidated in code, quote
+verification against immutable source text, feature-derived confidence with
+Platt/isotonic and ECE/Brier, a tested verdict tree, and algorithmic need
+merging. Three rivals, two with zero tests, none with calibration.
 
-**Our exposure, in priority order:**
+**Our exposure, honestly:**
 
-1. **Embedding quality.** arsengspeyan's UMAP+HDBSCAN stack beats our hashing
-   fallback on exactly the axis the judges will probe — "are these clusters real
-   themes or token coincidences?" We have the real embedder path; it needs to be
-   the one demoed, not the fallback.
-2. **The eight-title labelling menu.** `_offline_need_frame` in `src/needs.py`
-   can only emit ~9 distinct titles offline, which is why distinct clusters
-   collapse. See `docs/contracts/REQ-main-2-friction-and-merge-thresholds.md`.
-   If a judge opens `needs.json` and sees repeated titles, that is the same
-   defect arsengspeyan would be criticized for — we just hid it better.
-3. **No loop closure.** nshany files real GitHub issues from their findings. We
-   emit a report. "So what do I do with this?" is a fair judge question and they
-   have a better answer.
+1. **The eight-title labelling menu.** `_offline_need_frame` in `src/needs.py`
+   emits ~9 distinct titles offline, so distinct clusters collapse into
+   identical names. This is the same defect I criticised arsengspeyan for — we
+   just hide it better. If a judge opens `needs.json` and sees repeated titles
+   while we are claiming method superiority, that is the worst possible moment.
+   Fix tracked in `docs/contracts/REQ-main-2-friction-and-merge-thresholds.md`;
+   owner is block-b.
+2. **Embedding path.** arsengspeyan's ST+UMAP+HDBSCAN beats our hashing fallback
+   on exactly the axis judges probe. Demo the real embedder, never the fallback.
+3. **No loop closure.** nshany files real issues; we emit a report.
+4. **Velocity.** Both live competitors committed at ~17:25; our last was 16:14.
 
-**Worth copying:** nshany's `--mock` demo mode. Our demo already runs from cached
-fixtures, but their framing — *the dashboard survives a dead network* — is the
-right thing to say out loud during the defense.
+**Two things to say out loud in the defense**, because they separate us from all
+three: *our confidence number is not a model's opinion, and here is the
+calibration that proves it* — and — *we do not redistribute the review corpus,
+because its licence is unresolved.*
 
 ---
 
 ## Adding repos next time
 
-Append a row to the registry, then add a `## N. owner/repo` section. Useful
-survey commands (clone into a scratch dir, never into this tree):
+Append a registry row, then add a `## N. owner` section. Survey commands (clone
+to scratch, never into this tree):
 
 ```bash
-git clone --depth 50 <url> /tmp/comp-<owner>      # note: macOS FS is case-insensitive,
-                                                  # so name dirs by owner, not repo
+git clone --depth 50 <url> /tmp/comp-<owner>    # name by OWNER: macOS FS is
+                                                # case-insensitive and will collide
 cd /tmp/comp-<owner>
-git log --format="%ci  %s" | head -20             # momentum
-git shortlog -sne HEAD                            # team size
-find . -name "*.py" -not -path "./.git/*" | xargs wc -l
-grep -rn "TODO\|NotImplemented\|placeholder" --include="*.py" .   # what is real vs. stubbed
+git log --format="%ci  %s" | head -20           # momentum, and whether they stalled
+git shortlog -sne HEAD                          # team size
+find . \( -name "*.py" -o -name "*.ts" -o -name "*.tsx" \) -not -path "./.git/*" | xargs wc -l | tail -1
+grep -rn "TODO\|NotImplemented\|placeholder" --include="*.py" --include="*.ts" .
+find . -name "*test*" -not -path "./.git/*" | head            # tests, or absence
+grep -rn "confidence" --include="*.py" --include="*.ts" . | head  # who writes the number
 ```
 
-The `TODO` grep is the highest-value check: both repos here look far more
-complete in their READMEs than in their source.
+The last two are the highest-value checks. Every repo here looks more complete
+in its README than in its source, and **where the confidence number comes from**
+has separated the field more sharply than anything else.
