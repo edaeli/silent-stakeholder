@@ -4,6 +4,44 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## 🚨 REQ-E-11 — the lane hook has never run. Read this before the next merge train.
+
+Every commit from this clone this session printed:
+
+> `hint: The '.githooks/pre-commit' hook was ignored because it's not set as executable.`
+
+Git skips a non-executable hook. So the mechanism `CLAUDE.md` calls *"a pre-commit
+hook enforces this; if it blocks you, it is working"* **has not blocked anything,
+for anyone.** The logic is fine — run manually with `bash .githooks/pre-commit` it
+correctly blocked an out-of-lane change today. It simply never runs by itself.
+
+`docs/PROMPTS.md` onboards everyone with `git config core.hooksPath .githooks`,
+which points git at the directory but does **not** set the executable bit. If the
+file was committed as mode `100644`, **every clone that followed the documented
+setup is unprotected** — a property of the repo, not of one machine.
+
+Verify in seconds: `git ls-files -s .githooks/pre-commit` (want `100755`). Fix is
+`chmod +x` **plus** `git update-index --chmod=+x`, or the mode never propagates.
+
+This matters more than any single lane violation: the guarantee isn't weakened,
+it's *absent*, while every doc still asserts it's there — so nobody has been
+careful, on the assumption the tool was catching mistakes. Details, plus two
+suggestions (run the check in CI where it can't be skipped; have
+`scripts/whoami.ps1` report hook health at session start) in `REQ-E-11`.
+
+## ⚠️ Disclosure: block-e committed out of lane today, with authorisation
+
+`app.py` and `tests/test_app_artifact_selection.py` — block-d's files — carry the
+truncated-manifest fix and its tests, committed from block-e on the repo owner's
+explicit instruction after I flagged the lane constraint. The hook's own text
+documents the bypass and asks that it be reported; this is that report.
+
+**Block D: if this conflicts with anything in flight, drop that commit** — the
+identical patch and test source are preserved in `REQ-E-10`, so nothing is lost by
+reverting it. It was caught as out-of-lane only because block-e runs
+`bash .githooks/pre-commit` manually; the hook itself raised no objection and, per
+`REQ-E-11`, would not have.
+
 ## 🔴 REQ-E-03 — block-d and I found the same defect independently
 
 Filed after merging block-d's work. **Five MISUNDERSTOOD verdicts have now been
