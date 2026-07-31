@@ -2,9 +2,36 @@
 
 **Filed by:** block-d
 **Date:** 2026-07-31
-**Severity:** blocks the `--llm` path end to end on the real corpus
-**Owners needed:** block-b (`src/needs.py`) — block-d can land a partial fix in
-`src/run.py` alone, see "Fix" below
+**Severity:** blocked the `--llm` path end to end on the real corpus
+**Status:** **block-d half FIXED and VERIFIED** — block-b's half still open
+**Owners needed:** block-b (`src/needs.py`)
+
+## Verified outcome (2026-07-31, after the fix)
+
+Passing the configured budget through in `src/run.py` resolves the truncation
+completely. Measured on the real corpus (2,974 signals / 774 roadmap records):
+
+| | before fix | after fix |
+|---|---|---|
+| cached responses | 16 | 56 |
+| **truncated / unparseable** | **15 of 16** | **0 of 56** |
+| run completes | no (stalled) | yes |
+| needs extracted | — | 26 |
+| MISUNDERSTOOD verdicts | 0 (offline table) | **3** |
+
+The verdict change is the significant part: the offline `_OFFLINE_DOMAINS`
+frames reuse symptom vocabulary between `symptom` and `jtbd`, which starves the
+disjoint framing probes. Model-written JTBD text separates cleanly, so
+MISUNDERSTOOD becomes reachable on the real corpus. This corroborates
+`docs/status/BLOCK-C.md`'s finding that the zero was an input-quality problem,
+not a threshold problem.
+
+**Caveats on that run:** it used `gemini-3.5-flash-lite` (not the pinned
+`gemini-3.5-flash`) and `FIRECODE_SC_SAMPLES=1` (not 5), because the free tier's
+per-day quota on `gemini-3.5-flash` was exhausted. Self-consistency was
+therefore off, so its confidence features are weaker than the method intends.
+The verdicts need the same blind two-reviewer hand-check that the synthetic
+MISUNDERSTOOD received before any of them is defended on a slide.
 
 ## Symptom
 
@@ -97,12 +124,23 @@ worth checking whether those env vars are wired at all.
 (smaller corpus, or the offline stub). Worth re-running against
 `data/processed/wordpress-open` before the demo.
 
+## Correction to the original diagnosis
+
+The first re-run after the fix still stalled, and this document originally
+implied the token bug was why. It was not. That stall was
+`429 RESOURCE_EXHAUSTED` — the free tier allows **20 `generate_content` requests
+per day** on `gemini-3.5-flash`, and the first run consumed all of them. The
+truncation and the stall were two independent problems that happened to look
+alike from the outside. Read the provider error before attributing a stall to a
+code path.
+
 ## Current state
 
-- `out/wordpress-llm/` — **does not exist**; the run never wrote artifacts.
-- `out/wordpress-offline/` — complete and valid: 2,974 signals → 5 top gaps,
-  verdicts 3 IGNORED / 3 UNDER-PRIORITIZED, 0 MISUNDERSTOOD.
-- The demo currently has no LLM-derived real-corpus result. Any claim that the
-  latent needs were written by `gemini-3.5-flash` is, on the real corpus,
-  **not yet true** — the offline path uses the hardcoded `_OFFLINE_DOMAINS`
-  table (see also REQ-C-02).
+- `out/wordpress-llm/` — complete: 2,974 signals → 26 needs → 5 top gaps,
+  candidate verdicts 20 IGNORED / 3 UNDER-PRIORITIZED / 3 MISUNDERSTOOD.
+- `out/wordpress-offline/` — complete: same corpus, 6 needs, 3 IGNORED /
+  3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD.
+- Both are gitignored and stay out of the repository.
+- The offline path still uses the hardcoded `_OFFLINE_DOMAINS` table, so any
+  claim that a demo's latent needs were "written by Gemini" is true only of the
+  `--llm` artifacts (see also REQ-C-02).

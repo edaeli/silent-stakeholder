@@ -375,7 +375,12 @@ def analyze(
     if use_llm:
         llm_cfg = LLMConfig.load()
         client = build_client(llm_cfg, strict=True)
-        extractor = GeminiNeedExtractor(client, llm_cfg.model)
+        # Pass the configured budget explicitly: GeminiNeedExtractor defaults to
+        # 1200 output tokens, which truncated 15 of 16 extractions mid-JSON on the
+        # real corpus and stalled the run in retry. See REQ-D-01.
+        extractor = GeminiNeedExtractor(
+            client, llm_cfg.model, max_output_tokens=llm_cfg.max_output_tokens
+        )
         adjudicator = GeminiGapAdjudicator(client, llm_cfg.model)
         critic = GeminiGapCritic(client, llm_cfg.model)
         llm_info = describe_backend(llm_cfg)
