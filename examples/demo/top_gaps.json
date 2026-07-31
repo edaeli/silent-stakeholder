@@ -38,7 +38,7 @@
       "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
       "symptom": "Users act in the wrong site after switching.",
       "kano_class": "basic",
-      "verdict": "UNDER-PRIORITIZED",
+      "verdict": "UNDER_PRIORITIZED",
       "matched_roadmap_id": "R000002",
       "opportunity_score": 15.8,
       "confidence": 0.74,

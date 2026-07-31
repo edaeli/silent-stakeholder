@@ -20,8 +20,11 @@ Demo-surface repair. Two of three assigned defects are fixed; the third
   matched, so amber fell through to the default grey. Fixed, and removed four
   invented keys (`NO_PUBLIC_MATCH`, `ACKNOWLEDGED_UNSCHEDULED`,
   `PARTIAL_COVERAGE_HYPOTHESIS`, `PUBLIC_MATCH`) that exist in no schema.
-- `examples/demo/top_gaps.json` — same hyphen typo made the rank-2 verdict
-  invalid against `GapVerdict`. **Partial fix only.**
+- `examples/demo/top_gaps.json` — **deliberately left broken.** A hand-patch of
+  the hyphen typo was made and then reverted, because `examples/CLAUDE.md` rule 1
+  forbids hand-editing this fixture: a hand-edit makes the file look repaired
+  while it still cannot be produced by the pipeline. It stays visibly invalid
+  until it can be regenerated for real.
 
 Verified: 75 tests pass offline, `ruff check .` clean, both before and after
 merging `origin/main` at `2e99fa1`.
@@ -46,9 +49,21 @@ it is unproducible by our own pipeline.** Three independent findings:
    would silently embed an empty latent string, collapsing the
    symptom-vs-latent delta that MISUNDERSTOOD depends on.
 
+4. `Gap.model_validate` — the check `examples/CLAUDE.md` rule 1 requires —
+   **rejects all three fixture gaps with 7 errors each**: `id` missing;
+   `verdict` not in the enum; and five `extra_forbidden` fields (`symptom`,
+   `confidence`, `confidence_kind`, `supporting_signal_ids`,
+   `confidence_features`) that `Gap` does not define. `schema.py` is
+   `extra="forbid"`, so this is an entire obsolete schema generation, not a typo.
+
 Consequence: the reported "fixture claims a MISUNDERSTOOD our code can't
 produce" is confirmed and is **broader than reported** — the fixture is not a
 faithful sample of any real run, so nothing in it should be quoted on stage.
+
+**No test catches any of this.** The full 75-test suite passes with the fixture
+in its invalid state. Whatever regenerates the fixture should also gain a test
+that runs `Gap.model_validate` over `examples/demo/top_gaps.json`, or it will
+drift again the same way.
 
 **Needed from the lead (`main` owns `src/gaps.py` per the post-merge lane
 table):** decide the canonical `priority` shape. Either `gaps.py` accepts a
