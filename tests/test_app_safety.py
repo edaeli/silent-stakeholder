@@ -98,6 +98,40 @@ def test_stale_artifact_is_detected_in_both_directions() -> None:
     assert stale_artifact_reasons({}) == []
 
 
+def test_stale_detection_fails_closed_when_it_cannot_verify(tmp_path: Path) -> None:
+    """Unverifiable must warn, never pass silently.
+
+    The first version swallowed OSError and returned no reasons, so an artifact
+    whose pipeline source had been renamed or deleted rendered with no banner —
+    the exact case the gate exists to catch.
+    """
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    node = next(
+        item
+        for item in tree.body
+        if isinstance(item, ast.FunctionDef) and item.name == "stale_artifact_reasons"
+    )
+    # Point ROOT at an empty tree so every referenced file is missing.
+    namespace: dict[str, Any] = {"hashlib": hashlib, "ROOT": tmp_path, "Any": Any}
+    exec(  # noqa: S102 - our own source
+        compile(ast.Module(body=[node], type_ignores=[]), "<app-helper>", "exec"),
+        namespace,
+    )
+    reasons = namespace["stale_artifact_reasons"](
+        {
+            "reproducibility": {
+                "pipeline_config_sha256": "0" * 64,
+                "inference_contract_sha256": "0" * 64,
+                "inference_contract_files": ["src/needs.py", "src/gaps.py"],
+            }
+        }
+    )
+    assert reasons, "a run that cannot be verified must not be reported as fresh"
+    assert any("unreadable" in reason for reason in reasons)
+
+
 def test_only_verified_spans_are_offered_for_display() -> None:
     """A quote is displayable only when the verifier marked that span valid.
 

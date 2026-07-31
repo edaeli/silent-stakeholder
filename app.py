@@ -174,26 +174,40 @@ def stale_artifact_reasons(manifest: dict[str, Any]) -> list[str]:
         return []
     reasons: list[str] = []
 
+    # This is a safety gate, so it fails CLOSED: anything that prevents the
+    # comparison is reported, never silently treated as a pass. A contract file
+    # that cannot be read is itself evidence the artifact predates the current
+    # tree -- a renamed or deleted stage is exactly the case that must warn.
     config_path = ROOT / "config" / "pipeline.json"
     recorded_config = repro.get("pipeline_config_sha256")
-    if recorded_config and config_path.exists():
-        current = hashlib.sha256(config_path.read_bytes()).hexdigest()
-        if current != recorded_config:
-            reasons.append("`config/pipeline.json` changed since this run")
+    if recorded_config:
+        try:
+            current = hashlib.sha256(config_path.read_bytes()).hexdigest()
+        except OSError:
+            reasons.append("`config/pipeline.json` is unreadable, so this run cannot be verified")
+        else:
+            if current != recorded_config:
+                reasons.append("`config/pipeline.json` changed since this run")
 
     files = repro.get("inference_contract_files")
     recorded_contract = repro.get("inference_contract_sha256")
     if recorded_contract and isinstance(files, list) and files:
         digest = hashlib.sha256()
-        try:
-            for name in sorted(str(item) for item in files):
-                digest.update(name.encode("utf-8"))
-                digest.update(b"\0")
+        unreadable: list[str] = []
+        for name in sorted(str(item) for item in files):
+            digest.update(name.encode("utf-8"))
+            digest.update(b"\0")
+            try:
                 digest.update((ROOT / name).read_bytes())
-                digest.update(b"\0")
-        except OSError:
-            return reasons
-        if digest.hexdigest() != recorded_contract:
+            except OSError:
+                unreadable.append(name)
+            digest.update(b"\0")
+        if unreadable:
+            reasons.append(
+                "pipeline source is missing or unreadable, so this run cannot be verified: "
+                + ", ".join(f"`{name}`" for name in unreadable)
+            )
+        elif digest.hexdigest() != recorded_contract:
             reasons.append("pipeline code (`needs`/`gaps`/`verify`) changed since this run")
     return reasons
 
@@ -299,11 +313,19 @@ with overview_tab:
 
             stability = metadata.get("verdict_stability")
             if isinstance(stability, dict) and stability.get("borderline"):
+                margin = stability.get("margin_to_flip")
+                # An absent margin is unknown, not zero. Coercing it to 0.0000
+                # would read as "already flipped", which is a stronger claim
+                # than the artifact supports.
+                margin_text = (
+                    f"moved by {float(margin):.4f}"
+                    if isinstance(margin, (int, float))
+                    else "moved (margin not recorded for this gap)"
+                )
                 st.warning(
                     f"**Borderline verdict.** Flips to "
                     f"{stability.get('flips_to', '?')} if the "
-                    f"`{stability.get('governing_gate', '?')}` gate moved by "
-                    f"{float(stability.get('margin_to_flip') or 0):.4f}. "
+                    f"`{stability.get('governing_gate', '?')}` gate {margin_text}. "
                     "That gate is an unfitted default — treat this as a soft label."
                 )
 
@@ -350,7 +372,14 @@ with overview_tab:
                             f"({float(counter.get('share_of_evidence') or 0):.0%} of evidence)."
                         )
                         for row in counter.get("detail") or []:
-                            st.caption(str(row))
+                            if isinstance(row, dict):
+                                sentiment = row.get("sentiment")
+                                shown = f"{float(sentiment):+.2f}" if isinstance(
+                                    sentiment, (int, float)
+                                ) else "—"
+                                st.caption(f"{row.get('id', '?')} · sentiment {shown}")
+                            else:
+                                st.caption(str(row))
                     else:
                         st.caption(
                             "No cited signal contradicts this need "
