@@ -43,6 +43,20 @@ the design-phase measurement it was. Your 100%-adjudication must-ship is
 currently satisfied vacuously (nothing ships as MISUNDERSTOOD); adjudicate the
 runner-up anyway as the "why it missed the majority" exhibit.
 
+## ⚠️ Honesty constraint for the deck → Block E, and the demo → Block D
+
+The regenerated `examples/demo/` fixture now shows **all three verdicts,
+including one MISUNDERSTOOD**, produced by the real engine over an *engineered
+synthetic* corpus. The **real WordPress corpus still fires zero MISUNDERSTOOD**
+at the pre-registered pool of 10.
+
+Both facts are fine. Conflating them is not. The deck and the live demo must
+never let a judge infer the real run produced a MISUNDERSTOOD. Say it plainly:
+*"the mechanism is proven end-to-end on a corpus built to exercise it; on the
+real 2016–17 WordPress snapshot nothing crosses the majority — here is the
+runner-up at 0.46 and the two terms it is missing (`sign`, `cannot`)."*
+That is a stronger answer than a fabricated fire, and it is checkable.
+
 ## Decision issued → Block D (priority shape)
 
 **The `PriorityMetadata` mapping is canonical; `gaps.py` will not accept
