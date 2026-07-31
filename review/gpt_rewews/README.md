@@ -1,123 +1,211 @@
-# GPT competitor review: decision brief
+# Competitor intelligence refresh
 
-This folder is an independent, clean-room audit of the two competitor repositories requested on
-2026-07-31. It supplements the earlier files in `review/`; it does not replace or silently edit
-them.
+This folder is the clean-room decision package for the two competitor repositories shared by the
+team. It records what changed, what is useful, what must not be copied, and what Claude should ask
+each Firecode owner to do next.
 
-## Frozen audit record
+## Frozen comparison
 
-| Project | Snapshot audited | What was inspected | Current delivery state at audit time |
-|---|---|---|---|
-| Firecode (`GEV44/silent-stakeholder`) | [`0621db2`](https://github.com/GEV44/silent-stakeholder/commit/0621db2556eb02fdba92557b480b8347106768d0) | Current source, tests, synthetic demo, independently repeated real run, label worklist, existing competitor review | Local Streamlit product; synthetic judge fixture is committed, real corpus outputs are intentionally not committed |
-| Arsen (`arsengspeyan/Silent-Stakeholder`) | [`33b5991`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e) | All 16 tracked files, all 10 commits, committed artifact, repository metadata, CLI/static checks | Complete-looking local pipeline and static viewer; no verified deployment |
-| Lilit (`lilitkarapetyanofficial/silent-stakeholder-hackathon`) | [`2d02964`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/2d02964a744b35cf2547ca178fd63a5b2ebd0a04) | Full current tree, all four commits, data/caches, successful production build, API behavior, historical Actions/Pages state | Next.js production build passes; current GitHub Pages URL returned 404 and no workflow exists for the audited commit |
-
-Final comparison was frozen at **2026-07-31 19:01 Asia/Yerevan**. Both competitor branch tips and
-Firecode `main` were rechecked immediately before verification.
-
-## Bottom line
-
-Firecode has the strongest technical spine: stable evidence IDs, quote verification, fail-closed
-filtering, content/config hashes, explicit scope limits, deterministic tests, and the discipline to
-call an unlabeled score *uncalibrated*. Neither competitor matches that evidence integrity.
-
-The competitors are still useful because they reveal two areas where Firecode can become much
-stronger:
-
-1. **Arsen has the best clustering and operator workflow.** Its real
-   MiniLM -> UMAP -> HDBSCAN path preserves noise, measures original-space cohesion, and its staged
-   runner is easy to resume and explain.
-2. **Lilit has the best first-screen presentation.** Source cards, verdict filters, expandable
-   evidence, issue links, and separate “why this verdict / why this rank / why this is latent”
-   panels are excellent demo patterns.
-
-The winning combination is therefore:
-
-> **Firecode's verified evidence and reproducibility + Arsen's density clustering and stage UX +
-> Lilit's information architecture.**
-
-This means adapting product patterns, not copying their code. Neither competitor repository
-contains a software license.
-
-## Corrections to the earlier first-pass review
-
-The existing `review/` documents were useful early reconnaissance, but several statements are now
-stale or too strong:
-
-| Earlier impression | Evidence-backed correction |
-|---|---|
-| “Our confidence is calibrated.” | Firecode *supports* cross-fitted calibration when enough independent labels exist, but the shipping WordPress run has no adjudicated labels. Its current output is an **uncalibrated evidence score, not a probability**. |
-| “82 tests.” | The baseline advanced during review. The fresh full-suite result at `0621db2` is **92 passing tests**. |
-| Lilit's ID lookup makes fabricated quotes impossible. | The normal path re-fetches source records, but a fallback recreates rejected gaps from model quotes and invents ratings, thumb counts, dates, and issue metadata. The guarantee is therefore broken ([fallback](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/evidence-verifier.ts#L64-L96)). |
-| Lilit's stage catches provide graceful degradation. | Detector failure correctly fails the run, but verifier failure can still produce a `completed` state with no gaps. That is incomplete-state masking, not safe degradation ([orchestrator](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/orchestrator.ts#L36-L69)). |
-| Lilit had three commits and an attempted deployment. | It advanced to four commits during this audit. The newest SHA has no workflow run; the expected Pages URL returned 404. |
-| Arsen's stable ordering creates stable evidence IDs. | Its IDs are positional after sorting. Inserting an earlier record renumbers later evidence, and raw source snapshots are absent ([ingest](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/ingest.py#L41-L68)). |
-
-## Adopt, adapt, reject
-
-| Decision | Technique | Why |
+| Project | Immutable snapshot | State inspected |
 |---|---|---|
-| **Adopt independently** | Seeded UMAP -> HDBSCAN with explicit noise and original-space cohesion | It is the clearest technical advantage over Firecode's current large-corpus MiniBatchKMeans fallback. |
-| **Adopt independently** | Expandable proof cards with source scope, exact evidence, issue links, verdict reason, rank arithmetic, and counterevidence | It makes Firecode's stronger method understandable in seconds. |
-| **Adapt** | `--from`/`--to`, cache-hit status, and per-stage timing | Add full input/config/model/schema hash validation so stale artifacts cannot be resumed. |
-| **Adapt** | “Defense explanation” | Generate only from verified structured fields and show the weakest assumption; never treat prose as evidence. |
-| **Adapt** | Roadmap state diagnostics | Distinguish open, closed-fixed, closed-not-planned, linked PR, released, milestone/project membership, and unknown. |
-| **Reject** | Model-written confidence or rank | Both must remain computed and independently evaluable. |
-| **Reject** | Verdict-derived confidence | It makes the score restate its own conclusion. |
-| **Reject** | Fabricated evidence fallback | Missing evidence must yield `REVIEW_REQUIRED`/rejection, never a presentable gap. |
-| **Reject** | Cluster-ID or prompt-prefix caches | Cache identity must cover the full content and execution contract. |
-| **Reject** | Hard-coded cluster merges/exclusions | They make a one-run result look like a reusable method. |
-| **Reject** | Literal code, prompts, UI assets, raw reviews, issues, or caches from either repo | Both repositories are public but unlicensed; Lilit also commits data without a redistribution statement. |
+| Firecode | [`6074eed`](https://github.com/GEV44/silent-stakeholder/commit/6074eedc4dc346532cd521c6cef104480f4b57fe) | Current source, tests, contracts, regenerated synthetic demo, evaluation status, and reviewed real-run findings |
+| Arsen | [`812821e`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/812821e60d2a4c4ae1629f888c9de42e78364e8a) | All 17 tracked files, 14 commits, current output/viewer/defense, source, and latest explanation |
+| Lilit | [`4f35c01`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/4f35c01f4732147eb20b35596b348bd5de860aa8) | All 35 tracked files, 11 commits, 3,200-review input, committed output, UI, pipeline, and new critic |
 
-## Firecode's current winning advantages
+The remote branch tips were fetched twice and frozen on **2026-07-31**. Claims below apply to these
+exact commits, not to moving branch names.
 
-- Unknown IDs, bad quotes, and unsupported evidence are rejected against canonical records.
-- The optional critic can downgrade a result but cannot manufacture or upgrade evidence.
-- A run manifest records scope, hashes, backends, counts, and limitations.
-- The real WordPress run is explicitly separated from the engineered synthetic demo.
-- The current score discloses its feature dynamic range and says when features are constant.
-- Threshold tuning now reports out-of-fold accuracy, and a real 30-pair labeling worklist exists.
-- A second machine independently reproduced the 2,974-signal/774-roadmap-item real run and derived
-  figures without committing restricted evidence.
-- The repository has an offline test suite, unlike both competitors.
-- Restricted raw review text is not committed.
+## Executive decision
 
-## Firecode's current blockers
+Firecode has the strongest evidence spine: canonical IDs, quote-back verification, fail-closed
+filtering, manifest hashes, honest uncalibrated-score language, tests, counterevidence, score
+breakdowns, weakest-assumption fields, and verdict flip margins. Neither competitor matches that
+combination.
 
-These are more important than adding another model or another dashboard animation:
+The competitors show how to make the stronger system easier to understand:
 
-1. **The `low=0.38` verdict threshold is still unfitted and load-bearing.** Firecode now has an
-   out-of-fold threshold tuner and a real 30-pair worklist, but the worklist has not yet been labeled
-   independently by two humans. That adjudication is the next step, not another synthetic fixture.
-2. **No `COVERED` result is reachable on the current real corpus under the shipping thresholds.**
-   Maximum observed similarity is below both the high gate and midpoint fallback. Unit tests prove
-   the branch can fire, but real positive controls and labels must show it recognizes served needs.
-3. **Configuration and implementation disagree on clustering.** Configuration declares HDBSCAN,
-   while large corpora execute MiniBatchKMeans ([implementation](https://github.com/GEV44/silent-stakeholder/blob/0621db2556eb02fdba92557b480b8347106768d0/src/needs.py#L470-L507)).
-4. **The evidence UI is not verification-gated.** It does not load `verification.json`, falls back
-   to full source text when a verified span is missing, and interpolates external content through
-   `unsafe_allow_html` ([evidence view](https://github.com/GEV44/silent-stakeholder/blob/0621db2556eb02fdba92557b480b8347106768d0/app.py#L224-L259)).
-5. **The judge-ready committed artifact is still synthetic.** The real run is now independently
-   reproduced and its safe derived figures are documented, but restricted real evidence remains
-   non-committed. The live packet must connect those figures to privately available verified spans
-   and the exact manifest without leaking the corpus.
-6. **Confidence is honest but weakly discriminating.** On the current real run, constant features
-   carry most live weight and the evidence-score range is narrow. This should be shown, then improved
-   with additional signal sources and labels rather than cosmetically rescaled.
+- **Arsen:** compact static viewer, top-five plus full inventory, visible score arithmetic,
+  density-clustering diagnostics, stage timing/resume, and a short judge-facing explanation
+- **Lilit:** strong scope cards, verdict filters, progressive evidence disclosure, issue links,
+  loading/error states, and a precomputed result that opens without waiting for analysis
+
+The winning clean-room combination is:
+
+> Firecode's verification and reproducibility + Arsen's operator transparency + Lilit's information
+> hierarchy.
+
+This package is a design and testing reference, not a source-code library. Neither competitor
+repository contains a software license. Do not copy code, prompts, styling, data, caches, output
+JSON, or prose.
+
+## What changed during this audit
+
+### Arsen: four commits after the original snapshot
+
+Three commits added review text, milestone-aware verdict logic, a defense sheet, and two viewer
+redesigns. The final commit, `812821e`, changed only `EXPLANATION.md`. The implementation and output
+did not change.
+
+Useful additions:
+
+- clearer review cards and issue links
+- top-five plus full ranked inventory
+- stage-by-stage explanation with an explicit model boundary
+- visible score arithmetic and a judge-question structure
+
+The analytical and artifact risks remain:
+
+- any top-five issue in a non-open milestone can force `MISUNDERSTOOD`
+- a closed milestone is called a shipped fix without release evidence or review-after-release
+  ordering
+- displayed reviews are from 2016-2017, while cited supposed fixes include issues created years
+  later
+- an LLM failure becomes `UNDER-PRIORITIZED` instead of `REVIEW_REQUIRED`
+- 45% of "confidence" comes from the verdict it is supposed to defend
+- hard-coded cluster merges and exclusions remain
+- the two largest merged headline gaps contain no sample review cards
+- the latest explanation and `DEFENSE.md` disagree with each other and with `gaps.json`
+
+Use the viewer, explanation, and defense **structure** as inspiration. Reject the verdict and
+confidence logic.
+
+### Lilit: seven commits after the original snapshot
+
+The first six commits expanded the corpus to 3,200 rows, documented its source/time range, committed
+an output, and added a WordPress-specific no-key fallback. The final commit, `4f35c01`, removed that
+hard-coded detector and added an adversarial critic file.
+
+Removing the hard-coded detector is a real correction. The final state still fails release checks:
+
+- the committed output still contains the previous fallback's exact fixed scores and rank prose, so
+  it is stale relative to current generation code
+- the current detector again asks Gemini to author confidence, verdict, and ranking
+- the new critic is not called anywhere; normal verification stores an empty counterargument
+- the new required `counterArgument` field was omitted from one verifier fallback, so a clean
+  `npm run build` fails TypeScript checking at the latest SHA
+- the fabricated-evidence verifier fallback remains
+- the artifact has four gaps with no canonical rank; gap four still says "Ranked #5"
+- 3,200 rows produce only 2,959 distinct review IDs, so map lookup can collapse records
+- broad semantic and temporal problems remain in the committed evidence
+- raw review text and output evidence remain committed without a documented redistribution license
+
+Use the scope cards, proof-card hierarchy, and cached **licensed synthetic fixture** pattern. Do not
+use the model-written scores/ranks, unwired critic, stale output, or evidence fallback.
+
+### Skills, agents, and repository instructions
+
+Neither competitor's tracked tree or history contains `SKILL.md`, `.claude/skills`,
+`.claude/agents`, `AGENTS.md`, or GitHub workflow assets. Lilit's `lib/agents/*` files are application
+pipeline modules, not reusable Claude subagents. Both repositories have a `CLAUDE.md`, but those
+files conflict with current code and artifacts; they are neither reliable contracts nor licensed
+assets. Firecode's existing specialists already cover clustering, evidence, UI, pipeline operation,
+labeling, release gating, and adversarial review.
+
+## Clean-room decision table
+
+| Decision | Technique | Firecode action |
+|---|---|---|
+| **Already adopted** | Verification-gated proof UI | Current `main` loads matching verification records, hides unverified quotes, and avoids raw source fallback. Preserve and browser-test it. |
+| **Already adopted** | Real synthetic regeneration | `python -m src.run demo` now runs the pipeline instead of copying stale files; the manifest records requested/observed model outcome and code version. Regenerate once more at the final merge. |
+| **Do now** | Artifact-derived defense and slides | Generate/check judge answers and tables from the frozen manifest and ranked JSON so prose cannot drift. |
+| **Do now** | Scope and filter disclosure | Put dropped praise/unnameable counts, cited-signal coverage, temporal mode, and roadmap scope in the manifest and UI. |
+| **Do now** | Top-five plus full inventory | Keep the headline concise while allowing judges to inspect below-cut results and measured misses. |
+| **Do now** | Supported evidence counts | Separate total cluster size from the subset that directly supports the displayed claim. |
+| **Adapt carefully** | Roadmap lifecycle diagnostics | Record closed reason, milestone, linked pull request, merge, release, and time ordering. Never infer "shipped" from a closed milestone alone. |
+| **Experiment** | Seeded UMAP/HDBSCAN with explicit noise | Compare with MiniBatchKMeans across seeds and corpora before changing the default. |
+| **Experiment** | Content-addressed stage resume | Resume only when input, config, model, prompt, schema, code, and as-of hashes match. |
+| **Reject** | Verdict-derived or model-written confidence | Keep score calculation separate; do not call it probability without independent labels. |
+| **Reject** | Hard-coded topics, merges, exclusions, or rank prose | A result tailored after seeing one corpus is not a reusable method. |
+| **Reject** | Fabricated or existence-only evidence | Missing support must remove/block a gap, never create a presentable substitute. |
+| **Reject** | Literal competitor material | Both repositories are unlicensed; data redistribution is also unresolved. |
+
+## Firecode corrections already completed
+
+Do not spend the remaining time redoing these:
+
+- The large-corpus clustering config now names MiniBatchKMeans, the backend actually used.
+- The false backend-invariance claim was retracted.
+- The sentence-transformer null-model failure was fixed.
+- The LLM output-token budget reaches the provider call.
+- Generic offline titles that name no product need are dropped.
+- Every gap exposes score arithmetic, cohesion, counterevidence, weakest assumption, and verdict
+  flip margin.
+- Unlabeled output is an uncalibrated evidence score, not a probability.
+- The Streamlit evidence view loads `verification.json`, hides failed/missing spans, and no longer
+  falls back to full review text.
+- Synthetic demo regeneration runs the actual pipeline and records code/config/contract hashes.
+- The run manifest records the requested embedding plus observed LLM call outcome.
+- The LLM adjudicator can no longer create `MISUNDERSTOOD` after the deterministic framing gate
+  rejects it.
+- Block-d slides now describe the current framing mechanism, retract backend invariance, and disclose
+  that two of three LLM-produced WordPress `MISUNDERSTOOD` results failed AI pre-review.
+
+## Highest-risk work still open on current Firecode
+
+1. **Three incompatible real-run stories remain.** Hashing/offline reports 3 IGNORED and 3
+   UNDER-PRIORITIZED; the documented sentence-transformer run reports 2 MISUNDERSTOOD and 3
+   UNDER-PRIORITIZED in its top five; a flash-lite LLM run produced 3 MISUNDERSTOOD, but pre-review
+   rejected two and only weakly accepted one. None is human-adjudicated. The lead must pin one
+   backend/config/artifact/narrative.
+2. **The product-specific filter runs before Gemini.** Off-domain clusters can be dropped before the
+   model sees them. The earlier statement that the LLM path bypasses the WordPress table is false,
+   and PPSSPP still yields 14/15 junk needs.
+3. **One `MISUNDERSTOOD` false-positive path remains.** The new lead fix blocks an adjudicator from
+   overriding a negative framing result, but generic words such as `cannot/find/option/button` can
+   still make the deterministic framing gate match unrelated issues.
+4. **Filters and coverage are hidden at the judge surface.** The measured run dropped 1,407 praise
+   signals and three unnameable clusters; only 30.6% of signals support any need.
+5. **JTBD prose overreaches its evidence.** Current statements come from an eight-domain template;
+   measured phrases in two examples match 0 cited signals.
+6. **`UNDER-PRIORITIZED` is nearly degenerate.** In the open-only snapshot, 770 of 774 roadmap
+   records qualify as low priority. Closed/shipped work is absent.
+7. **The time contract is frequently misstated.** Reviews end in 2017 and 98.6% of roadmap records were
+   created later. Results are current-snapshot coverage checks, not historical judgments.
+8. **Displayed `n` can overstate direct support.** One gap cites 389 signals, but only 42 mention the
+   claimed lost-work symptom.
+9. **No human evaluation exists.** The 30-pair worklist is only a pilot; calibration requires at
+   least 100 adjudicated pairs. Its answer key is committed beside the worklist, so annotators need
+   an isolated packet to avoid contamination.
+10. **Manifest provenance has two defects.** The demo records producer commit `bfb5613`, before its
+    regeneration implementation first appeared, and a cache-only LLM run can be mislabeled
+    `requested_but_no_calls`.
+11. **The UI still hides useful existing fields.** There is no always-visible full inventory or app
+    test; challenge mode is lexical; score breakdown, weakest assumption, filter counts, and verdict
+    stability are not rendered; one artifact-derived state still reaches unsafe HTML.
+12. **The final release is not frozen or deployed.** There is no hosting configuration/URL/owner,
+    real restricted packets remain private, and the latest gates predate the newest fixes.
+
+## Recommended 12-hour order
+
+1. Pin one canonical backend/configuration and one matching release story.
+2. Move product-specific rejection after extraction; persist dropped-cluster reasons; rerun PPSSPP.
+3. Repair or disclose the remaining generic-vocabulary `MISUNDERSTOOD` false positive.
+4. Disclose filters, direct support, temporal mode, and roadmap scope in the manifest/UI.
+5. Remove or hypothesis-label unsupported JTBD prose.
+6. Run the existing all-state roadmap path with a token, or narrow the verdict claim if that scope
+   cannot be acquired.
+7. Give two humans an isolated copy of the 30-pair pilot. Report agreement/error analysis, not
+   calibration.
+8. Fix manifest producer/cache-only accounting and expose existing diagnostic fields.
+9. Regenerate the synthetic fixture and private real packet at the final merged commit.
+10. Deploy that commit, smoke-test it, then run `release-evidence` followed by one independent
+   `artifact-red-team` pass.
+11. Run HDBSCAN and stage-resume experiments only if every release blocker is green.
 
 ## Files in this package
 
-- [`arsengspeyan-deep-audit.md`](arsengspeyan-deep-audit.md): complete method, artifact, security,
-  reproducibility, and clean-room analysis.
-- [`lilitkarapetyanofficial-deep-audit.md`](lilitkarapetyanofficial-deep-audit.md): current-commit
-  pipeline, data, UI, deployment, and correctness analysis.
-- [`integration-backlog.md`](integration-backlog.md): collision-safe P0/P1/P2 work, ownership,
-  acceptance tests, dependencies, and explicit non-goals.
+- [`arsengspeyan-deep-audit.md`](arsengspeyan-deep-audit.md): latest Arsen method, artifact,
+  presentation, security, and clean-room assessment
+- [`lilitkarapetyanofficial-deep-audit.md`](lilitkarapetyanofficial-deep-audit.md): latest Lilit
+  data, detector/critic, output, build, UI, and correctness assessment
+- [`integration-backlog.md`](integration-backlog.md): four-person, ownership-safe execution plan
+- [`CLAUDE_INTEGRATION_PROMPT.md`](CLAUDE_INTEGRATION_PROMPT.md): ready-to-use prompt for the Claude
+  integration lead
 
-## Method and limitations
+## Method and limits
 
-This review used immutable Git SHAs, complete tracked trees and histories, repository metadata,
-static code inspection, targeted local execution, artifact invariants, build/type checks, and a live
-deployment check. Credentialed end-to-end competitor model runs were not executed. Their numeric
-dataset/runtime claims are marked as repository claims unless independently derivable from committed
-files. No competitor code, prompt, data, cache, or visual asset was copied into Firecode.
+The review used immutable Git history, complete tracked trees, static source inspection, artifact
+invariant checks, fresh clean builds, targeted local execution, and parallel independent auditors.
+Credentialed competitor model calls were not run. A successful build shows that a project compiles;
+it does not validate evidence, ranking, verdicts, or deployment. No competitor material was copied
+into Firecode.

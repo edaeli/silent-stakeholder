@@ -2,181 +2,250 @@
 
 ## Executive verdict
 
-Arsen is the strongest technical competitor in a quick demo. It has a real semantic density
-pipeline, a large PPSSPP story, a complete ranked artifact, visible score arithmetic, and useful
-stage controls. It is also a prototype rather than a defensible evaluation system: no tests, no
-source snapshot, no quote verification, no manifest, unsafe cache identities, hard-coded result
-edits, misleading confidence language, and no software license.
+At [`812821e`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/812821e60d2a4c4ae1629f888c9de42e78364e8a),
+Arsen has the strongest competitor clustering story and the clearest compact static viewer. The
+latest defense sheet is also a useful presentation pattern. It is still a prototype, not a reliable
+evaluation system: verdicts overclaim roadmap lifecycle evidence, confidence is circular and
+uncalibrated, top results contain hand-authored merge/exclusion rules, artifacts and defense prose
+already disagree, and there are no tests, schemas, CI, dependency lock, or license.
 
-Firecode should clean-room adapt the density-clustering method, original-space cohesion metric,
-stage UX, and arithmetic presentation. It should reject the scoring formula, roadmap rules, cache
-design, hard-coded edits, and viewer implementation.
+Firecode should independently reproduce the good operator and presentation ideas. It should not
+copy the source, output, text, styles, weights, thresholds, overrides, or data.
 
 ## Immutable scope
 
 - Repository: [`arsengspeyan/Silent-Stakeholder`](https://github.com/arsengspeyan/Silent-Stakeholder)
-- Audited SHA: [`33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e)
-- Tree: `c672bb7efda172460e6d0a7ced73b846ce514c6a`
-- Scope: all 16 tracked files, all 10 commits, committed `gaps.json`, viewer, repository metadata,
-  compilation/lint/test discovery, CLI boundary behavior, and safe local HTTP exposure checks.
-- Repository state: public; two contributors; no license, tags, releases, issues, pull requests,
-  workflows, dependency lock, or protected release path.
+- Original audited SHA: [`33b5991`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e)
+- Intermediate audited SHA: [`357c467`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/357c467dc72dcab8e324fd14ca2641a9a25d00ab)
+- Final audited SHA: [`812821e`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/812821e60d2a4c4ae1629f888c9de42e78364e8a)
+- New commits: milestone verdicts/review text/defense sheet, two viewer redesigns, then a docs-only
+  explanation update
+- Current tree: 17 tracked files, 14 commits, no tag, release, test, CI workflow, lockfile, or
+  software license
+- Execution limit: no credentialed Anthropic/data download run was performed; committed artifact
+  invariants and non-network source paths were inspected directly
 
-The public repository has no software license. All recommendations are technique-level clean-room
-designs; no source, prompts, styles, or artifact data should be copied.
+The public repository has no license. Public visibility is not permission to reuse copyrighted
+code, prompts, prose, styles, or output. Recommendations below are technique-level clean-room ideas.
 
-## What it builds
+## Current pipeline
 
-The pipeline targets PPSSPP and follows this flow:
+1. Pull PPSSPP reviews and GitHub issues/milestones; drop pull requests.
+2. Embed reviews with MiniLM, reduce with seeded UMAP, cluster with HDBSCAN, and retain a noise
+   population.
+3. Give selected cluster reviews to Claude to name a latent need.
+4. Embed the need and issues, inspect the five nearest issues, apply roadmap-state rules, and use
+   Claude only for one ambiguous branch.
+5. Score, apply hard-coded cluster exclusions/merges, choose five headlines, and write `gaps.json`.
+6. Serve a static viewer and use a hand-written `DEFENSE.md` for live questions.
 
-1. Load reviews from `sealuzh/app_reviews` and ingest PPSSPP issues/milestones, dropping pull
-   requests ([ingest](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/ingest.py#L41-L68),
-   [GitHub path](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/ingest.py#L123-L180)).
-2. Encode substantive reviews with `all-MiniLM-L6-v2`, reduce 384 dimensions to 10 with seeded
-   UMAP, and cluster with HDBSCAN ([configuration](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L24-L47),
-   [execution](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L94-L145)).
-3. Send the 20 longest examples in each cluster to Claude for a short label, latent need, and
-   summary ([labeling](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/label.py#L55-L107)).
-4. Embed issue text, retrieve five candidate issues, apply state/staleness rules, and ask Claude to
-   choose `MISUNDERSTOOD` versus addressed on the ambiguous branch
-   ([matching](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/match.py#L204-L292)).
-5. Compute a three-term score, apply two manual merge groups plus one exclusion, rank, and emit
-   `gaps.json` ([score and overrides](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/score.py#L24-L82)).
-6. Present results in a self-contained HTML viewer. A subprocess runner supports `--refresh`,
-   `--from`, and per-stage elapsed time ([runner](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/pipeline.py#L22-L90)).
+The repository claims 9,771 reviews, 4,004 issues, 70 milestones, 23 clusters, 19 published gaps,
+and 22% HDBSCAN noise. Those are repository/artifact claims, not an independently reproduced full
+run.
 
-The committed artifact contains 19 ranked gaps and five headline gaps. Internal checks found its
-rank order, counts, displayed arithmetic, and headline prefix self-consistent. This verifies the
-serialized artifact, not the truth of its source evidence or the calibration of its score. Claims
-such as 9,771 reviews, 4,004 issues, 70 milestones, 23 clusters, and 27-second cached runtime cannot
-be fully reproduced from the committed repository because its source snapshot and caches are absent.
+## Latest docs-only delta
 
-## Strong ideas to adopt independently
+The final commit changes only `EXPLANATION.md`; implementation, output, viewer, defense, and
+requirements have identical blobs to `357c467`. The new explanation is useful as a presentation
+pattern because it walks through matching, score arithmetic, merges, output, and file inventory
+([latest explanation](https://github.com/arsengspeyan/Silent-Stakeholder/blob/812821e60d2a4c4ae1629f888c9de42e78364e8a/EXPLANATION.md#L198-L327)).
 
-### 1. Real density clustering with explicit noise
+It also repeats the unsupported closed-milestone-equals-shipped claim and documents the hard-coded
+merges as if reproducibility made them generalizable. The README still says the pipeline is not
+implemented and names score inputs that current code does not use. The latest explanation and the
+stale defense table now form a direct documentation contradiction. Firecode should generate or
+machine-check stage explanations and defense facts from frozen artifacts.
 
-This is Arsen's clearest advantage. UMAP makes neighborhood density more usable than raw 384-D
-space, HDBSCAN avoids forcing every review into a theme, and the implementation preserves the `-1`
-noise population ([cluster assignment](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L120-L145)).
+## Strong ideas to reproduce independently
 
-Firecode should implement its already-declared density path and compare it with the current
-MiniBatchKMeans baseline across multiple seeds and minimum-cluster settings. Report cluster count,
-noise share, membership probability/outlier score, top-k overlap, and evidence coverage. Do not
-switch defaults merely because one run looks better.
+### 1. Density clustering with explicit noise
 
-### 2. Measure cohesion in original embedding space
+The MiniLM -> UMAP -> HDBSCAN path is a genuine methodological advantage over forcing every signal
+into a MiniBatchKMeans theme. It exposes material that does not form a dense need instead of
+manufacturing a label for every point. Firecode should compare this as an optional backend, with
+seed stability, noise share, cluster-size distribution, recall, runtime, and top-k overlap. It must
+not become the default merely because one run looks cleaner.
 
-Arsen computes cluster tightness from pairwise cosine similarity on original embeddings rather than
-UMAP coordinates ([tightness](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L150-L167)).
-That is the right diagnostic separation: dimensionality reduction helps cluster discovery, while the
-original representation measures semantic coherence.
+Relevant implementation:
+[`cluster.py`](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/cluster.py#L94-L167).
 
-### 3. Resumable and observable stages
+### 2. Cohesion measured in original embedding space
 
-`--from`, refresh control, stage boundaries, and timings make failure recovery and a live demo easy
-to explain. Firecode should add the ergonomics but require every resumed input to match a complete
-content/config/model/prompt/schema manifest. An invalid stage name must fail, not silently skip all
-work as Arsen's current runner does.
+UMAP is a clustering aid, not the right space for an evidence-quality claim. Arsen computes
+tightness from the original normalized embeddings. Firecode already adopted an original-space
+cohesion feature; retain its limitation: cohesion measures semantic compactness, not whether the
+need or verdict is true.
 
-### 4. Visible arithmetic
+### 3. Observable staged operation
 
-The viewer shows each component and the score equation
-([viewer](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/viewer/index.html#L263-L278)).
-Firecode's score is more principled but harder to read. The UI should expose feature value x weight,
-the evidence-score subtotal, the priority proxy, final rank score, constant-feature diagnostics, and
-“not a probability” inline.
+`--refresh`, stage restart, cache messages, and elapsed-time output make a pipeline operable
+and explain. Firecode should add this only with content-addressed validity covering inputs, order,
+config, embedder/model revision, prompt/contract, schema, code, and as-of time. A stage name without
+validated prerequisites must fail loudly.
 
-### 5. Narrow model role
+Relevant implementation:
+[`pipeline.py`](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/pipeline.py#L22-L90).
 
-Keeping clustering, retrieval, and arithmetic in code while using a model for language and an
-explicitly ambiguous semantic branch is directionally good. Firecode should retain its stricter
-schema, source-ID restrictions, quote verification, and downgrade-only critic around that role.
+### 4. Compact proof presentation
 
-## Critical weaknesses
+The latest viewer shows headline gaps, a full below-cut inventory, verdict colors, score components,
+review/issue counts, issue links, and review cards. It now escapes most displayed text before
+placing it into `innerHTML`, which is materially safer than the previous version
+([viewer rendering](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/viewer/index.html#L407-L530)).
 
-### 1. The confidence claim is not calibrated
+Firecode should reproduce the information hierarchy with native safe rendering and its stronger
+verified fields: exact quote span, source/date/scope, roadmap lifecycle, score arithmetic,
+counterevidence, weakest assumption, and verdict flip margin.
 
-The score is `0.35 * relative volume + 0.20 * tightness + 0.45 * gap clarity`; gap clarity is a
-lookup derived from the verdict itself ([formula](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/score.py#L24-L44)).
-There is no labeled validation set, out-of-sample evaluation, ECE, Brier score, reliability curve,
-or uncertainty interval. Calling the result a percentage or “calibrated” materially overstates it.
-Nearly half the number restates the conclusion it is supposed to support.
+### 5. A short defense artifact
 
-### 2. Roadmap semantics conflate activity with product truth
+The question-oriented structure in
+[`DEFENSE.md`](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/DEFENSE.md)
+is useful: walkthrough, why #1, why the score is not higher, verdict distinction, latent need versus
+complaint, missed-gap response, formula, and quick numbers. Firecode should generate or validate
+this packet from frozen artifacts so every number, rank, scope, and issue state is current.
 
-All issues are treated as roadmap evidence. Closed items are never active, so a shipped/fixed issue
-can make a need look under-prioritized; an open item is mostly judged by update recency. One active
-candidate among an unthresholded top five opens the model-verdict branch
-([state rules](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/match.py#L102-L131)).
-If the model call fails, the failure is converted into a business verdict instead of
-`REVIEW_REQUIRED` ([fallback](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/match.py#L250-L273)).
+## Critical correctness findings
 
-### 3. The published evidence is not independently resolvable
+### 1. A closed milestone is treated as proof of shipment and persistence
 
-`data/` is ignored, so the exact review text, issue snapshot, cluster memberships, embedding caches,
-and model outputs are unavailable ([ignore rules](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/.gitignore#L1-L4)).
-`gaps.json` exposes opaque review IDs rather than verified spans or source locators
-([artifact evidence](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/gaps.json#L32-L50)).
-No manifest records dataset revision, retrieval time, input hash, model revision, prompt hash, code
-SHA, or output schema.
+The new rule marks an issue as being in a "closed milestone" whenever its milestone title is not in
+the current open-title set. If **any** of the five nearest issues meets that condition, the gap is
+automatically `MISUNDERSTOOD`
+([rule](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/match.py#L129-L145),
+[decision branch](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/match.py#L240-L305)).
 
-### 4. Evidence and cluster IDs are not durable
+That does not prove the claim in its rationale:
 
-Review IDs are assigned by enumeration after sorting. Inserting an earlier record renumbers all later
-records. HDBSCAN numeric labels are also promoted directly to cluster IDs
-([cluster IDs](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L172-L199)).
-That makes caches and citations drift between snapshots.
+- a closed milestone is not necessarily a released build;
+- the relevant issue may not have been fixed by the milestone closure;
+- a review may predate the closure or release;
+- one narrower top-five neighbor can override a better semantic match;
+- the current open-title set is not historical lifecycle evidence.
 
-### 5. Caches can mix incompatible runs
+The temporal failure is concrete: the 85 displayed review samples span 2016-10-23 through
+2017-05-01, while cited supposed fixes include issues created in 2020-2026. Issue #15469, used by the
+black-screen defense, was created in 2022. Those samples cannot prove complaints persisted after
+that fix.
 
-Embedding files are reused because a filename exists, without validating input content/order, model
-revision, dimensions, code version, or schema
-([embedding cache](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/cluster.py#L65-L89)).
-Label caches use only the unstable cluster ID
-([label cache](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/label.py#L182-L213)).
+Firecode may record milestone/PR/release states as diagnostics, but `MISUNDERSTOOD` requires explicit
+semantic mismatch plus supported temporal/release facts.
 
-### 6. Top results were edited for one run
+### 2. System failure still becomes a business verdict
 
-Two merge groups and one exclusion are literal cluster IDs. They were added after duplicate themes
-appeared in the headline result ([manual rules](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/score.py#L46-L79)).
-Changing data or clustering makes those IDs meaningless. Merged tightness also averages only
-within-cluster cohesion and does not test separation between the merged groups.
+If the ambiguous Claude call fails, the code defaults to `UNDER-PRIORITIZED` with a rationale saying
+the model call failed. An unavailable model is not evidence of product priority. The result must be
+`REVIEW_REQUIRED`, a failed stage, or a deterministic verdict backed by independent fields.
 
-### 7. Sampling is biased and model I/O is weakly constrained
+### 3. "Confidence" restates the conclusion
 
-The 20 longest reviews favor verbosity and duplicates rather than medoids, severity, recency, or
-diversity. Source text is inserted into prompts without strong injection boundaries. JSON checks
-verify a few fields but not a full runtime schema or all enum/type/cardinality constraints
-([validation](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/src/label.py#L112-L153)).
+The score is 35% volume, 20% tightness, and 45% a fixed lookup from the assigned verdict
+([weights and map](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/score.py#L30-L48),
+[formula](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/score.py#L118-L132)).
+The module calls the result calibrated, but there are no independent labels, held-out predictions,
+Brier/ECE evidence, or reliability plot. Because nearly half the score is derived from the verdict,
+the number partly restates the answer it is supposed to defend.
 
-### 8. Documentation contradicts the executable system
+Keep the visible arithmetic idea. Reject the formula and probability-like percentage language.
 
-README says the LLM is used only for labeling and scoring uses severity and recency, while matching
-also uses Claude and the score contains neither severity nor recency
-([README](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/README.md#L18-L30)).
-The same README still describes major stages as unimplemented despite the committed pipeline.
+### 4. The headline result is curated in code
 
-### 9. The viewer is unsafe
+`EXCLUDED_CLUSTERS` removes `c_19`, and `MERGE_GROUPS` combines exact cluster IDs selected from this
+run
+([manual rules](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/score.py#L39-L80)).
+Those IDs can change after new input, seeds, or clustering. The merges also select the largest
+member's need text and the verdict with the greatest hard-coded "gap clarity," rather than rerunning
+the inference and evidence contract on the union.
 
-Generated/source fields are interpolated into `innerHTML` without escaping, allowing DOM injection
-([rendering](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/viewer/index.html#L322-L368)).
-The documented viewer command serves the repository root
-([Makefile](https://github.com/arsengspeyan/Silent-Stakeholder/blob/33b5991b1c9d1d9ac77e07549e4bc08f4c67c07e/Makefile#L11-L14)); a safe local probe exposed `/.git/HEAD` and `.env.example` as HTTP 200.
+Firecode should use a typed, audited human override ledger only when necessary: before/after stable
+IDs, author, reason, evidence, timestamp, input hash, and scope. No hidden dataset-specific constants.
 
-### 10. There is no engineering or evaluation gate
+### 5. The two largest headline gaps have no sample review cards
 
-There are no tests, CI workflows, schemas, pinned/locked dependencies, Python version, gold set,
-ablation, quote verifier, or release manifest. Syntax compilation passed; Ruff found three issues;
-pytest found no tests. A full credentialed run could not be reproduced from the repository.
+Merged entries union review IDs and issue numbers but do not attach `sample_reviews`
+([merge output](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/src/score.py#L153-L235)).
+The viewer therefore shows no review text for headline #1 (513 reviews) or #2 (309 reviews), even
+though review cards were the headline evidence improvement. IDs alone are not judge-ready proof.
+
+### 6. The defense sheet has already drifted from `gaps.json`
+
+The committed artifact's current #5 is **Game file acquisition**, 207 reviews, 71.4%,
+`MISUNDERSTOOD`; black screen is actually #11 at 63.9%. The defense quick table instead says
+**Black screen rendering**, 94 reviews, 72.9%, and its prose first labels that item
+`UNDER-PRIORITIZED` and then calls the verdict
+`MISUNDERSTOOD`
+([defense section](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/DEFENSE.md#L58-L65),
+[quick table](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/DEFENSE.md#L124-L135)).
+
+It also describes issue #18761 as active/open, while the current artifact records it as closed.
+This is direct evidence that manually maintained defense prose is unsafe after result changes.
+
+### 7. Evidence provenance remains incomplete
+
+The latest `gaps.json` now contains sample review text for unmerged gaps, but raw source inputs,
+model responses, and most intermediate artifacts are ignored. There is no input revision/license
+manifest tying the output to an exact source snapshot, no quote-back verifier, and no independent
+support check. Longest-review sampling is still biased toward verbosity rather than representative,
+severe, recent, supported, and diverse evidence.
+
+The new committed review text also introduces redistribution/privacy risk without a documented data
+license decision.
+
+### 8. IDs and caches are not content-safe
+
+Review IDs are position-derived after sorting; inserting an earlier record can renumber later
+evidence. Cluster and model caches do not cover the complete input/execution contract. A successful
+cache hit therefore does not prove that the artifact belongs to the current corpus, code, model,
+prompt, or schema.
+
+### 9. Viewer safety improved, but the serving boundary remains unsafe
+
+The escape helper covers `&`, `<`, and `>` for most displayed strings, but there is no runtime
+schema, controlled numeric fields are interpolated directly, and issue values enter links without
+strict validation. More importantly, `make viewer` serves the repository root with Python's basic
+HTTP server
+([Makefile](https://github.com/arsengspeyan/Silent-Stakeholder/blob/357c467dc72dcab8e324fd14ca2641a9a25d00ab/Makefile#L11-L14)).
+That can expose `.git`, environment files, caches, or other repository content to the local network.
+
+### 10. No engineering or evaluation gate
+
+The current tree has no test files, test script, CI workflow, runtime JSON schema, evaluation set,
+software license, dependency lock, or release manifest. Compilation or a visually plausible
+artifact would not validate the method.
 
 ## Clean-room decision
 
-**Adopt independently:** UMAP/HDBSCAN option, noise/outlier reporting, original-space cohesion,
-validated stage resume/timing, and visible score arithmetic.
+**Adopt independently now:**
 
-**Adapt:** diverse exemplar sampling; roadmap lifecycle diagnostics; a sanitized evidence report;
-typed operator override ledger if manual adjudication is necessary; content-addressed cache manifests.
+- top-five plus full-inventory presentation;
+- visible score components beside an explicitly uncalibrated score;
+- proof cards and issue links;
+- artifact-derived defense questions and quick facts.
 
-**Reject:** the exact score formula, verdict-to-confidence map, sequential evidence IDs, cluster-ID
-caches, closed-means-under-prioritized rule, failure-to-verdict fallback, hard-coded merges/exclusion,
-longest-only sampling, root HTTP server, unsafe HTML, and all literal unlicensed material.
+**Experiment after release blockers:**
+
+- seeded UMAP/HDBSCAN with noise and original-space cohesion;
+- validated stage resume, timing, and cache status;
+- diverse medoid/severity/recency evidence sampling.
+
+**Reject:**
+
+- closed milestone -> shipped -> `MISUNDERSTOOD` inference;
+- LLM failure -> business verdict;
+- verdict-derived confidence and percentage language;
+- exact cluster merges/exclusions;
+- positional IDs and incomplete cache keys;
+- longest-only sampling;
+- root-directory HTTP serving;
+- literal unlicensed code, prompts, prose, styles, data, or artifacts.
+
+## Firecode-specific acceptance tests for any adaptation
+
+1. No lifecycle claim says "shipped" without a release/merge fact and temporal ordering.
+2. A model/service failure cannot increase confidence or produce a presentable verdict.
+3. Every displayed quote resolves to the exact frozen signal and passes verification.
+4. Filters and headline/full-list views preserve canonical rank.
+5. Defense numbers are generated or checked against the exact artifact hash shown in the UI.
+6. Optional HDBSCAN reports noise, stability, cohesion, retention, runtime, and top-k overlap across
+   at least two corpora and multiple seeds before any default change.
+7. Missing or restricted evidence produces an explicit limitation, never an invented substitute.
