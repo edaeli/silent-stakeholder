@@ -196,7 +196,8 @@ Competitor reviews justify making these visible and consistency-checked, not rep
   code. Treat cache-only model runs as cache-backed, not `requested_but_no_calls`. Complete the UI's
   own skill contract: always-visible full inventory, diagnostic fields, safe state rendering,
   no-manifest fail-closed mode, and an app test. Deploy the exact reviewed commit and retain an
-  offline backup.
+  offline backup. Close `REQ-main-5` by regenerating after the lead's latest `src/gaps.py` change;
+  never weaken the stale-artifact check to make the old fixture pass.
 - **Acceptance:**
   - the committed synthetic artifact producer commit matches the final release commit
   - every top gap passes quote verification and rank arithmetic reproduction

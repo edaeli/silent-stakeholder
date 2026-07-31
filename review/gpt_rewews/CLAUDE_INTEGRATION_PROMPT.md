@@ -9,7 +9,7 @@ current product more defensible and easier to demonstrate.
 
 ## Frozen context
 
-- Firecode comparison base: `6074eedc4dc346532cd521c6cef104480f4b57fe`
+- Firecode comparison base: `b2743df3f4be80a99baf344c12d6a55a02c8edb4`
 - Arsen competitor: `812821e60d2a4c4ae1629f888c9de42e78364e8a`
 - Lilit competitor: `4f35c01f4732147eb20b35596b348bd5de860aa8`
 - Review package:
@@ -137,7 +137,8 @@ The latest audit reports these exact gaps. Confirm each against the latest base:
     diagnostic fields are hidden; one artifact state reaches unsafe HTML; missing manifest can hide
     demo provenance.
 13. No deployment configuration, URL, or previously assigned deployment owner exists.
-14. The final artifact/deployment/gate packet has not been frozen at the eventual merge commit.
+14. `REQ-main-5` confirms the checked-in demo's inference-contract hash is stale after the latest
+    `src/gaps.py` change. The final artifact/deployment/gate packet is not frozen.
 
 Also record the competitor corrections:
 
@@ -195,7 +196,7 @@ There are four people total: one lead and three members. Do not create a fifth i
 - Move the `Reliable ` rejection out of hidden behavior only through an owner-safe Lead config
   request; meanwhile disclose it in the manifest/UI.
 - After all merges, regenerate one exact synthetic release and one private real packet with pinned
-  `--as-of`, then deploy and smoke-test the exact commit.
+  `--as-of`; explicitly close `REQ-main-5`, then deploy and smoke-test the exact commit.
 
 ### Member 3 / labels and narrative (`block-e`)
 

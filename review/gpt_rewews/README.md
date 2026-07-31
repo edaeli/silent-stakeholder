@@ -8,7 +8,7 @@ each Firecode owner to do next.
 
 | Project | Immutable snapshot | State inspected |
 |---|---|---|
-| Firecode | [`6074eed`](https://github.com/GEV44/silent-stakeholder/commit/6074eedc4dc346532cd521c6cef104480f4b57fe) | Current source, tests, contracts, regenerated synthetic demo, evaluation status, and reviewed real-run findings |
+| Firecode | [`b2743df`](https://github.com/GEV44/silent-stakeholder/commit/b2743df3f4be80a99baf344c12d6a55a02c8edb4) | Current source, tests, contracts, synthetic demo, evaluation status, and reviewed real-run findings |
 | Arsen | [`812821e`](https://github.com/arsengspeyan/Silent-Stakeholder/commit/812821e60d2a4c4ae1629f888c9de42e78364e8a) | All 17 tracked files, 14 commits, current output/viewer/defense, source, and latest explanation |
 | Lilit | [`4f35c01`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/4f35c01f4732147eb20b35596b348bd5de860aa8) | All 35 tracked files, 11 commits, 3,200-review input, committed output, UI, pipeline, and new critic |
 
@@ -172,8 +172,10 @@ Do not spend the remaining time redoing these:
 11. **The UI still hides useful existing fields.** There is no always-visible full inventory or app
     test; challenge mode is lexical; score breakdown, weakest assumption, filter counts, and verdict
     stability are not rendered; one artifact-derived state still reaches unsafe HTML.
-12. **The final release is not frozen or deployed.** There is no hosting configuration/URL/owner,
-    real restricted packets remain private, and the latest gates predate the newest fixes.
+12. **The final release is not frozen or deployed.** `REQ-main-5` confirms the checked-in demo's
+    inference-contract hash is stale after the latest `src/gaps.py` fix. There is no hosting
+    configuration/URL/owner, real restricted packets remain private, and the latest gates predate
+    the newest fixes.
 
 ## Recommended 12-hour order
 
