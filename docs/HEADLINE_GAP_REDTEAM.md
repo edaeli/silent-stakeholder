@@ -1,6 +1,18 @@
 # Red-team of the headline gap — all three attacks, and what survived
 
-**2026-08-01, block-e.** Read this before the demo. The project now ships **one**
+**2026-08-01, block-e.** Read this before the demo.
+
+> **Re-verified against current `main` (2026-08-01, run `out/wp-current`).** Four
+> upstream commits touched `gaps.py` after these audits, which tripped the
+> staleness banner. Re-ran: **all six verdicts identical**, headline gap still
+> `Ge8ce84f342e3`, still 398 verified quotes. So every conclusion below holds.
+>
+> Two numbers moved, both favourably, because the lead implemented `REQ-E-08` in
+> `3c772bc`: the job probe lost the preposition `acros`, and the headline gap's
+> coverage margin **widened from 0.393 to 0.481** (symptom 0.536→0.671, job
+> 0.143→0.190). Where §3 below quotes the old probe and the `acros` coincidences,
+> that is the pre-fix state and is retained because it is the evidence that
+> motivated the fix. The project now ships **one**
 MISUNDERSTOOD verdict on the real corpus, so it is a single point of failure. It
 was attacked three ways. **It survived all three, and two of them made it
 stronger.** One new defect was found in the process.

@@ -1,5 +1,19 @@
 # REQ-E-08 — the job probe has REQ-E-03's defect, and its failure mode is invisible
 
+> ## ✅ IMPLEMENTED by the lead in `3c772bc` — "Apply REQ-E-03's remedy to the job probe as well"
+>
+> Verified 2026-08-01 by re-running the real corpus against current `main`. The
+> job probe for the headline gap went from
+> `['preserve', 'transition', 'acros', 'edit']` to
+> `['preserve', 'transition', 'edit']` — **`acros`, the preposition, is gone**,
+> which was request #2 in this contract ("exclude closed-class function words").
+>
+> Effect on the headline verdict: coverage moved from symptom 0.536 / job 0.143 to
+> **symptom 0.671 / job 0.190**, so the margin widened from 0.393 to **0.481**.
+> The verdict is better supported than when this was filed, and all six verdicts
+> are unchanged. Kept for the record and for the third request below, which is
+> still open.
+
 **Raised by:** Block E · **To:** lead (`src/gaps.py`, `config/pipeline.json`)
 **Severity:** medium-high — no known false verdict today, but the failure it causes cannot be reviewed
 **Evidence:** `docs/HEADLINE_GAP_REDTEAM.md` §3
@@ -82,3 +96,16 @@ unaffected and no shipped output is currently wrong. What is demonstrated is tha
 the mechanism admits the same coincidences on the job side, that two hits on one
 item would be sufficient, and that if it happened there would be nothing in the
 artifacts to notice.
+
+
+---
+
+## Still open after `3c772bc`: request 3, the whole-roadmap diagnostic
+
+Requests 1 and 2 are addressed. Request 3 — *record `job_coverage` computed over
+the whole roadmap, not only the candidate pool, in `metadata.framing`* — is not,
+and it is the one that makes the claim auditable without repeating this exercise
+by hand. Without it, "no item covers the job" remains a statement about 10 of 774
+items in the artifact, and verifying it requires the ad-hoc scan in
+`docs/HEADLINE_GAP_REDTEAM.md` §3. Low cost: one extra pass over a term-set list
+already built.

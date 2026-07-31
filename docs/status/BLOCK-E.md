@@ -485,6 +485,42 @@ the offline path was not tested with networking physically off; and **nobody has
 read the five-minute script aloud against the live UI with a timer.** That last
 one is the only remaining item that a document cannot fix.
 
+## 🔄 Staleness banner fired on my run — re-verified, all conclusions hold
+
+The repo owner opened the explorer and hit block-d's stale-artifact banner. It was
+**correct**, and worth heeding: four upstream commits touched `src/gaps.py` after
+I generated `out/wp-st2`, which is what all four of my audits ran against.
+
+Diagnosed with the project's own hash algorithm (`app.py:163`, `name\0content\0`
+per file, sorted — my first manual guess at it was wrong):
+
+| run | config hash | code hash |
+|---|---|---|
+| `out/wp-st2` (my audits) | OK | **STALE** |
+| `out/` — **the run `docs/SLIDES.md` presents** | **STALE** | **STALE** |
+| `out/wp-current` (re-run today) | OK | OK ✅ |
+
+**Re-ran. All six verdicts identical**, headline gap still `Ge8ce84f342e3`, still
+398 verified quotes. So every audit conclusion holds — nothing needs redoing.
+
+**And `REQ-E-08` has been implemented** (lead, `3c772bc` "Apply REQ-E-03's remedy
+to the job probe as well"). Visible in the output: the job probe went from
+`['preserve','transition','acros','edit']` to `['preserve','transition','edit']` —
+**the preposition `acros` is gone**, which was request #2 in that contract. Effect
+on the headline gap: coverage margin **widened from 0.393 to 0.481** (symptom
+0.536→0.671, job 0.143→0.190). The verdict is better supported than when I
+audited it. Contract marked implemented; request #3 (record whole-roadmap
+`job_coverage` in `metadata.framing`) is still open and is the one that makes the
+"no item covers the job" claim auditable without redoing the scan by hand.
+
+**Worth the lead's attention: `out/` is stale on *both* hashes**, and it is the run
+the deck presents. So the deck quotes numbers from a doubly-stale run, on top of
+the run-mismatch already filed as `REQ-E-02`. Anything presented from `out/` should
+be regenerated first.
+
+Explorer is now pinned to `out/wp-current` via `FIRECODE_OUTPUT_DIR` and the banner
+is clear.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
