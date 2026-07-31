@@ -48,6 +48,48 @@ That is the exact failure the evidence contract exists to prevent, arriving
 through the one door it does not guard: the contract verifies that cited
 evidence is *real*, not that the need *derived from* it is faithful to it.
 
+## Replicated on an MIT-licensed corpus — 4 of 4 needs fabricated
+
+The PPSSPP evidence above is real but cannot be quoted freely (that corpus's
+licence is unresolved). So the same hypothesis was re-tested on
+`Kerassy/trustpilot-reviews-123k` — **MIT-licensed**, therefore publishable —
+now cached at `data/raw/licensed/` (gitignored).
+
+600 complaints (≤2 stars) sampled across **22 categories / 468 companies** of
+retail and services: clothing, restaurants, travel, utilities. Nothing in this
+corpus is software, let alone a publishing tool. `infer_needs` produced 4 needs,
+7 clusters dropped as unnameable, and **every single need is WordPress
+vocabulary**:
+
+| cluster's own extracted aspects | need title the namer asserted |
+|---|---|
+| `customer, service, delivery, they, your, order` (63 reviews) | **"Dependable account and self-hosted access"** |
+| `they, company, money` (40) | **"Recoverable media uploads"** |
+| `order, received, experience, they, there, your` (31) | **"Actionable engagement notifications"** |
+| `they, them, emails, time, which` (28) | **"Lossless drafting and publishing"** |
+
+With JTBDs to match — the delivery/customer-service cluster was given *"users
+need to open every authorized site without repeated authentication failures"*
+and the symptom *"Users cannot reliably sign in or connect self-hosted sites."*
+
+There is no site, no authentication, no self-hosting and no publishing anywhere
+in a corpus of complaints about late parcels. **4 of 4 = a 100% fabrication
+rate**, versus 1 of 2 on PPSSPP. Note also what the aspects are: `they`, `your`,
+`them`, `which` — generic English pronouns. The namer had *nothing*
+domain-bearing to work with and still asserted a confident, fluent product need
+over 63 citations.
+
+This is the strongest available evidence for this defect, and the only version of
+it we may quote publicly. It also disposes of the "PPSSPP is a niche gaming
+corpus" objection: the behaviour is not specific to emulators, it is what the
+namer does to **any** corpus outside its lookup table.
+
+Reproduce: `data/raw/licensed/trustpilot_reviews_mit.parquet`, sample ≤2-star
+reviews, `infer_needs(config=NeedConfig(cluster_similarity=0.26,
+min_cluster_size=3, llm_samples=1))`. Probe script is in block-e's scratchpad
+(block-e may not commit `.py`); it is ~60 lines and follows the same pattern as
+the repo's own `verify_junk_needs_fix.py`.
+
 ## Why this is more dangerous than `Reliable hai`
 
 `Reliable hai` is self-evidently broken — a judge reads it and knows the
