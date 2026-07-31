@@ -4,7 +4,7 @@
     "label_count": 0,
     "status": "uncalibrated_evidence_score_not_probability"
   },
-  "code_version": "bfb5613a48715538b1919879ca982af9d0e7d673",
+  "code_version": "dd3812e553860800cd697b5186e733afdeacc82d",
   "counts": {
     "candidate_gaps": 4,
     "needs": 4,
@@ -18,7 +18,7 @@
     "model": null,
     "requested_backend": "hashing"
   },
-  "generated_at": "2026-07-31T17:25:08.511511+00:00",
+  "generated_at": "2026-07-31T20:30:28.544076+00:00",
   "inputs": {
     "roadmap_sha256": "2abcf10304e11f74c848c1efe14687aff2c506664fbf2cb24d168a74ccdc365f",
     "signals_sha256": "d2579b4667dbbae187fce33c5ed52688929ffbd4f2b3cdd3e0dd601a924a62f1"
@@ -42,8 +42,8 @@
       "src/gaps.py",
       "src/verify.py"
     ],
-    "inference_contract_sha256": "dde0184b54823d66dea64231477b5abf49745978bdd3fef0a86010d55c0961f5",
-    "pipeline_config_sha256": "03960dabf9b4dd6b9b8ecf7af396ef4b16fb2a1db193d1490c0d711b09466972",
+    "inference_contract_sha256": "5e2a9c6b1e4e922763bbd4719b3518b938d85f8bda71a607aeafdfafbe2827a1",
+    "pipeline_config_sha256": "d4ac9ee65e9348d5cc140757d777539551ea9dff3cf812abbda373a364ea5d0c",
     "random_seed": 42
   },
   "schema_version": "1.0",
@@ -58,7 +58,7 @@
       "end": "2026-06-15T09:00:00+00:00",
       "start": "2026-06-15T09:00:00+00:00"
     },
-    "product": "ExamplePress for Android (synthetic)",
-    "public_planning_proxy": true
+    "public_planning_proxy": true,
+    "product": "ExamplePress for Android (synthetic)"
   }
 }

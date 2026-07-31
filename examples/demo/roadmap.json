@@ -1,4 +1,5 @@
 {
+  "schema_version": "1.0",
   "mode": "demo_fixture",
   "roadmap": [
     {
@@ -172,6 +173,5 @@
       "type": "issue",
       "updated_at": "2026-05-20T00:00:00Z"
     }
-  ],
-  "schema_version": "1.0"
+  ]
 }
