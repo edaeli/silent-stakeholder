@@ -55,26 +55,51 @@ Run: `src.run analyze --input-dir data/processed/wordpress-open --as-of
 2026-08-01T00:00:00Z`, offline/deterministic, 2,974 signals × 774 roadmap items.
 **Supersedes every 21/13/0 and 34-need figure still in the docs.**
 
-| # | Latent need | Verdict | Evidence score | Priority proxy | Rank score | Signals | Neg share | Sym cov | Job cov |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Dependable account and self-hosted access | IGNORED | 0.702 | 13.28 | **9.320** | 106 | 0.887 | 0.460 | 0.216 |
-| 2 | Lossless drafting and publishing | IGNORED | 0.651 | 12.36 | 8.043 | 484 | 0.624 | 0.424 | 0.143 |
-| 3 | Recoverable media uploads | UNDER-PRIORITIZED | 0.648 | 11.47 | 7.436 | 120 | 0.708 | 0.284 | 0.203 |
-| 4 | Flexible mobile formatting and customization | UNDER-PRIORITIZED | 0.697 | 9.10 | 6.345 | 40 | 0.475 | 0.102 | 0.102 |
-| 5 | Unambiguous multi-site management | UNDER-PRIORITIZED | 0.651 | 9.34 | 6.087 | 45 | 0.533 | 0.175 | 0.434 |
+*Regenerated after the `coh` feature landed — supersedes the earlier
+0.702/9.320 figures, which predate it.*
+
+| # | Latent need | Verdict | Evidence score | Priority proxy | Rank score | Signals | Neg share | Cohesion |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Dependable account and self-hosted access | IGNORED | 0.618 | 13.28 | **8.198** | 106 | 0.887 | 0.122 |
+| 2 | Lossless drafting and publishing | IGNORED | 0.557 | 12.36 | 6.882 | 484 | 0.624 | 0.106 |
+| 3 | Recoverable media uploads | UNDER-PRIORITIZED | 0.559 | 11.47 | 6.410 | 120 | 0.708 | 0.125 |
+| 4 | Flexible mobile formatting and customization | UNDER-PRIORITIZED | 0.593 | 9.10 | 5.397 | 40 | 0.475 | **0.043** |
+| 5 | Unambiguous multi-site management | UNDER-PRIORITIZED | 0.569 | 9.34 | 5.321 | 45 | 0.533 | 0.155 |
 
 6 gaps total, 5 ranked. **3 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD.**
 `calibrated_confidence` is `null` by design — no adjudicated labels, so we
 report an evidence score and say so.
 
 **Answer to "why is #1 first?"** — verbatim from the artifact:
-`priority proxy 13.28 × evidence score 0.702 = 9.320; not a probability`.
+`priority proxy 13.28 × evidence score 0.618 = 8.198; not a probability`.
+Every gap now also carries `metadata.score_breakdown`: each feature's value,
+weight, and contribution, the intercept, the logit, and the sigmoid — so the
+arithmetic on screen is the arithmetic in the pipeline, not a re-derivation.
 
 **The stronger point to make with this table:** #1 rests on **106** signals
 while #2 rests on **484**. If we ranked by frequency, #2 would lead. #1 wins on
 *intensity* — an 0.887 negative share against #2's 0.624 — which is exactly the
 claim that we rank inferred need, not complaint volume. That single comparison
 is the best available rebuttal to "you just counted complaints."
+
+**Counterevidence makes the same point a second, independent way.** Every gap
+now carries `metadata.counterevidence` — the cited signals that read *positive*
+about the same area, named rather than merely counted:
+
+| # | need | dissent | share of cited |
+|---|---|---|---|
+| 1 | Dependable account and self-hosted access | 12 | **11.3%** |
+| 2 | Lossless drafting and publishing | 144 | 29.8% |
+| 3 | Recoverable media uploads | 37 | 30.8% |
+| 4 | Flexible mobile formatting and customization | 3 | 7.5% |
+| 5 | Unambiguous multi-site management | 11 | 24.4% |
+
+So #2 has **4.5× the volume of #1 and nearly 3× the dissent rate**. #1 leads on
+volume-adjusted intensity *and* on evidence cleanliness. Two independent
+measures, same answer.
+
+These are already folded into `cons`; listing them lets a reader check we did
+not cherry-pick, which counting alone never proves.
 
 **Weakest row, say it before a judge finds it:** #4 has only 40 supporting
 signals and a 0.475 negative share — the thinnest evidence in the top five, and
@@ -122,6 +147,79 @@ it). Spend ~20 of them adjudicating **"is this need genuinely absent from the
 roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
 fit `low` defensibly and convert the biggest hole above into a strength. It is
 worth more than any other labelling we could do.
+
+## 🎯 Each verdict now carries its own flip margin
+
+`metadata.verdict_stability` gives, per gap, the distance to the decision
+boundary, what the verdict would become on the other side, and a `borderline`
+flag. The gate is `low`, and because the tree tests `similarity < low` first,
+the flip point is exactly `similarity` — closed form, not searched.
+
+| # | verdict | | margin | would become |
+|---|---|---|---|---|
+| 1 | IGNORED | **BORDERLINE** | 0.0348 | UNDER-PRIORITIZED |
+| 2 | IGNORED | firm | 0.0770 | UNDER-PRIORITIZED |
+| 3 | UNDER-PRIORITIZED | firm | 0.0782 | IGNORED |
+| 4 | UNDER-PRIORITIZED | **BORDERLINE** | 0.0046 | IGNORED |
+| 5 | UNDER-PRIORITIZED | **BORDERLINE** | 0.0019 | IGNORED |
+
+**MISUNDERSTOOD is exempt by construction** — it is decided by one-sided framing
+coverage, which no `low` value can move. That is a real structural advantage of
+the framing gate over the similarity gate, and it is now visible per gap rather
+than asserted in prose.
+
+Say the distinction precisely, because a judge will otherwise infer the stronger
+claim: **the ranking is robust; three of the five verdict labels are not.** Rank
+order comes from the priority proxy (span 7.1–13.3) and the evidence score, so
+none of these margins move a gap's position in the list.
+
+## 🪤 Every gap now names its own weakest assumption — and the answer is uncomfortable
+
+`metadata.weakest_assumption` derives each gap's most fragile input from measured
+fields only, with what would have to change to retire it. On the shipping run:
+
+| # | weakest assumption | value |
+|---|---|---|
+| 1 | verdict sits near the similarity gate | margin **0.0348** |
+| 2 | large minority of cited evidence disagrees | 29.8% |
+| 3 | large minority of cited evidence disagrees | 30.8% |
+| 4 | verdict sits near the similarity gate | margin **0.0046** |
+| 5 | verdict sits near the similarity gate | margin **0.0019** |
+
+**Three of five verdicts sit within 0.035 of the gate; one is within 0.002.**
+Combined with the sensitivity table above — where ±0.08 inverts the whole split —
+this says plainly that the IGNORED/UNDER-PRIORITIZED assignment is the least
+robust thing we ship.
+
+It does **not** undermine the ranked list: rank order is driven by the priority
+proxy (span 7.1–13.3) and evidence score, not by which side of the gate a gap
+falls on. But it does mean **the verdict label is softer than the ranking**, and
+we should say so before a judge derives it.
+
+**Stage answer:** *"Rank order is robust; the verdict label on three of these is
+not. Here is each gap's margin to the gate, which we compute and publish. Fixing
+it needs adjudicated labels — the same gap that keeps our confidence
+uncalibrated. We would rather show you the margin than a verdict that looks
+firmer than it is."*
+
+This is the strongest argument yet for spending Block E's labels on gate-fitting
+rather than calibration.
+
+## ⚖️ Cohesion: what it does and does not tell you
+
+`coh` = mean pairwise cosine over a gap's cited signals, in the **original**
+embedding space. Added because `div`/`selfc`/`agree` are constant here, leaving
+the score almost no range. It varies (spread 0.231, second only to `cons`) and
+cut dead weight from 57.9% → **47.8%**.
+
+**Limitation, and we say it first: cohesion measures tightness, not validity.**
+The junk need "Reliable more" scores **highest** (0.274) — a small cluster of
+near-identical vacuous text is still tight. It does correctly flag our weakest
+real gap: #4 at **0.043**, the one whose evidence is genuinely scattered.
+
+So read it as *"are these signals talking about the same thing?"* — never as
+*"is this need real?"* Those are different questions and only the first is
+answered here.
 
 ## 🔬 What the evidence score is actually made of (pre-empt this question)
 

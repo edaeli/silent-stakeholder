@@ -50,6 +50,30 @@
 This repository implements **The Silent Stakeholder**: find the top evidence-backed latent user
 needs that a real product roadmap ignores, under-prioritizes, or misunderstands.
 
+## Who this is for — design every surface for them
+
+**Engineering and product teams**: the people building software, who need to see
+where what they shipped diverges from what users actually need. Not researchers,
+not executives. That audience has three consequences everyone must design to:
+
+1. **A gap is only useful if it implies work.** "Users can't reliably sign in"
+   is an observation; a PM needs to know it maps to *these* signals, *this*
+   open issue, and *this* priority decision. Every gap must land next to the
+   roadmap artifact it concerns.
+2. **They will challenge it in their own backlog's terms.** They know their
+   issue tracker better than we do. Cite issue numbers, milestones, labels, and
+   priority metadata — the objects already on their board — not our internal
+   vocabulary. Our verdict names must map cleanly onto their triage decisions:
+   IGNORED = not on the board, UNDER-PRIORITIZED = on the board and parked,
+   MISUNDERSTOOD = on the board aimed at the wrong thing.
+3. **They are the most skeptical possible reader.** This audience has seen
+   dashboards assert priorities with no provenance. Every number must open into
+   the mechanism that produced it, and every limitation we know about must be
+   stated by us first. That is why the artifacts disclose unfitted thresholds,
+   constant features, and uncalibrated confidence rather than hiding them.
+
+A finding this audience cannot act on, argue with, or trace is not a finding.
+
 ## Data distribution boundary
 
 The review dataset has no confirmed redistribution license. Never stage, commit, or publish

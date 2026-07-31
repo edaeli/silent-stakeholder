@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import numpy as np
+import pytest
 
 from src.gaps import (
     GapThresholds,
@@ -457,3 +458,102 @@ def test_thresholds_are_tunable_from_labeled_examples():
     )
     assert tuned.low == 0.2
     assert metrics["accuracy"] == 1.0
+
+
+def test_tuning_reports_out_of_fold_accuracy_not_just_in_sample():
+    """The number we quote must not be scored on the rows it was fitted to.
+
+    docs/EVALUATION_PROTOCOL.md forbids tuning and reporting on the same
+    examples. With a grid this size, in-sample accuracy largely measures how
+    many rows the search could memorize.
+    """
+
+    # Deliberately noisy: two rows at the same similarity carry opposite labels,
+    # so no threshold can separate them and honest held-out accuracy must fall
+    # below the in-sample figure.
+    examples = [
+        {"similarity": 0.10, "label": "IGNORED"},
+        {"similarity": 0.20, "label": "IGNORED"},
+        {"similarity": 0.55, "priority_is_low": True, "label": "UNDER-PRIORITIZED"},
+        {"similarity": 0.55, "priority_is_low": True, "label": "IGNORED"},
+        {"similarity": 0.80, "label": "COVERED"},
+        {"similarity": 0.90, "label": "COVERED"},
+    ]
+    _, metrics = tune_thresholds(examples, folds=3)
+
+    assert "cv_accuracy" in metrics
+    assert metrics["folds"] == 3.0
+    assert metrics["examples"] == 6.0
+    assert 0.0 <= metrics["cv_accuracy"] <= 1.0
+    # The optimism gap must be visible, not hidden.
+    assert metrics["cv_accuracy"] <= metrics["accuracy"]
+
+
+def test_tuning_still_returns_thresholds_when_folds_exceed_rows():
+    """Two labels is not enough to cross-validate meaningfully, but it must not crash."""
+
+    tuned, metrics = tune_thresholds(
+        [
+            {"similarity": 0.1, "label": "IGNORED"},
+            {"similarity": 0.9, "label": "COVERED"},
+        ],
+        low_grid=[0.2],
+        high_grid=[0.6],
+        folds=10,
+    )
+    assert tuned.low == 0.2
+    assert metrics["examples"] == 2.0
+
+
+def test_verdict_stability_reports_the_flip_point_and_direction():
+    """A verdict near the gate must say so, and say what it would become."""
+
+    from src.gaps import verdict_stability
+
+    thresholds = GapThresholds(low=0.38, high=0.62)
+    # Just above the gate, low-priority match -> UNDER-PRIORITIZED, but barely.
+    near = verdict_stability(
+        similarity=0.39,
+        low_priority=True,
+        verdict="UNDER-PRIORITIZED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert near["borderline"] is True
+    assert near["margin_to_flip"] == pytest.approx(0.01)
+    assert near["flips_to"] == "IGNORED"
+    assert near["governing_gate"] == "low"
+
+    # Comfortably below the gate -> IGNORED, and not borderline.
+    far = verdict_stability(
+        similarity=0.10,
+        low_priority=True,
+        verdict="IGNORED",
+        framing=None,
+        thresholds=thresholds,
+    )
+    assert far["borderline"] is False
+    assert far["flips_to"] == "UNDER-PRIORITIZED"
+
+
+def test_framing_backed_verdicts_are_immune_to_the_similarity_gate():
+    """MISUNDERSTOOD is decided by coverage, so no `low` value can move it."""
+
+    from src.gaps import verdict_stability
+
+    report = verdict_stability(
+        similarity=0.01,
+        low_priority=False,
+        verdict="MISUNDERSTOOD",
+        framing={"misunderstood": True},
+        thresholds=GapThresholds(low=0.38, high=0.62),
+    )
+    assert report["borderline"] is False
+    assert report["margin_to_flip"] is None
+    assert report["governing_gate"] == "framing_coverage"
+
+
+def test_detect_gaps_publishes_verdict_stability():
+    gaps = _detect([_framed_need()], [_symptom_item(), _filler_item()])
+    stability = gaps[0]["metadata"]["verdict_stability"]
+    assert "borderline" in stability and "note" in stability

@@ -8,10 +8,10 @@
     "note": "Deterministic offline default. Shipped runs use hashing so results are byte-reproducible with no model download; sentence-transformers is selectable via --embedding. The MISUNDERSTOOD verdict is deliberately backend-invariant: the embedding only selects candidates, a lexical coverage rule decides the verdict."
   },
   "clustering": {
-    "backend": "hdbscan",
-    "fallback_backend": "kmeans",
+    "backend": "minibatch-kmeans",
     "min_cluster_size": 15,
-    "min_samples": 5
+    "min_samples": 5,
+    "note": "Describes what src/needs.py:cluster_signals ACTUALLY runs. Corpora of >=100 signals use seeded MiniBatchKMeans (k = clamp(sqrt(n/2), 8, 80)); smaller sets use greedy cosine agglomeration at similarity_threshold. This key previously read 'hdbscan', which never executed on the 2,974-signal run - HDBSCAN would keep noise as -1 instead of force-assigning every signal to a theme, and adopting it is a measured comparison (multi-seed cluster count, noise share, cohesion, top-k overlap), not a config edit. Tracked as future work rather than claimed here."
   },
   "gap_thresholds": {
     "low": 0.38,
@@ -40,8 +40,10 @@
       "rec": 0.0,
       "cons": 1.0,
       "selfc": 1.25,
-      "agree": 1.0
-    }
+      "agree": 1.0,
+      "coh": 1.0
+    },
+    "weight_note": "coh (evidence cohesion) is weighted at 1.0, matching cons and vol. It is included because it genuinely varies per gap on this corpus, unlike div/selfc/agree which are constant here - see metadata.feature_diagnostics on every gap, which names them. sent and rec stay at 0.0: they are priority diagnostics, not evidence that a gap is real."
   },
   "verification": {
     "fuzzy_quote_threshold": 0.92,
