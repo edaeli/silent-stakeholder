@@ -4,19 +4,20 @@
   "pairs": [
     {
       "pair_id": "P001",
-      "need_id": "N000003",
-      "latent_need": "Recoverable background media workflows",
-      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
-      "symptom": "Batch uploads block editing and restart after failure.",
-      "roadmap_id": "R000001",
-      "roadmap_title": "Show a warning when network is unavailable",
-      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "need_id": "N40b7cd57d8e2",
+      "latent_need": "Unambiguous multi-site management",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "symptom": "Site selection and management are unreliable or ambiguous.",
+      "roadmap_id": "Raebda058d8ab",
+      "roadmap_title": "Fit more text in Activity Log events",
+      "roadmap_body": "Would be great to have more text visible for activities in the Activity log.\r\n\r\nFor example setting changed events aren't that long and would probably fit if there would be just little bit more space:\r\n\r\n<img src=\"https://user-images.githubusercontent.com/87168/41352269-aee06c0c-6f21-11e8-83d7-a384c159a3bc.png\" width=\"320\">\r\n\r\nThe same for other simple events like \"Update avail...\"\r\n\r\n\r\n| Step 1 |",
       "roadmap_labels": [
-        "editor",
-        "enhancement"
+        "[Type] Enhancement",
+        "Activity Log",
+        "Design Needed"
       ],
-      "roadmap_milestone": "Future",
-      "roadmap_priority": "backlog",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -36,18 +37,19 @@
     },
     {
       "pair_id": "P002",
-      "need_id": "N000003",
-      "latent_need": "Recoverable background media workflows",
-      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
-      "symptom": "Batch uploads block editing and restart after failure.",
-      "roadmap_id": "R000002",
-      "roadmap_title": "Refresh site switcher colors",
-      "roadmap_body": "Update visual styling in the site picker.",
+      "need_id": "Nb3b67903d9ba",
+      "latent_need": "Reliable more",
+      "jtbd": "When using the product, users need to complete more reliably so they can finish their work without interruption.",
+      "symptom": "Users report problems with more.",
+      "roadmap_id": "R38e28fd99001",
+      "roadmap_title": "Save posts for later [Phase 3] - Prevent deletion of bookmarked posts",
+      "roadmap_body": "Some rows in the ReaderPostTable are deleted in some cases -> make sure bookmarked posts don't get deleted\r\n- modify the ReaderPostTable.purge(..) method\r\n- check deletePostsBeforeGapMarkerForTag(..) method and make necessary changes so bookmarked posts don't get deleted",
       "roadmap_labels": [
-        "design"
+        "[Type] Task",
+        "Reader"
       ],
       "roadmap_milestone": "(none)",
-      "roadmap_priority": "unplanned",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -67,19 +69,19 @@
     },
     {
       "pair_id": "P003",
-      "need_id": "N000001",
-      "latent_need": "Trustworthy offline-first drafting",
-      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
-      "symptom": "Draft changes disappear across network transitions.",
-      "roadmap_id": "R000001",
-      "roadmap_title": "Show a warning when network is unavailable",
-      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "need_id": "Nd0c2bd047896",
+      "latent_need": "Dependable account and self-hosted access",
+      "jtbd": "When using the product, users need to open every authorized site without repeated authentication failures.",
+      "symptom": "Users cannot reliably sign in or connect self-hosted sites.",
+      "roadmap_id": "Ra564e1f1788a",
+      "roadmap_title": "Pages Search should clear contents on multiple configuration changes",
+      "roadmap_body": "### Expected behavior\r\nWhen navigating through site parent searching, it is expected that X will clear the search text across configuration changes.\r\n\r\n### Actual behavior\r\nAlthough X will clear contents after configuration change, a second configuration change causes the search query text to reshow\r\n\r\n### Steps to reproduce the behavior\r\n- Navigate to Site Pages\r\n- Tap on search\r\n- Type some text",
       "roadmap_labels": [
-        "editor",
-        "enhancement"
+        "[Type] Bug",
+        "Posts + Pages"
       ],
-      "roadmap_milestone": "Future",
-      "roadmap_priority": "backlog",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -99,19 +101,20 @@
     },
     {
       "pair_id": "P004",
-      "need_id": "N000002",
-      "latent_need": "Unambiguous multi-site workspace identity",
-      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
-      "symptom": "Users act in the wrong site after switching.",
-      "roadmap_id": "R000001",
-      "roadmap_title": "Show a warning when network is unavailable",
-      "roadmap_body": "Add a banner to the editor when connectivity drops.",
+      "need_id": "Nee9f99f660e2",
+      "latent_need": "Flexible mobile formatting and customization",
+      "jtbd": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.",
+      "symptom": "Mobile editing lacks needed formatting, theme, or layout controls.",
+      "roadmap_id": "Rf95c35a2a4b3",
+      "roadmap_title": "ccTLD registration occasionally fails",
+      "roadmap_body": "See internal ref: pc8HXX-ZF-p2#comment-812 @ point `6`\r\n\r\n### Expected behavior\r\nCountry Code Top-Level Domains (ccTLD) are registered error-free, like the common well-known TLDs.\r\n\r\n### Actual behavior\r\nWe're occasionally getting failures when some ccTLD are registered via the app. For example, in the case of Canadian domains (ie. `.ca`) the failures occur because the 'Canadian presence' field is",
       "roadmap_labels": [
-        "editor",
-        "enhancement"
+        "[Pri] Low",
+        "[Type] Bug",
+        "Domains"
       ],
-      "roadmap_milestone": "Future",
-      "roadmap_priority": "backlog",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -131,18 +134,21 @@
     },
     {
       "pair_id": "P005",
-      "need_id": "N000002",
-      "latent_need": "Unambiguous multi-site workspace identity",
-      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
-      "symptom": "Users act in the wrong site after switching.",
-      "roadmap_id": "R000003",
-      "roadmap_title": "Display media upload progress",
-      "roadmap_body": "Show progress for each queued image.",
+      "need_id": "Nee9f99f660e2",
+      "latent_need": "Flexible mobile formatting and customization",
+      "jtbd": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.",
+      "symptom": "Mobile editing lacks needed formatting, theme, or layout controls.",
+      "roadmap_id": "Rfd5be6fa4e1a",
+      "roadmap_title": "History: Initial revision is not recorded",
+      "roadmap_body": "**Related:**\r\n- https://github.com/Automattic/wp-calypso/issues/64963\r\n- https://github.com/wordpress-mobile/WordPress-iOS/issues/19150\r\n\r\n### Expected behavior\r\n- The initial revision exists in the app and on the web\r\n- The behavior matches the web\r\n\r\n### Actual behavior\r\n- The initial revision is lost and only the second revision and after are recorded\r\n\r\n### Steps to reproduce the behavior\r\n\r\n_",
       "roadmap_labels": [
-        "media"
+        "[Pri] Medium",
+        "[Type] Bug",
+        "Posting/Editing",
+        "Revisions / History"
       ],
-      "roadmap_milestone": "Next release",
-      "roadmap_priority": "active",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -162,18 +168,20 @@
     },
     {
       "pair_id": "P006",
-      "need_id": "N000001",
-      "latent_need": "Trustworthy offline-first drafting",
-      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
-      "symptom": "Draft changes disappear across network transitions.",
-      "roadmap_id": "R000002",
-      "roadmap_title": "Refresh site switcher colors",
-      "roadmap_body": "Update visual styling in the site picker.",
+      "need_id": "N3d4890b45c08",
+      "latent_need": "Recoverable media uploads",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "symptom": "Media uploads fail, stall, or block the publishing workflow.",
+      "roadmap_id": "Re55b03567d58",
+      "roadmap_title": "Posts: Enable Shortlinks",
+      "roadmap_body": "A user got in touch in 2015507-zen to suggest we add a url shortener.\r\nJetpack and WordPress.com already include shortlinks in wp-admin and more recently in Gutenberg: https://github.com/Automattic/wp-calypso/issues/29221\r\nPerhaps we could add access to wp.me for shortlinks.",
       "roadmap_labels": [
-        "design"
+        "[Status] Stale",
+        "[Type] Enhancement",
+        "Posting/Editing"
       ],
       "roadmap_milestone": "(none)",
-      "roadmap_priority": "unplanned",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -193,18 +201,19 @@
     },
     {
       "pair_id": "P007",
-      "need_id": "N000003",
-      "latent_need": "Recoverable background media workflows",
-      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
-      "symptom": "Batch uploads block editing and restart after failure.",
-      "roadmap_id": "R000003",
-      "roadmap_title": "Display media upload progress",
-      "roadmap_body": "Show progress for each queued image.",
+      "need_id": "Nf6deac3288a6",
+      "latent_need": "Lossless drafting and publishing",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
+      "symptom": "Draft or page changes fail to save, sync, or publish reliably.",
+      "roadmap_id": "Rbd8b0d85daed",
+      "roadmap_title": "[Reader IA][Tags] Implement manage subscribed tags screen actions",
+      "roadmap_body": "pcdRpT-4tr-p2\r\n\r\nSimilar to https://github.com/wordpress-mobile/WordPress-Android/issues/19615\r\n\r\nDepends on https://github.com/wordpress-mobile/WordPress-Android/issues/19609\r\n\r\n- Implement subscribe/unsubscribe actions;\r\n- Implement back button action;\r\n\r\n<img width=\"392\" alt=\"Screenshot 2023-11-10 at 8 47 28 PM\" src=\"https://github.com/wordpress-mobile/WordPress-Android/assets/14964993/25eea760",
       "roadmap_labels": [
-        "media"
+        "[Type] Task",
+        "Reader"
       ],
-      "roadmap_milestone": "Next release",
-      "roadmap_priority": "active",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -224,18 +233,20 @@
     },
     {
       "pair_id": "P008",
-      "need_id": "N000001",
-      "latent_need": "Trustworthy offline-first drafting",
-      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
-      "symptom": "Draft changes disappear across network transitions.",
-      "roadmap_id": "R000003",
-      "roadmap_title": "Display media upload progress",
-      "roadmap_body": "Show progress for each queued image.",
+      "need_id": "Nee9f99f660e2",
+      "latent_need": "Flexible mobile formatting and customization",
+      "jtbd": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.",
+      "symptom": "Mobile editing lacks needed formatting, theme, or layout controls.",
+      "roadmap_id": "Rb02ddf0d01a6",
+      "roadmap_title": "ViewPager2 and RTL support.",
+      "roadmap_body": "During the review of this [PR](https://github.com/wordpress-mobile/WordPress-Android/pull/11301) related to RTL support, [it was pointed out](https://github.com/wordpress-mobile/WordPress-Android/pull/11301#pullrequestreview-359281310 ) that among other things, the new [ViewPager2](https://developer.android.com/jetpack/androidx/releases/viewpager2) has the support to RTL.\r\n\r\nWe should want to cons",
       "roadmap_labels": [
-        "media"
+        "[Type] Enhancement",
+        "Localization",
+        "Tech Debt"
       ],
-      "roadmap_milestone": "Next release",
-      "roadmap_priority": "active",
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,
@@ -255,18 +266,698 @@
     },
     {
       "pair_id": "P009",
-      "need_id": "N000002",
-      "latent_need": "Unambiguous multi-site workspace identity",
-      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
-      "symptom": "Users act in the wrong site after switching.",
-      "roadmap_id": "R000002",
-      "roadmap_title": "Refresh site switcher colors",
-      "roadmap_body": "Update visual styling in the site picker.",
+      "need_id": "Nee9f99f660e2",
+      "latent_need": "Flexible mobile formatting and customization",
+      "jtbd": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.",
+      "symptom": "Mobile editing lacks needed formatting, theme, or layout controls.",
+      "roadmap_id": "R3af797ed4e8f",
+      "roadmap_title": "Invalid key error shown when viewing site in the app",
+      "roadmap_body": "### Expected behavior\r\nI expect to be able to view my Private site in the app through My Site > View Site.\r\n\r\n### Actual behavior\r\nI am not able to view my site with the error `Invalid key [1]` on my Private site. However, sites with the free \".wordpress.com\" domain work fine.\r\n\r\n### Steps to reproduce the behavior\r\n1. Select a WordPress.com site that has a custom domain. \r\n2. Set site to Private.",
       "roadmap_labels": [
-        "design"
+        "[Pri] Low",
+        "[Type] Bug",
+        "Webviews"
       ],
       "roadmap_milestone": "(none)",
-      "roadmap_priority": "unplanned",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P010",
+      "need_id": "Nee9f99f660e2",
+      "latent_need": "Flexible mobile formatting and customization",
+      "jtbd": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.",
+      "symptom": "Mobile editing lacks needed formatting, theme, or layout controls.",
+      "roadmap_id": "Rcde565180d77",
+      "roadmap_title": "Feature Request: Ability to bulk-delete spam comments",
+      "roadmap_body": "Reported via 4187659-zen\r\n\r\nAt the moment post-types cannot be managed in bulk but in a one-by-one basis, but the user would like to have the ability ( or see some sort of button ) in order to empty all their comments marked as spam in one go, without having to go one by one.",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Comments"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P011",
+      "need_id": "N3d4890b45c08",
+      "latent_need": "Recoverable media uploads",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "symptom": "Media uploads fail, stall, or block the publishing workflow.",
+      "roadmap_id": "Rd1a748f25f44",
+      "roadmap_title": "Slow thumbnail loading time when selecting media via the image block vs the media library",
+      "roadmap_body": "### Expected behavior\r\n\r\nWhen loading the media library to upload images to a post, the thumbnails would load quickly similar to how they do in the browser.\r\n\r\n### Actual behavior\r\n\r\nWhen your images are large and you have a lot of them, you'll see a significant delay and on some connections, the thumbnails don't load at all. \r\n\r\n### Steps to reproduce the behavior\r\n\r\nI was able to replicate it in",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Media",
+        "Performance"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P012",
+      "need_id": "N40b7cd57d8e2",
+      "latent_need": "Unambiguous multi-site management",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "symptom": "Site selection and management are unreliable or ambiguous.",
+      "roadmap_id": "R255a1b2e785d",
+      "roadmap_title": "\"Couldn't update dashboard\" error on sites hosted on WPCOM",
+      "roadmap_body": "We have several reports from users with sites hosted on WordPress.com (Simple and Atomic) that they saw a \"Couldn't update dashboard\" error in the app after they signed in.\r\n\r\nList of reports and the associated site ID:\r\n* 6890854-zen - 180251735 (Simple)\r\n* 6976462-zen - 216811936 (Atomic)\r\n* 6918547-zen - 171347252 (Atomic)\r\n* 6761111-zen - 197544069 (Simple)\r\n\r\nThese users are the site owners a",
+      "roadmap_labels": [
+        "/My site",
+        "[Pri] High",
+        "[Type] Bug",
+        "My Site Dashboard"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P013",
+      "need_id": "N40b7cd57d8e2",
+      "latent_need": "Unambiguous multi-site management",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "symptom": "Site selection and management are unreliable or ambiguous.",
+      "roadmap_id": "R04bd6fcf3ea5",
+      "roadmap_title": "Quick Start Prompt: closing the app causes Quick Start Prompt to disappear.",
+      "roadmap_body": "### Expected behavior\r\nI expected the Quick Start status to be saved despite closing and re-opening the app.\r\nThat is, I expected that if I close the app while the Quick Start Prompt is showing (\"Want a little help managing...?\"), I would still have that prompt when re-opening the app, so that I could choose \"show me around\" or \"no thanks\".\r\n\r\n### Actual behavior\r\nAfter closing the app while the Q",
+      "roadmap_labels": [
+        "[Pri] Low",
+        "[Type] Bug",
+        "Quick Start"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P014",
+      "need_id": "Nd0c2bd047896",
+      "latent_need": "Dependable account and self-hosted access",
+      "jtbd": "When using the product, users need to open every authorized site without repeated authentication failures.",
+      "symptom": "Users cannot reliably sign in or connect self-hosted sites.",
+      "roadmap_id": "R1db2c9bdadde",
+      "roadmap_title": "Site Picker screen duplicated instance in back stack",
+      "roadmap_body": "Internal reference: p5T066-3NG-p2#comment-14207\r\n\r\nGoing to the \u201cChoose site\u201d and removing 1 self-hosted site from there makes another instance of the same screen open again on top of the current one, so the user needs to go back / close it twice in order to reach the app Home.\r\n\r\nI don\u2019t know exactly what the conditions need to be, but in my case, the issue happened when I was logged in with a Wo",
+      "roadmap_labels": [
+        "[Pri] Low",
+        "[Type] Bug",
+        "Site Management"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P015",
+      "need_id": "Nd0c2bd047896",
+      "latent_need": "Dependable account and self-hosted access",
+      "jtbd": "When using the product, users need to open every authorized site without repeated authentication failures.",
+      "symptom": "Users cannot reliably sign in or connect self-hosted sites.",
+      "roadmap_id": "R5bba1e3ce1bf",
+      "roadmap_title": "Reauthentication dialog redirects to self-hosted site settings when disconnecting WP.com account",
+      "roadmap_body": "### Steps to reproduce the behavior\r\n1. Log into the app with a WP.com account\r\n2. Log into the app with a non-jetpack connected self-hosted site\r\n3. Make sure your selected site is the self-hosted site\r\n4. Disconnect the app from the WP.com account using https://wordpress.com/me/security/connected-applications\r\n5. Go the the posts screen and back to the home screen\r\n6. Observe a pop-up saying \"Co",
+      "roadmap_labels": [
+        "[Status] Stale",
+        "[Type] Enhancement",
+        "Login"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P016",
+      "need_id": "N3d4890b45c08",
+      "latent_need": "Recoverable media uploads",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "symptom": "Media uploads fail, stall, or block the publishing workflow.",
+      "roadmap_id": "R91d2067ba06c",
+      "roadmap_title": "Reader: Audio keeps playing after swipe back from post",
+      "roadmap_body": "### Expected behavior\r\n\r\nThe audio block was recently supported in the Gutenberg editor. When the block is viewed in the Reader, and audio is played, it should stop when leaving the post.\r\n\r\n### Actual behavior\r\n\r\nWhen the audio block is viewed in the Reader, and audio is played, when leaving the post, it keeps playing in the background. \r\n\r\n### Steps to reproduce the behavior\r\n\r\n1. Using a WordPr",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Reader"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P017",
+      "need_id": "Nf6deac3288a6",
+      "latent_need": "Lossless drafting and publishing",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
+      "symptom": "Draft or page changes fail to save, sync, or publish reliably.",
+      "roadmap_id": "R61429724a030",
+      "roadmap_title": "onAttach/onDetach possible issues for Fragments",
+      "roadmap_body": "While working on #6906, I realized that we don't use the support version of the `Fragment` which leads to some issues with `onAttach` and `onDetach`. I haven't gone through the whole code base just yet, so I don't really know how big of a problem it is, but here is the problem:\r\n\r\n`onAttach(Activity activity)` has been deprecated on API 23 and instead `onAttach(Context context)` has been introduce",
+      "roadmap_labels": [
+        "[Type] Broken Window",
+        "General"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P018",
+      "need_id": "Nb3b67903d9ba",
+      "latent_need": "Reliable more",
+      "jtbd": "When using the product, users need to complete more reliably so they can finish their work without interruption.",
+      "symptom": "Users report problems with more.",
+      "roadmap_id": "R4dfee78ee613",
+      "roadmap_title": "Feature Request: Same notification sound as WordPress iOS app",
+      "roadmap_body": "Requested in 5593151-zd-woothemes:\r\n\r\n> One thing I really appreciate about the iOS WordPress app is that it has it's own unique notification sound. I wish we could have this same sound in the android WordPress app. I realize that Android sound notifications are highly customizable, but since the WordPress notification sound is not bundled with the Android app, I can\u2019t associate that specifically.",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Notifications"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P019",
+      "need_id": "Nf6deac3288a6",
+      "latent_need": "Lossless drafting and publishing",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
+      "symptom": "Draft or page changes fail to save, sync, or publish reliably.",
+      "roadmap_id": "Ra564e1f1788a",
+      "roadmap_title": "Pages Search should clear contents on multiple configuration changes",
+      "roadmap_body": "### Expected behavior\r\nWhen navigating through site parent searching, it is expected that X will clear the search text across configuration changes.\r\n\r\n### Actual behavior\r\nAlthough X will clear contents after configuration change, a second configuration change causes the search query text to reshow\r\n\r\n### Steps to reproduce the behavior\r\n- Navigate to Site Pages\r\n- Tap on search\r\n- Type some text",
+      "roadmap_labels": [
+        "[Type] Bug",
+        "Posts + Pages"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P020",
+      "need_id": "Nf6deac3288a6",
+      "latent_need": "Lossless drafting and publishing",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
+      "symptom": "Draft or page changes fail to save, sync, or publish reliably.",
+      "roadmap_id": "Rddeea0917754",
+      "roadmap_title": "Jetpack Android app cannot upload media or display Media Library after logging in to some WordPress sites",
+      "roadmap_body": "After logging in to certain WordPress sites using the Jetpack Android app, media uploads fail and the Media Library does not display any previously uploaded images. The issue persists even after reinstalling the app, logging out and back in, revoking authorization, resetting the password, updating the device, and temporarily disabling security plugins.\n\n**Steps to Reproduce**\n\n- [ ] Install the la",
+      "roadmap_labels": [
+        "JPOP Issue"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P021",
+      "need_id": "Nb3b67903d9ba",
+      "latent_need": "Reliable more",
+      "jtbd": "When using the product, users need to complete more reliably so they can finish their work without interruption.",
+      "symptom": "Users report problems with more.",
+      "roadmap_id": "R877793e180ec",
+      "roadmap_title": "Reader site filters: remove filter tab bar for P2s and A8C",
+      "roadmap_body": "In the reader we already added the possibility to filter by site in Following and later in P2s and Automattic tabs.\r\n\r\nThe bottom sheet that the filter opens has tabs itself that makes sense in the `Following` page (since it has 2 inner tabs) but not much in the P2s and Automattic pages (since we have only one inner tab there\r\n\r\n\r\n| Following | P2s |\r\n|---|---|\r\n| ![image](https://user-images.gith",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "P2",
+        "Reader"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "medium",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P022",
+      "need_id": "Nb3b67903d9ba",
+      "latent_need": "Reliable more",
+      "jtbd": "When using the product, users need to complete more reliably so they can finish their work without interruption.",
+      "symptom": "Users report problems with more.",
+      "roadmap_id": "R68984978e865",
+      "roadmap_title": "Add \"learn more\" action to context menu",
+      "roadmap_body": "[ ] Create a \"more\" menu for the blaze campaigns dashboard card\r\n[ ] Add the \"learn more\" action to the Promote blaze dashboard card\r\n[ ] Add the \"learn more\" action to the blaze campaigns dashboard card\r\n[ ] Show the blaze overlay on the \"learn more tap\"\r\n[ ]Track \"learn more\" (blaze_entry_point_learn_more_tapped <source: dashboard_card>)",
+      "roadmap_labels": [
+        "[Type] Task",
+        "Jetpack"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P023",
+      "need_id": "Nd0c2bd047896",
+      "latent_need": "Dependable account and self-hosted access",
+      "jtbd": "When using the product, users need to open every authorized site without repeated authentication failures.",
+      "symptom": "Users cannot reliably sign in or connect self-hosted sites.",
+      "roadmap_id": "R6b269e41b5b4",
+      "roadmap_title": "Bug: upload media and write post action issue",
+      "roadmap_body": "### Description\n\nWhen enabling the experimental block post editor and uploading a media file, the snackbar action oferring to write a post using that media is not working properly.\nIt does work with the old editor.\n\n### Step-by-step reproduction instructions\n\n1. Enable the \"Experimental block editor\" feature\n2. Go to the media browsing screen\n3. Upload a media file\n4. When the media is uploaded, y",
+      "roadmap_labels": [
+        "[Type] Bug",
+        "Media"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P024",
+      "need_id": "N40b7cd57d8e2",
+      "latent_need": "Unambiguous multi-site management",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "symptom": "Site selection and management are unreliable or ambiguous.",
+      "roadmap_id": "Rf90a2509aafa",
+      "roadmap_title": "Contact Support: Submit details to HE",
+      "roadmap_body": "- Enable submit button for an unresolved issue\n- Capture details\n- Submit details to HE through Zendesk API\n\nThis is split it into two separate issues #18901 , #18902",
+      "roadmap_labels": [
+        "[Type] Task",
+        "Support"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P025",
+      "need_id": "Nd0c2bd047896",
+      "latent_need": "Dependable account and self-hosted access",
+      "jtbd": "When using the product, users need to open every authorized site without repeated authentication failures.",
+      "symptom": "Users cannot reliably sign in or connect self-hosted sites.",
+      "roadmap_id": "Re6a20d4e8f94",
+      "roadmap_title": "Scheduled Posts: Calendar date/time picker unintuitive",
+      "roadmap_body": "The experience of scheduling a post for a future date or time is a bit confusing at various points.\r\n\r\nAfter tapping \u201cDate and Time\u201d I got a calendar-style date picker, but [it seemed] there was no way to choose a time.\r\n...it wasn\u2019t immediately clear to me that choosing a date would open a time picker.\r\nFrom beta-testing: p5T066-2hM-p2#comment-8392\r\n\r\n### Steps to reproduce the behavior\r\n1. Creat",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Design Needed"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P026",
+      "need_id": "N3d4890b45c08",
+      "latent_need": "Recoverable media uploads",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "symptom": "Media uploads fail, stall, or block the publishing workflow.",
+      "roadmap_id": "R83690b794061",
+      "roadmap_title": "Classic Editor tests disabled until we update to edit existing classic post",
+      "roadmap_body": "### Summary\r\n\r\nThe Classic (Aztec) editor is being deprecated for creating new posts in WPAndroid. See simple sites classic editor deprecation for new posts PR here: https://github.com/wordpress-mobile/WordPress-Android/pull/14381.  Atomic, and self-hosted blogs are planned to happen afterwards.\r\n\r\n**Since users will still be able to edit existing posts, [existing classic editor tests](https://git",
+      "roadmap_labels": [
+        "[Type] Task",
+        "Aztec",
+        "Testing"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P027",
+      "need_id": "Nb3b67903d9ba",
+      "latent_need": "Reliable more",
+      "jtbd": "When using the product, users need to complete more reliably so they can finish their work without interruption.",
+      "symptom": "Users report problems with more.",
+      "roadmap_id": "R4115f954005b",
+      "roadmap_title": "Enhance broken Jetpack connection detection.",
+      "roadmap_body": "### Expected behavior\r\nIf a Self-hosted site is Jetpack connected and the connection is broken/not-fully-functional, the app should notify it to the user and possibly offer a way or guidance to fix the connection.\r\n\r\n### Actual behavior\r\nIf a Self-hosted site is Jetpack connected and the connection is broken/not-fully-functional, it seems the app continue to present the site as connected (in the J",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Jetpack"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P028",
+      "need_id": "Nf6deac3288a6",
+      "latent_need": "Lossless drafting and publishing",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
+      "symptom": "Draft or page changes fail to save, sync, or publish reliably.",
+      "roadmap_id": "R3952f9169f73",
+      "roadmap_title": "Move NotificationsDetailListFragment from ListFragment to RecyclerView",
+      "roadmap_body": "`NotificationsDetailListFragment` is extending `ListFragment` which is pretty inconvenient for a lot of different reasons. Ideally, we would extend a regular fragment and switch to using `RecyclerView`.",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Notifications"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P029",
+      "need_id": "N3d4890b45c08",
+      "latent_need": "Recoverable media uploads",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "symptom": "Media uploads fail, stall, or block the publishing workflow.",
+      "roadmap_id": "R36ed5aa43051",
+      "roadmap_title": "Login: warn that SMS will not be sent when logging into internal account",
+      "roadmap_body": "### Expected behavior\r\n\r\nWhen logging in to a WordPress.com account and tapping \"Text me a code instead\", I expected a code to be sent.\r\n\r\n### Actual behavior\r\n\r\nA brief message says the SMS code has been requested, however it is never sent.\r\n\r\n### Steps to reproduce the behavior\r\nTo reproduce:\r\n1. Begin to login to a WordPress.com account. \r\n2. Enter email address and proceed to enter password.\r\n",
+      "roadmap_labels": [
+        "[Type] Enhancement",
+        "Login"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
+      "reviewer1": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "reviewer2": {
+        "need_supported": null,
+        "public_artifact_match": null,
+        "public_claim_defensible": null,
+        "verdict": null,
+        "notes": ""
+      },
+      "adjudicated_verdict": null,
+      "adjudicated_notes": ""
+    },
+    {
+      "pair_id": "P030",
+      "need_id": "N40b7cd57d8e2",
+      "latent_need": "Unambiguous multi-site management",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "symptom": "Site selection and management are unreliable or ambiguous.",
+      "roadmap_id": "R86d3a4907563",
+      "roadmap_title": "Remote Preview operation and Progress Dialog management",
+      "roadmap_body": "**This is a draft issue to start tracking things**\r\n\r\nThis is related to the work in PR #10085 (here the [direct link](https://github.com/wordpress-mobile/WordPress-Android/pull/10085#discussion_r299394241) to the conversation.).\r\n\r\nFrom the PR review emerged the need to better investigate on the convenience to manage the progress dialog as cancelable but moreover to be able to conveniently cancel",
+      "roadmap_labels": [
+        "[Type] Enhancement"
+      ],
+      "roadmap_milestone": "(none)",
+      "roadmap_priority": "low",
       "reviewer1": {
         "need_supported": null,
         "public_artifact_match": null,

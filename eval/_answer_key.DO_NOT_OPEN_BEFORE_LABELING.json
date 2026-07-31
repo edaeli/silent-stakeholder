@@ -2,73 +2,241 @@
   "P001": {
     "model_confidence": null,
     "model_verdict": null,
-    "need_id": "N000003",
+    "need_id": "N40b7cd57d8e2",
     "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000001",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "Raebda058d8ab",
+    "source_gaps_file": "out/gaps.json"
   },
   "P002": {
     "model_confidence": null,
     "model_verdict": null,
-    "need_id": "N000003",
+    "need_id": "Nb3b67903d9ba",
     "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000002",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "R38e28fd99001",
+    "source_gaps_file": "out/gaps.json"
   },
   "P003": {
-    "model_confidence": 0.82,
-    "model_verdict": "MISUNDERSTOOD",
-    "need_id": "N000001",
-    "pair_kind": "model_matched",
-    "roadmap_id": "R000001",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nd0c2bd047896",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Ra564e1f1788a",
+    "source_gaps_file": "out/gaps.json"
   },
   "P004": {
     "model_confidence": null,
     "model_verdict": null,
-    "need_id": "N000002",
+    "need_id": "Nee9f99f660e2",
     "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000001",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "Rf95c35a2a4b3",
+    "source_gaps_file": "out/gaps.json"
   },
   "P005": {
     "model_confidence": null,
-    "model_verdict": null,
-    "need_id": "N000002",
-    "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000003",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "model_verdict": "UNDER-PRIORITIZED",
+    "need_id": "Nee9f99f660e2",
+    "pair_kind": "model_matched",
+    "roadmap_id": "Rfd5be6fa4e1a",
+    "source_gaps_file": "out/gaps.json"
   },
   "P006": {
     "model_confidence": null,
     "model_verdict": null,
-    "need_id": "N000001",
+    "need_id": "N3d4890b45c08",
     "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000002",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "Re55b03567d58",
+    "source_gaps_file": "out/gaps.json"
   },
   "P007": {
-    "model_confidence": 0.77,
-    "model_verdict": "MISUNDERSTOOD",
-    "need_id": "N000003",
-    "pair_kind": "model_matched",
-    "roadmap_id": "R000003",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nf6deac3288a6",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Rbd8b0d85daed",
+    "source_gaps_file": "out/gaps.json"
   },
   "P008": {
     "model_confidence": null,
     "model_verdict": null,
-    "need_id": "N000001",
+    "need_id": "Nee9f99f660e2",
     "pair_kind": "distractor_unscored",
-    "roadmap_id": "R000003",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "Rb02ddf0d01a6",
+    "source_gaps_file": "out/gaps.json"
   },
   "P009": {
-    "model_confidence": 0.74,
-    "model_verdict": "UNDER_PRIORITIZED",
-    "need_id": "N000002",
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nee9f99f660e2",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R3af797ed4e8f",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P010": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nee9f99f660e2",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Rcde565180d77",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P011": {
+    "model_confidence": null,
+    "model_verdict": "UNDER-PRIORITIZED",
+    "need_id": "N3d4890b45c08",
     "pair_kind": "model_matched",
-    "roadmap_id": "R000002",
-    "source_gaps_file": "examples/demo/gaps.json"
+    "roadmap_id": "Rd1a748f25f44",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P012": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N40b7cd57d8e2",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R255a1b2e785d",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P013": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N40b7cd57d8e2",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R04bd6fcf3ea5",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P014": {
+    "model_confidence": null,
+    "model_verdict": "IGNORED",
+    "need_id": "Nd0c2bd047896",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R1db2c9bdadde",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P015": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nd0c2bd047896",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R5bba1e3ce1bf",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P016": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N3d4890b45c08",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R91d2067ba06c",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P017": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nf6deac3288a6",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R61429724a030",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P018": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nb3b67903d9ba",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R4dfee78ee613",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P019": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nf6deac3288a6",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Ra564e1f1788a",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P020": {
+    "model_confidence": null,
+    "model_verdict": "IGNORED",
+    "need_id": "Nf6deac3288a6",
+    "pair_kind": "model_matched",
+    "roadmap_id": "Rddeea0917754",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P021": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nb3b67903d9ba",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R877793e180ec",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P022": {
+    "model_confidence": null,
+    "model_verdict": "IGNORED",
+    "need_id": "Nb3b67903d9ba",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R68984978e865",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P023": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nd0c2bd047896",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R6b269e41b5b4",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P024": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N40b7cd57d8e2",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Rf90a2509aafa",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P025": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nd0c2bd047896",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "Re6a20d4e8f94",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P026": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N3d4890b45c08",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R83690b794061",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P027": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nb3b67903d9ba",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R4115f954005b",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P028": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "Nf6deac3288a6",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R3952f9169f73",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P029": {
+    "model_confidence": null,
+    "model_verdict": null,
+    "need_id": "N3d4890b45c08",
+    "pair_kind": "distractor_unscored",
+    "roadmap_id": "R36ed5aa43051",
+    "source_gaps_file": "out/gaps.json"
+  },
+  "P030": {
+    "model_confidence": null,
+    "model_verdict": "UNDER-PRIORITIZED",
+    "need_id": "N40b7cd57d8e2",
+    "pair_kind": "model_matched",
+    "roadmap_id": "R86d3a4907563",
+    "source_gaps_file": "out/gaps.json"
   }
 }

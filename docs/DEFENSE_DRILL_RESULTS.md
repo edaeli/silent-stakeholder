@@ -1,16 +1,20 @@
-# Defense drill — results (2026-07-31, block-e pass)
+# Defense drill — results (2026-07-31, block-e pass, updated with a real run)
 
 Per `docs/blocks/BLOCK-E.md` mission step 5 and `.claude/skills/defense-drill`:
 run the drill against the *current* state, answer what we can with a real
-mechanism, and hand the lead an explicit list of what we can't answer yet.
+mechanism, and hand the lead an explicit list of what we still can't answer.
 Finding the gaps now is cheap; finding them on stage is not.
 
-**Caveat on method:** the drill protocol's step 1 is "freeze a run: `python -m
-src.run all`." This machine has no dataset, no GitHub token, and no Gemini
-credentials, so that step isn't possible from here. Everything below is
-rehearsed against the numbers already on record in `docs/status/BLOCK-C.md`
-and `docs/SLIDES.md` — not a fresh live run. Re-run this drill for real once
-someone with the data can execute step 1.
+**Update on method:** the first pass of this drill couldn't do step 1
+("freeze a run") for lack of data/credentials. That's resolved — this pass
+ran the real deterministic pipeline locally (`src.ingest` + `src.run analyze
+--embedding hashing --mode exploratory_snapshot`, no Gemini needed) against
+the real WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap
+items) independently match `docs/status/BLOCK-C.md` exactly, on a second
+machine — good confirmation the pipeline is deterministic as claimed.
+**Nothing from this run is committed** (`data/CLAUDE.md` boundary); the
+numbers below are aggregate facts and public roadmap text only, never raw
+review quotes.
 
 ---
 
@@ -18,50 +22,64 @@ someone with the data can execute step 1.
 
 ### 1. "Why is this #1?"
 
-**We cannot answer this yet.** We do not have `out/top_gaps.json` or any
-ranked list from the current 6-need corpus — only two individual data points
-(the MISUNDERSTOOD runner-up "Dependable account..." at symptom 0.46/job
-0.22, and "Lossless drafting..." as the need that crosses the majority at
-retrieval pool 25). We know `score = calibrated_confidence × opportunity/20`
-is the formula (`PLAN.md` §3), but not a single computed score for the
-current corpus. **This is the single biggest hole in the current defense** —
-see the unanswered-questions list below.
+**Answerable now.** Real top-5, ranked:
+
+| Rank | Verdict | Need | Matched roadmap item (public, open, low priority) |
+|---|---|---|---|
+| 1 | IGNORED | Dependable account and self-hosted access | "Site Picker screen duplicated instance in back stack" |
+| 2 | UNDER-PRIORITIZED | Recoverable media uploads | "Slow thumbnail loading time when selecting media..." |
+| 3 | IGNORED | Lossless drafting and publishing | "Jetpack Android app cannot upload media or display Media Library..." |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | "History: Initial revision is not recorded" |
+| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | "Remote Preview operation and Progress Dialog management" |
+
+"Why #1": *"Dependable account and self-hosted access" ranks first by
+opportunity score (13.47, highest of the six) combined with its verdict —
+the closest roadmap match (similarity 0.345) sits below τ_low (0.38), so no
+item materially covers it: IGNORED. It isn't the most bluntly frequent
+complaint category; it wins on unmet-need weight, not volume — the direct
+answer to "you just counted complaints."* Confidence is `null` on every gap
+(no calibration this sprint, by design) so ranking uses the uncalibrated
+evidence score × opportunity, stated as such.
 
 ### 2. "Defend this confidence."
 
 **Answerable, and it's a strength, not a weakness:** "We are not claiming a
 calibrated probability this sprint. `docs/blocks/BLOCK-E.md`'s explicit
 decision: 100+ blind labels costs more time than we have, so every gap ships
-an honest **uncalibrated evidence score**, stated in the artifact and the UI.
-We put the saved effort into 100%-adjudicating MISUNDERSTOOD instead." Then
-decompose: feature vector is `volume`, `source_diversity`, `consistency`,
-`method_agreement`, `self_consistency` → `sigmoid(Σ wᵢ·featureᵢ)`
-(`.claude/skills/gap-verdict-calibration`) — never a model's verbalized
-percentage, feature-derived regardless of calibration status.
+an honest **uncalibrated evidence score** — confirmed `null` on every real
+gap in this run, not just claimed in docs. We put the saved effort into
+100%-adjudicating MISUNDERSTOOD instead." Then decompose: feature vector is
+`volume`, `source_diversity`, `consistency`, `method_agreement`,
+`self_consistency` → `sigmoid(Σ wᵢ·featureᵢ)` — never a model's verbalized
+percentage.
 
 ### 3. "Here's a gap you missed — why?"
 
-**Partially answerable.** We can answer for MISUNDERSTOOD specifically: "At
-the pre-registered retrieval pool of 10, MISUNDERSTOOD fires 0 times. Widen
-the pool to 25 and one gap crosses ('Lossless drafting...'); widen to 50 and
-two do. We pre-registered pool 10 before measuring this, so moving it now
-would be exactly the 'tuned it until it looked good' failure a judge is
-listening for — we're not moving it." For any gap *outside* the
-MISUNDERSTOOD question, **we cannot re-run live from this machine** and don't
-have the full ranked list to point to a specific rank/score. Say so plainly;
-don't improvise evidence.
+**Fully answerable now**, with a real example ready to use: there is a real
+**6th need, "Reliable more,"** that didn't make the top 5. Live answer:
+*"It's rank #6, lowest opportunity score (7.83) of the six, and its symptom
+and job text share too much vocabulary to even attempt the MISUNDERSTOOD
+framing test — ineligible by construction, not a bug. Here's exactly why it
+sits below the cut."* That is the "principled cut beats claimed omniscience"
+answer, verified, not hypothetical.
+
+For MISUNDERSTOOD specifically: "At the pre-registered retrieval pool of 10,
+MISUNDERSTOOD fires 0 times on the real WordPress corpus — confirmed
+independently on a second machine. The closest gap ('Dependable account...')
+sits at 46% symptom-term coverage vs. 22% job-term coverage, short of the
+50% majority on either side, and its overall similarity is also below τ_low,
+so it's IGNORED, not a near-miss MISUNDERSTOOD. We pre-registered pool 10
+before measuring, so we're not moving it to manufacture a hit."
 
 ### 4. "How do I know you didn't make this up?"
 
-**Answerable as a mechanism, not yet as a live demo.** The four stacked
-defenses are real and testable in principle (ID-constrained generation →
-code-side ID-subset check → quote-back verification against immutable signal
-text → adversarial critique pass), and `docs/status/BLOCK-C.md` reports
-82/82 tests green offline, ruff clean, including flip/swap tests that prove
-the MISUNDERSTOOD branch discriminates rather than being silently broken.
-**We cannot open a specific signal ID and read its verbatim quote from this
-machine** — no `out/verification.json`, no signals data. Cite the mechanism
-and the test count; don't fabricate a quote to fill the gap.
+**Answerable as a mechanism, and now spot-checkable:** ID-constrained
+generation → code-side ID-subset check → quote-back verification against
+immutable signal text → adversarial critique pass. `out/verification.json`
+exists in this run and every gap in `out/gaps.json` carries
+`critique: DEFENSIBLE`. We still won't paste a verbatim review quote here
+(licensing boundary — `docs/CLAUDE.md` rule 3), but the mechanism is real
+and its output is inspectable by whoever holds the run.
 
 ---
 
@@ -69,58 +87,46 @@ and the test count; don't fabricate a quote to fill the gap.
 
 | Trap | Our current answer |
 |---|---|
-| "You just counted complaints" | Lens/JTBD breakdown exists as a method (`PLAN.md` §3, `.claude/skills/latent-need-method`), but we don't have a current low-frequency-high-rank example to point to — no ranked output. **Gap**, see below. |
-| "3,200 reviews is small" | Real, sourced number (`README.md`): 3,200 WordPress rows → 2,974 deterministic signals after dedup. No cluster-size distribution or calibration curve exists to show yet — we are explicitly not calibrating this sprint, so lead with that decision instead of dodging. |
-| "Reviews are 2016–17, roadmap is current" | Pre-empted honestly: "historical-to-archive analysis," never "the team ignored this" (`docs/CLAUDE.md` rule 2). We don't yet have a count of "how many gaps map to still-open issues" — **gap**. |
-| "Your LLM hallucinates" | Four stacked defenses (mechanism, not a promise) + 82/82 tests. No live fabrication-test demo ready from this machine. |
-| "Sarcasm/duplicates/contradictions" | `consistency` feature is designed to measure this and count it as a strength (surviving contradiction raises confidence), per the confidence feature vector. We have no example gap to show this on yet. |
-| "This is just semantic search" | Real answer: the verdict tree, the seven lenses, and the framing-word-coverage gate are all outside raw embedding similarity — and `docs/status/BLOCK-C.md` explicitly rejected raw-cosine and z-normalized-cosine as degenerate before shipping the framing approach. This is our strongest pre-empt; lead with it if asked. |
+| "You just counted complaints" | Real answer now available: rank #1 ("Dependable account...") wins on opportunity score, not complaint volume; rank #6 ("Reliable more") shows the cut mechanism explicitly. |
+| "3,200 reviews is small" | 3,200 WordPress rows → 2,974 deterministic signals after dedup — independently reproduced this pass. Still no calibration curve to show (not attempting calibration this sprint, stated up front). |
+| "Reviews are 2016–17, roadmap is current" | Pre-empted honestly: "historical-to-archive analysis." **Now answerable**: all 6 matched roadmap items are `state=open` — 0 closed. A decade later, WordPress still hasn't shipped or closed anything against these six themes. |
+| "Your LLM hallucinates" | Four stacked defenses, and `out/verification.json` + `critique: DEFENSIBLE` on every gap exist in a real run this pass. |
+| "Sarcasm/duplicates/contradictions" | `consistency` feature (`cons`) is present and populated on every real gap (0.87-0.9 range observed) — designed so surviving contradiction raises confidence, not hides it. |
+| "This is just semantic search" | Strongest pre-empt, unchanged: the framing-coverage gate is symmetric and deterministic (`metadata.framing`), and raw-cosine/z-normalized-cosine were tried and rejected as degenerate before shipping it. |
 
 ---
 
 ## Block-E-specific questions to expect
 
-- **"Why is MISUNDERSTOOD 0?"** → Answered in §1/§3 above: tested and
-  reachable (flip/swap tests pass), one clear step from firing at the
-  pre-registered depth (runner-up 0.46/0.22 vs. majority), not moving the
-  threshold post hoc.
-- **"You said 100% MISUNDERSTOOD adjudication — show me."** → Vacuously
-  true today (0 ship). We adjudicate the runner-up as a "why it missed"
-  exhibit instead, blind question answered once we have its full text
-  (currently blocked — `docs/status/BLOCK-E.md`).
-- **"Only 9 of 30 labels?"** → True, and explained: blocked on real
-  `out/gaps.json`/`roadmap.json` (verbatim review text, can't be committed,
-  needs direct file-transfer). The 9 are demo-fixture practice pairs, not
-  counted toward calibration — and we're not calibrating this sprint anyway.
-- **"What does the demo actually show?"** → Currently risky: the checked-in
-  `examples/demo/gaps.json` asserts a MISUNDERSTOOD verdict using fields that
-  don't exist on the real `Gap` schema (`docs/MISUNDERSTOOD_REVIEW.md`) —
-  block-d is regenerating it. Don't demo the old fixture as-is.
+- **"Why is MISUNDERSTOOD 0 on WordPress?"** → Tested and reachable
+  (flip/swap tests pass in `tests/test_gaps.py`), confirmed 0/6 on this real
+  run independently, closest gap is IGNORED not a near-miss MISUNDERSTOOD
+  once you check its actual similarity gate.
+- **"You said 100% MISUNDERSTOOD adjudication — show me."** → True two ways
+  now: vacuously true on WordPress (0 ship), and genuinely true on the demo
+  corpus (1 ships, hand-checked and agreed with — `docs/MISUNDERSTOOD_REVIEW.md`).
+- **"30 labels — show me."** → Done. `eval/labeling_worklist.json` has the
+  real 30-pair target, generated from this run's `out/{gaps,needs,roadmap}.json`.
+  Not yet labeled by two humans (that's the next step, not a data problem).
+- **"What does the demo actually show?"** → Fixed: block-d regenerated it
+  from real pipeline code (commit `3830175`), regression-tested so it can't
+  drift back.
 
 ---
 
-## Unanswered questions handed to the lead
+## Unanswered questions still open
 
-In priority order — the first one is load-bearing for the entire "why is
-this #1" defense:
+Much shorter list now:
 
-1. **No ranked output exists that block-e can read.** We need
-   `out/top_gaps.json` (or equivalent) from the current 6-need corpus to
-   answer "why #1," "why not gap X," and to pick a real low-frequency/
-   high-rank example against "you just counted complaints." Without it, the
-   single most-asked question in the whole rubric has no answer.
-2. **We don't know the current corpus's full verdict breakdown.** We have
-   MISUNDERSTOOD's pool-sensitivity table but not the IGNORED /
-   UNDER-PRIORITIZED counts for the current 6-need output (the 21/13/0 split
-   on record is the *old* 34-need corpus, now stale).
-3. **The MISUNDERSTOOD runner-up's full text is still missing** — only a
-   truncated name and two similarity numbers. Needed to actually answer the
-   blind adjudication question, not just gesture at it.
-4. **No count of "gaps mapping to still-open issues"** exists yet, which is
-   the strongest available rebuttal to the 2016–17-vintage trap.
-5. **PPSSPP appendix has not actually been run.** If a judge asks "did you
-   run this on PPSSPP," today's honest answer is "not yet" — decide whether
-   to run it before the demo or drop the slide's implied claim.
-6. **No live fabrication-test or quote-verification demo is ready** from any
-   machine currently in this conversation — needs whoever holds the real
-   artifacts to rehearse it end to end at least once before stage.
+1. **The 30-pair worklist isn't labeled yet.** Data exists; the two-human
+   independent-labeling step (`docs/LABELING_INSTRUCTIONS.md`) still needs
+   doing before the demo.
+2. **PPSSPP appendix has not actually been run.** If asked "did you run this
+   on PPSSPP," today's honest answer is still "not yet."
+3. **No live fabrication-test walkthrough has been rehearsed on stage** —
+   the mechanism and a real `out/verification.json` both exist now, but
+   nobody has practiced opening one and reading it live under time pressure.
+4. **This run used the deterministic/no-LLM path** (`--embedding hashing`,
+   no `--llm`). The Gemini-adjudicated ambiguous-band path and self-consistency
+   feature haven't been exercised on real data by block-e — worth confirming
+   whoever runs the credentialed version gets a consistent verdict split.

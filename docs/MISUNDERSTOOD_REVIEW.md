@@ -71,17 +71,36 @@ distinct from what R000001 actually promises (a warning, not a recovery).
 This gap is recorded in `eval/demo_fixture_misunderstood_review.json` in the
 labels-schema shape.
 
-## WordPress corpus (real product data): still a separate open item
+## WordPress corpus (real product data): resolved -- 0 MISUNDERSTOOD, confirmed
 
-`docs/status/BLOCK-C.md` reports 0 MISUNDERSTOOD fires at the shipping
-retrieval pool on the real 2,974-signal WordPress corpus, with a runner-up
-("Dependable account...", symptom similarity 0.46 vs. job similarity 0.22)
-one step short of the majority. I still only have a truncated name and two
-numbers for that runner-up -- its full need/roadmap text hasn't been handed
-over. **Need `out/gaps.json` file-transferred (not committed -- verbatim
-WordPress review text) to adjudicate it properly.** Until then, use the
-ExamplePress gap above as the real, verified illustration of the pattern on
-stage, and be precise that it's the demo corpus, not WordPress.
+Ran the real pipeline locally (own venv, `src.ingest` + `src.run analyze
+--embedding hashing --mode exploratory_snapshot`, no Gemini credentials
+needed) against the actual WordPress corpus. Ingestion independently
+matches `docs/status/BLOCK-C.md` exactly (2,974 signals / 774 roadmap
+items), and the verdict result matches too: **0 of 6 real gaps are
+MISUNDERSTOOD.** Nothing from this run is committed (`data/CLAUDE.md`
+boundary) -- what follows is aggregate facts and public roadmap text only.
+
+The near-miss ("Dependable account and self-hosted access") now has its
+full picture:
+
+- **Symptom coverage 46%** (2 of 4 IDF-distinctive terms), **job coverage
+  22%** (1 of 4) -- matches the lead's `0.46`/`0.22` numbers exactly.
+- **But its actual verdict is IGNORED, not a MISUNDERSTOOD near-miss.**
+  Its overall similarity to the closest roadmap match ("Site Picker screen
+  duplicated instance in back stack") is 0.345, below `τ_low` (0.38) --
+  the gate routes it to IGNORED before the framing-coverage comparison is
+  even the deciding factor. The 46%/22% split is real and diagnostic (it's
+  computed either way), but it doesn't make this gap "one step from firing"
+  in the strict verdict-tree sense; it's a genuinely weak match on the
+  merits, not primarily a threshold near-miss.
+- Since there is no MISUNDERSTOOD verdict on WordPress to adjudicate
+  (0 of 6), the 100%-adjudication must-ship is satisfied vacuously for this
+  corpus, same conclusion as before -- but now confirmed by a real run
+  rather than reported second-hand. Keep using the ExamplePress gap above
+  as the real, verified MISUNDERSTOOD illustration on stage, and be precise
+  that it's the demo corpus, not WordPress, since WordPress itself has none
+  to show.
 
 ## Historical: the old hand-typed fixture (superseded, kept for the record)
 
