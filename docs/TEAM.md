@@ -77,7 +77,7 @@ MISUNDERSTOOD?"
 
 ## M4 — Verification, Demo & Defense
 
-**Owns:** `src/verify.py`, `src/rank.py`, `src/run.py`, `app.py`
+**Owns:** `src/verify.py`, `src/rank.py`, `src/run.py` (CLI: `demo` | `analyze`), `app.py`
 **Ships:** `top_gaps.json`, the Streamlit explorer, the rehearsed defense
 **Agents:** `evidence-auditor`, `judge-simulator` · **Skill:** `defense-drill`
 

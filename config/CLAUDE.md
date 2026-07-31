@@ -31,7 +31,8 @@ analysis logic.
 - `gap_thresholds.low` / `.high` bracket the ambiguous band where a model
   adjudicates. `symptom_delta` is the MISUNDERSTOOD margin — how much better a
   roadmap item must match the surface complaint than the underlying job.
-- `confidence.min_isotonic_labels` guards the honesty invariant: below it, the
-  pipeline must report *uncalibrated* rather than pretend.
+- `confidence.min_isotonic_labels` is intentionally conservative (1,000):
+  smaller sets use Platt when calibration is otherwise valid, and unlabeled
+  runs report an evidence score rather than a probability.
 - `clustering.min_cluster_size` drives how many needs you get. Tune it against
   cluster-size distribution, not vibes.

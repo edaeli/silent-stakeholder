@@ -21,15 +21,33 @@ can open any intermediate, and any stage can be re-run alone.
 
 ## Commands
 
+The CLI has exactly two subcommands. `analyze` runs the whole analytical chain
+(needs → gaps → confidence → verify → rank) from cached inputs in one pass.
+
 ```powershell
-python -m src.run doctor      # backend, credentials, cache state — run this first
-python -m src.run all         # full pipeline
-python -m src.run needs       # one stage
-python -m src.run demo        # offline, from examples/demo — always works
-streamlit run app.py          # the gap explorer
-python -m pytest              # must pass offline
+python -m src.run demo                  # offline synthetic run -> out/; always works
+python -m src.run analyze               # full chain, deterministic, no LLM
+python -m src.run analyze --llm         # same, with configured Gemini inference
+python -m src.run analyze --help        # every flag
+
+streamlit run app.py                    # the gap explorer
+python -m pytest                        # must pass offline
 python -m ruff check .
 ```
+
+Flags worth knowing on `analyze`:
+
+| Flag | Why it matters |
+|---|---|
+| `--llm` | Off by default. The deterministic path runs with no credentials; this opts into Gemini. |
+| `--as-of ISO8601` | Pins "now" so recency and priority are reproducible. **Use it for demo artifacts** — otherwise scores drift daily and yesterday's slide stops matching today's run. |
+| `--labels` / `--min-calibration-labels` | Calibration inputs; below the minimum, output is marked uncalibrated. |
+| `--embedding` | `hashing` (offline, deterministic) vs `sentence-transformers` (better quality). |
+| `--include-covered` | Keeps COVERED rows — useful when answering "here's a gap you missed". |
+| `--top-k {3,4,5}` | The brief asks for 3–5. |
+
+Ingestion is separate (`src/ingest.py`, owned by M1) and writes the
+`signals.json` / `roadmap.json` that `analyze` consumes via `--input-dir`.
 
 ## Golden rules
 
@@ -57,7 +75,7 @@ where you noticed it:
 | Needs look like complaints | No lens fired; check `latent_score` and the ABSA aspects. See `latent-need-method`. |
 | Confidence all identical | Calibrator fell back to uncalibrated, or features are degenerate. |
 | Evidence missing | Quote verification rejected it — that is correct behaviour. Check `match_ratio`. |
-| LLM stage silently trivial | You are on the offline stub. Run `doctor`. |
+| LLM stage silently trivial | You are on the offline stub, or you forgot `--llm`. Check the backend reported in `run_manifest.json`. |
 
 ## Offline mode
 
@@ -68,9 +86,12 @@ contract holds offline too. Tests must pass in this mode; CI has no credentials.
 ## Before you present
 
 ```powershell
-$env:FIRECODE_OFFLINE="true"; python -m pytest      # green with no network
-python -m src.run all                                # freeze artifacts
-git add out/ && git commit -m "freeze demo artifacts"
+$env:FIRECODE_OFFLINE="true"; python -m pytest        # green with no network
+python -m src.run analyze --as-of 2026-08-01T00:00:00Z  # pin time, freeze artifacts
+git add -f out/ ; git commit -m "freeze demo artifacts"
 ```
+
+`out/` is gitignored, so freezing needs `-f`. Pin `--as-of` or the numbers on
+your slides will not match the numbers on stage.
 
 Then rehearse the live re-run (see `defense-drill`) until it takes <30 seconds.
