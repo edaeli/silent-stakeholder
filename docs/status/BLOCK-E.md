@@ -99,6 +99,34 @@ costs credibility once, a fluent fabrication with 40 verified citations costs
 the rigor half of the score. **PPSSPP should not be presented at all until this
 is fixed.**
 
+## Data & prior-art survey (2026-07-31) — nothing added to `data/`, deliberately
+
+Surveyed HF / GitHub / the primary papers for a licensed corpus that could
+replace ours. **There isn't one** — `docs/DATA_LICENSE_SURVEY.md`. Three things
+the team should know:
+
+- ⚠️ **A laundered MIT copy of our corpus exists.**
+  `Sharathhebbar24/app_reviews_modded` is tagged `license: mit` and has
+  **exactly 288,065 rows** — identical to `sealuzh/app_reviews`, plus one
+  column. An uploader cannot grant MIT on data they don't own. If anyone finds
+  it and commits data on that basis we'd publish unlicensed text *believing we
+  were clear*. Worse than today.
+- ✅ **Citable novelty.** The closest published work (Alizadeh et al., ACM
+  TOSEM 2024, arXiv:2308.14211) joins **app reviews + GitHub issues** — our
+  exact two sources — to classify review intent, and explicitly does **not** do
+  roadmap alignment. Verified against the paper. Good answer to "hasn't this
+  been done?"
+- ❌ **Do not import the CC-BY-NC ticket corpus to fix `div = 0.0`.** It would
+  make the number non-zero without making it mean anything (those tickets
+  aren't WordPress users). `div = 0.0` plus a one-line reason is the stronger
+  answer. Legitimate alternative if wanted: user-filed GitHub issue bodies —
+  but circularity risk, since issues are the roadmap side.
+
+Filed **`REQ-E-04`**: the licence blocker is two fields (`Signal.text`,
+`quotes[].span`), not every field. A quote-stripped export would let us commit
+real verdicts/coverage/scores — our own measurements plus public GitHub text —
+instead of asking judges to trust a local run.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
