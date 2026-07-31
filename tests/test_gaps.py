@@ -347,11 +347,18 @@ def test_all_three_verdicts_are_reachable_in_one_corpus():
 
 
 def test_misunderstood_set_is_invariant_to_the_embedding_backend():
-    """The embedding only retrieves candidates; the decision is lexical.
+    """Given the same candidates, the lexical decision does not depend on the backend.
 
-    This is the claim behind "the verdict does not depend on which embedding
-    model we ran" -- pinned here so a future change cannot quietly couple the
-    verdict to a backend.
+    Scoped claim only: this fixture's roadmap (2 items) is smaller than
+    candidate_pool, so both embedders retrieve the same candidate set and only
+    the deterministic lexical rule is exercised here. It does NOT show the
+    verdict is backend-invariant end-to-end -- on a roadmap larger than
+    candidate_pool, the embedding's *retrieval* stage runs first and can drop
+    a MISUNDERSTOOD-supporting item from the pool before the lexical rule ever
+    sees it. artifact-red-team demonstrated exactly that on the shipped
+    WordPress run (REQ-main-4): swapping only the embedder moved both
+    MISUNDERSTOOD verdicts to IGNORED. See config/pipeline.json's
+    embedding.note for the corrected, backend-sensitive claim.
     """
 
     needs = [_framed_need()]
