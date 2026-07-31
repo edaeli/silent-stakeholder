@@ -499,7 +499,20 @@ def priority_is_low(
 
     settings = thresholds or GapThresholds()
     row = _mapping(item)
-    priority = _nested_mapping(row.get("priority"))
+    try:
+        priority = _nested_mapping(row.get("priority"))
+    except TypeError as exc:
+        # Deliberately strict: a bare-string priority means the input predates
+        # the PriorityMetadata schema, and coercing it would hide exactly the
+        # drift this project's extra="forbid" philosophy exists to surface.
+        raise ValueError(
+            f"roadmap item {row.get('id')!r} has a "
+            f"{type(row.get('priority')).__name__} priority; the canonical "
+            "shape is the PriorityMetadata mapping from src/schema.py "
+            "(e.g. {'tier': 'backlog', 'score': 0.2, 'is_low_priority': true}). "
+            "Regenerate the input with `python -m src.ingest` or supply the "
+            "mapping form."
+        ) from exc
     reasons: list[str] = []
 
     if priority.get("is_low_priority") is True:
