@@ -18,7 +18,50 @@ Print these four numbers first. Changing parameters without them is guesswork.
 | Cluster count and **size distribution** | One giant cluster + many tiny ones = `min_cluster_size` wrong for the corpus |
 | **Noise fraction** (HDBSCAN label `-1`) | ~0% means noise is being force-assigned; >60% means the space has no density structure |
 | **Distinct titles / total needs** | The headline defect. Near 1.0 is healthy; 4/34 is broken |
-| **Pairwise centroid cosine** between needs | Anything >0.9 is the same concept wearing two names |
+| **Pairwise centroid cosine** between needs, **vs a random-partition baseline** | Real need pairs must sit *below* the baseline. See the warning directly below — an absolute cutoff here is not usable |
+
+### ⚠️ Never use an absolute centroid-cosine cutoff — always compare to chance
+
+This skill previously said *"anything >0.9 is the same concept wearing two
+names."* **That criterion is not usable**, and Block E's control experiment
+(`REQ-E-09`, `docs/CLUSTER_COHESION_AUDIT.md`) is why: averaging many short
+embeddings pulls every centroid toward the corpus mean, so **groups that are
+definitionally unrelated also score high**. An absolute cutoff cannot separate
+"duplicate need" from "any two large groups of short reviews."
+
+Worse, it made the checklist self-contradictory: the prescribed cure for >0.9 is
+*merge clusters*, which would have destroyed the "≥5 distinct needs" criterion a
+few lines below.
+
+**Do this instead.** Build the null distribution, then compare:
+
+1. Partition the corpus into **random disjoint groups of the same sizes** as your
+   real needs — groups that are, by construction, not shared concepts.
+2. Compute pairwise centroid cosine within that random partition. Repeat ~12×.
+3. Real need pairs must sit **below** that baseline. Below chance = separated
+   more than chance. At or above it = genuinely indistinguishable.
+
+**Numbers are embedder-dependent — always recompute the baseline for the
+embedder you actually shipped.** Measured on the current corpus (6 needs, 15
+pairs, `HashingEmbedder`, the shipped backend):
+
+| | pairwise centroid cosine |
+|---|---|
+| random disjoint partitions, same sizes | mean-of-minima **0.653** |
+| **our real needs** | **0.264 – 0.822, mean 0.447** |
+| pairs exceeding the old 0.9 cutoff | **0 of 15** |
+
+So on the shipped configuration the run is comfortably separated and the old
+cutoff is not breached at all. `REQ-E-09` reports 0.928–0.957 with 5/15
+breaching — those figures do **not** reproduce under `HashingEmbedder` with
+either average-of-embeddings or embedding-of-concatenation, so they were almost
+certainly measured under `sentence-transformers`, whose vectors occupy a much
+narrower cone. **Do not quote the 0.957 figure against a hashing run**, and
+state the embedder next to any cosine you report.
+
+Prefer measures that do not average the signal away: nearest-neighbour or medoid
+distance between clusters, or c-TF-IDF vocabulary overlap. All stay informative
+on short text where centroid cosine compresses.
 
 ## The two failure modes, which need different fixes
 
@@ -65,7 +108,8 @@ could be pasted into a bug tracker unchanged, it is a complaint — reframe it.
 ## Definition of healthy
 
 - distinct titles ≈ number of needs
-- no two need centroids above ~0.9 cosine
+- need-pair centroid cosine sits **below the random-partition baseline** for the
+  embedder you shipped (never an absolute cutoff — see the warning above)
 - noise fraction is non-zero but not dominant
 - ≥5 distinct top needs available for ranking
 - every title reads as a job a person is trying to get done

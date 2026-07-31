@@ -1,5 +1,32 @@
 # BLOCK C — status (lead)
 
+## 📌 P0.1 DECISION — the canonical release packet (pinned by the lead)
+
+Three real-run stories have circulated (hashing/offline, sentence-transformers,
+flash-lite LLM) with different counts and verdicts. As of now exactly **one** is
+canonical, and every judge-facing number must resolve from it:
+
+| Field | Pinned value |
+|---|---|
+| Backend | `HashingEmbedder` — offline, deterministic, zero credentials |
+| LLM | `disabled` (offline run; disclosed as such, needs are template-frame derived) |
+| Input | `data/processed/wordpress-open` — 2,974 signals × 774 roadmap items |
+| `--as-of` | `2026-08-01T00:00:00Z` |
+| Config | `config/pipeline.json` at the freeze commit |
+| Result shape | 6 needs · 3 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated |
+
+Rules that follow:
+1. **No slide, defense line, or doc may quote a count or verdict from any other
+   run.** The rejected LLM-run verdicts and the old 34-need figures are not
+   release facts. The sentence-transformers story may be *mentioned* only as a
+   sensitivity note, never as the shipped result.
+2. The freeze commit and artifact hashes get stamped into this table when the
+   post-audit fixes land; until then the packet is this procedure + these values.
+3. The demo fixture (`examples/demo/`, all three verdicts) is a **mechanism
+   demonstration on synthetic input** — never presented as the real result.
+4. If the Gemini key or filled labels arrive before freeze, the lead re-pins
+   explicitly; nobody silently swaps the packet.
+
 ## Now
 Framing-coverage MISUNDERSTOOD gate: **implemented, tested, on `main`.** Next:
 re-measure after Block B's need-text enrichment; keep the merge train running.
