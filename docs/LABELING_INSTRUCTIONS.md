@@ -49,6 +49,13 @@ compared.
 
 ## The must-ship: 100% MISUNDERSTOOD adjudication
 
+> **The blank sheet for this now exists: `eval/misunderstood_adjudication_blind.json`.**
+> Three rows ready to adjudicate, coverage numbers / verdict mechanism / both AI
+> pre-reviews deliberately withheld. Three more rows are blocked on block-d
+> handing over their `--llm` run's gap objects. Start there rather than here — it
+> is ~20 minutes and it is the deliverable the project calls a must-ship.
+
+
 Separate from the 30-pair worklist above, **every shipped MISUNDERSTOOD
 verdict** gets one additional, blind question (`docs/blocks/BLOCK-E.md`):
 

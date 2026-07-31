@@ -168,6 +168,29 @@ clusters' only aspects were pronouns (`they`, `your`, `them`); the namer had
 nothing domain-bearing and still asserted fluent product needs over 63
 citations. **`REQ-E-01` updated with this as its primary, quotable evidence.**
 
+## Blind adjudication sheet is ready for humans
+
+`eval/misunderstood_adjudication_blind.json` — the blank sheet that actually
+satisfies the must-ship, since both existing reviews of these verdicts (mine and
+block-d's) are AI pre-reviews that the protocol explicitly does not count.
+
+**Section A: 3 rows ready now**, verbatim from run artifacts, order mixed and row
+IDs opaque. Withheld on purpose: coverage percentages, whether the deterministic
+gate or the LLM adjudicator produced each verdict, similarity scores, and both
+pre-reviews' conclusions — those are what anchor a reviewer. Two reviewer slots,
+raw agreement to be frozen before discussion.
+
+**Section B: 3 rows blocked.** Block-d's `--llm` verdicts. I only have their prose
+summaries, not the artifacts' own `latent_need`/`jtbd`/`symptom` fields, and
+adjudicating the job-vs-symptom question from a paraphrase of another reviewer's
+summary is weaker evidence than it looks. **Ask block-d for those three gap
+objects** (need + matched roadmap item; no review quotes needed) and they move to
+section A.
+
+Reminder on sequencing: the backend decision determines which verdicts need
+adjudicating at all (hashing → 0, sentence-transformers → 2, `--llm` → 3), so
+that call is worth making before anyone spends time on section B.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
