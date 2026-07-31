@@ -521,6 +521,49 @@ be regenerated first.
 Explorer is now pinned to `out/wp-current` via `FIRECODE_OUTPUT_DIR` and the banner
 is clear.
 
+## 🧪 Tests written for block-d's lane — verified green, handed over (`REQ-E-10`)
+
+Asked for new block-d tests. `tests/test_app*.py` is block-d's exclusive file and
+block-e may not commit **any** `.py`, so I wrote them, ran them, and delivered the
+verified source in `REQ-E-10` rather than committing into their lane.
+
+Targeted the two things my dress rehearsal found hazardous and that had **zero**
+coverage: `artifact_dir()` and `FIRECODE_OUTPUT_DIR`.
+
+```
+tests/test_app_artifact_selection.py    7 passed, 4 xfailed
+full suite                            156 passed, 4 xfailed   (was 149)
+ruff check .                          All checks passed!
+```
+
+Offline, ~0.2 s, no Streamlit runtime — reuses the AST-extraction pattern already
+in `tests/test_app_safety.py`, so no new dependency or fixture.
+
+**The 7 passing tests** pin that a pinned run *bypasses* the picker rather than
+preselecting it, that a typo'd pin falls back to the demo fixture (banner shown)
+instead of some other real run, that provenance comes from the manifest and not
+the directory name, and — deliberately — that the picker currently offers every
+cached run including withheld ones, so adding a gate later is a conscious edit.
+
+**The 4 xfails are findings**, non-strict so the suite stays green and they flip to
+visible XPASS if `app.py` is hardened:
+
+1. **`stale_artifact_reasons` fails *open* on three paths** — missing
+   `reproducibility` block, missing hashes, or empty `inference_contract_files` all
+   return `[]`, so **no staleness banner**. Its docstring claims it *"fails
+   CLOSED"*. Not currently reachable (`src/run.py` always writes the block), so
+   the honest fix might be narrowing the docstring rather than the code.
+2. **A truncated manifest raises instead of degrading — and this one is
+   demo-reachable.** `load_json` guards a *missing* file but lets `json.load` raise
+   on a *malformed* one, so a live re-run interrupted mid-write leaves half-written
+   JSON and the explorer shows a traceback instead of the DEMO banner.
+   `is_demo_manifest`'s `not isinstance(manifest, dict)` branch proves graceful
+   degradation was intended; it is unreachable for broken JSON. One
+   `except json.JSONDecodeError: return default` closes it.
+
+Given the demo depends on live re-runs, #2 is the one worth ten minutes of
+block-d's time.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
