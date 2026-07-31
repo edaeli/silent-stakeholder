@@ -1,37 +1,87 @@
 # Release checklist
 
+Status as of 2026-07-31, verified on block-d at `92e3351`. An item is ticked only
+when someone actually ran the check — a tick here is a claim a judge may test.
+
+Legend: `[x]` verified · `[~]` partially true, caveat stated · `[ ]` not done.
+
 ## Automated
 
-- [ ] `scripts/verify.ps1` passes.
+- [ ] `scripts/verify.ps1` passes. *(PowerShell; not runnable on the macOS
+  checkout. `python -m pytest` + `ruff check .` were run instead: 124 tests green
+  offline, lint clean.)*
 - [ ] Real ingest records API version, retrieval time, scope, hashes, and dropped PR count.
-- [ ] Every top-gap ID and quote passes validation.
-- [ ] Streamlit opens cached artifacts with networking disabled.
-- [ ] Secret scan is clean.
+  *(Not re-verified this pass; no ingest was run — the corpus was restored from
+  git history rather than re-pulled.)*
+- [x] Every top-gap ID and quote passes validation. *(`verification.json` reports
+  every cited span `valid`; `tests/test_run.py` asserts fixture IDs resolve.)*
+- [x] Streamlit opens cached artifacts with networking disabled. *(Run with
+  `FIRECODE_OFFLINE=true`, bound to 127.0.0.1, HTTP 200, no errors in log.)*
+- [x] Secret scan is clean. *(Pattern scan for API keys, PATs and private-key
+  headers across the tree excluding `.venv/`, `.git/`, `data/`, `out/`: no hits.)*
 
 ## Research claim
 
-- [ ] Run mode is explicit.
-- [ ] Current mode uses recent evidence.
-- [ ] Historical archive mode uses all-state GitHub data.
-- [ ] Public states are used in the presentation; internal intent is not claimed.
-- [ ] Dataset license/reuse decision is documented.
-- [ ] Raw reviews and processed artifacts containing verbatim reviews are not redistributed.
-- [ ] “Shipped” claims have implementation/release proof.
+- [x] Run mode is explicit. *(`run_manifest.json` carries `mode` and
+  `scope.analysis_mode`; the demo stamps `demo_fixture`.)*
+- [ ] Current mode uses recent evidence. *(Reviews are 2016–17; the shipping mode
+  is `exploratory_snapshot` precisely because `current_opportunity` would be
+  false. Correct as-is — this line should be reworded, not ticked.)*
+- [ ] Historical archive mode uses all-state GitHub data. *(Ingest is open-only:
+  774 open roadmap items. Blocks any "nothing was shipped/closed" claim.)*
+- [x] Public states are used in the presentation; internal intent is not claimed.
+  *(UI renders `public_planning_state`; `docs/SLIDES.md` §6 states the proxy
+  limitation.)*
+- [x] Dataset license/reuse decision is documented. *(`docs/DATA_CARD.md`:
+  license unresolved, therefore not redistributed.)*
+- [x] Raw reviews and processed artifacts containing verbatim reviews are not
+  redistributed. *(`data/processed/**` and `out/**` are gitignored; only
+  `data/CLAUDE.md` is tracked under those paths.)*
+- [ ] "Shipped" claims have implementation/release proof. *(No shipped claim is
+  made anywhere — this stays unticked until one is, deliberately.)*
 
 ## Models and scoring
 
-- [ ] Model, SDK, API, location, sampling count, seed, input/config hashes, and
-  prompt/schema adapter source hash are pinned in the manifest.
-- [ ] Live structured-output smoke test passes.
-- [ ] Need and roadmap-match evaluation sets are held out.
-- [ ] Threshold sensitivity and cluster stability are reported.
-- [ ] Evidence score is not shown as a percentage.
-- [ ] Probability language is backed by cross-fitted/held-out calibration metrics and enough labels.
+- [~] Model, SDK, API, location, sampling count, seed, input/config hashes, and
+  prompt/schema adapter source hash are pinned in the manifest. *(All present,
+  plus new `llm_observed` measured counts and `code_version` git SHA. The
+  prompt/schema adapter hash is covered indirectly via
+  `inference_contract_sha256` over `needs.py`/`gaps.py`/`verify.py`.)*
+- [x] Live structured-output smoke test passes. *(2026-07-31: live Gemini call
+  returned valid structured JSON; 56 of 56 cached extraction responses parse.)*
+- [ ] Need and roadmap-match evaluation sets are held out. *(No labels exist yet;
+  `eval/labeling_worklist.json` is unlabelled.)*
+- [~] Threshold sensitivity and cluster stability are reported. *(Retrieval-pool
+  sensitivity and the need-text ablation are in `docs/SLIDES.md` §5. `τ_low`
+  sensitivity is disclosed as unfitted but not tabulated; cluster stability is
+  not reported.)*
+- [x] Evidence score is not shown as a percentage. *(UI prints
+  `Evidence score: 0.xxx (uncalibrated)`; no `%` on any score.)*
+- [ ] Probability language is backed by cross-fitted/held-out calibration metrics
+  and enough labels. *(Zero labels. The UI says "ranking scores, not probability
+  claims" — correct, and this item must stay unticked.)*
 
 ## Demo
 
-- [ ] Synthetic demo is visibly marked.
-- [ ] Real exploratory output is visibly scoped and called uncalibrated.
-- [ ] Top results are distinct.
-- [ ] Evidence, confidence, challenge, and provenance tabs work.
-- [ ] The team rehearses `docs/DEFENSE_PLAYBOOK.md`.
+- [x] Synthetic demo is visibly marked. *(`mode: demo_fixture` read from the
+  manifest drives an unmissable banner; provenance is never inferred from file
+  presence.)*
+- [~] Real exploratory output is visibly scoped and called uncalibrated.
+  *(Manifest scope and uncalibrated wording are correct. The `--llm` WordPress
+  run in `out/wordpress-llm/` has not been through a hand-check, so it is not
+  demo-ready.)*
+- [x] Top results are distinct. *(4 of 4 distinct latent needs in the demo
+  artifact; the degenerate-duplicate failure does not reproduce.)*
+- [x] Evidence, confidence, challenge, and provenance tabs work. *(All five tabs
+  render; evidence is now verification-gated and hides unverified spans.)*
+- [ ] The team rehearses `docs/DEFENSE_PLAYBOOK.md`. *(Not done this pass.)*
+
+## Blocking before any demo freeze
+
+1. Hand-check the 3 `--llm` MISUNDERSTOOD verdicts (blind, two reviewers) before
+   any of them is shown or cited. Currently measured, not adjudicated.
+2. Re-run on the pinned `gemini-3.5-flash` with `SC_SAMPLES=5` if quota allows;
+   the current `--llm` artifact used `flash-lite` with self-consistency off.
+3. Open audit items outside this lane: need-filter regression and evidence
+   contamination (`src/needs.py`), `τ_low` fitting and backend pinning
+   (lead-owned), stale `PLAN.md` / `LABELING_INSTRUCTIONS.md` (block-e).
