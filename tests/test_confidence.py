@@ -250,3 +250,37 @@ def test_cohesion_is_neutral_for_a_single_signal():
         "metadata": {},
     }
     assert confidence_features(gap, signals=signals)["coh"] == 0.5
+
+
+def test_score_breakdown_reconstructs_the_evidence_score_exactly():
+    """The rendered arithmetic must equal the pipeline's number, not approximate it.
+
+    If the UI could drift from the score, showing the arithmetic would be worse
+    than showing nothing.
+    """
+
+    from src.confidence import score_breakdown
+
+    features = {name: 0.6 for name in FEATURE_NAMES}
+    breakdown = score_breakdown(features, generative_observed=False)
+
+    # Each term is weight x value, and the terms plus intercept give the logit.
+    for term in breakdown["terms"]:
+        assert term["contribution"] == pytest.approx(term["weight"] * term["value"])
+    assert breakdown["logit"] == pytest.approx(
+        breakdown["intercept"] + sum(t["contribution"] for t in breakdown["terms"])
+    )
+    # And the published score matches raw_confidence to the digit.
+    assert breakdown["evidence_score"] == pytest.approx(
+        raw_confidence(features, generative_observed=False)
+    )
+    # selfc is fused, never summed as a term - listing it twice would double-count.
+    assert "selfc" not in {t["feature"] for t in breakdown["terms"]}
+    assert "not a probability" in breakdown["not_a_probability"].lower()
+
+
+def test_score_gaps_publishes_the_breakdown_for_the_ui():
+    scored = score_gaps([_gap()], signals=_signals(), needs=[_need()])
+    breakdown = scored[0]["metadata"]["score_breakdown"]
+    assert breakdown["evidence_score"] == scored[0]["metadata"]["evidence_score"]
+    assert {t["feature"] for t in breakdown["terms"]} == set(FEATURE_NAMES) - {"selfc"}

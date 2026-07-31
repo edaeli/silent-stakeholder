@@ -55,20 +55,26 @@ Run: `src.run analyze --input-dir data/processed/wordpress-open --as-of
 2026-08-01T00:00:00Z`, offline/deterministic, 2,974 signals × 774 roadmap items.
 **Supersedes every 21/13/0 and 34-need figure still in the docs.**
 
-| # | Latent need | Verdict | Evidence score | Priority proxy | Rank score | Signals | Neg share | Sym cov | Job cov |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Dependable account and self-hosted access | IGNORED | 0.702 | 13.28 | **9.320** | 106 | 0.887 | 0.460 | 0.216 |
-| 2 | Lossless drafting and publishing | IGNORED | 0.651 | 12.36 | 8.043 | 484 | 0.624 | 0.424 | 0.143 |
-| 3 | Recoverable media uploads | UNDER-PRIORITIZED | 0.648 | 11.47 | 7.436 | 120 | 0.708 | 0.284 | 0.203 |
-| 4 | Flexible mobile formatting and customization | UNDER-PRIORITIZED | 0.697 | 9.10 | 6.345 | 40 | 0.475 | 0.102 | 0.102 |
-| 5 | Unambiguous multi-site management | UNDER-PRIORITIZED | 0.651 | 9.34 | 6.087 | 45 | 0.533 | 0.175 | 0.434 |
+*Regenerated after the `coh` feature landed — supersedes the earlier
+0.702/9.320 figures, which predate it.*
+
+| # | Latent need | Verdict | Evidence score | Priority proxy | Rank score | Signals | Neg share | Cohesion |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Dependable account and self-hosted access | IGNORED | 0.618 | 13.28 | **8.198** | 106 | 0.887 | 0.122 |
+| 2 | Lossless drafting and publishing | IGNORED | 0.557 | 12.36 | 6.882 | 484 | 0.624 | 0.106 |
+| 3 | Recoverable media uploads | UNDER-PRIORITIZED | 0.559 | 11.47 | 6.410 | 120 | 0.708 | 0.125 |
+| 4 | Flexible mobile formatting and customization | UNDER-PRIORITIZED | 0.593 | 9.10 | 5.397 | 40 | 0.475 | **0.043** |
+| 5 | Unambiguous multi-site management | UNDER-PRIORITIZED | 0.569 | 9.34 | 5.321 | 45 | 0.533 | 0.155 |
 
 6 gaps total, 5 ranked. **3 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD.**
 `calibrated_confidence` is `null` by design — no adjudicated labels, so we
 report an evidence score and say so.
 
 **Answer to "why is #1 first?"** — verbatim from the artifact:
-`priority proxy 13.28 × evidence score 0.702 = 9.320; not a probability`.
+`priority proxy 13.28 × evidence score 0.618 = 8.198; not a probability`.
+Every gap now also carries `metadata.score_breakdown`: each feature's value,
+weight, and contribution, the intercept, the logit, and the sigmoid — so the
+arithmetic on screen is the arithmetic in the pipeline, not a re-derivation.
 
 **The stronger point to make with this table:** #1 rests on **106** signals
 while #2 rests on **484**. If we ranked by frequency, #2 would lead. #1 wins on
@@ -122,6 +128,22 @@ it). Spend ~20 of them adjudicating **"is this need genuinely absent from the
 roadmap, yes/no?"** on pairs spanning similarity 0.30–0.46. That would let us
 fit `low` defensibly and convert the biggest hole above into a strength. It is
 worth more than any other labelling we could do.
+
+## ⚖️ Cohesion: what it does and does not tell you
+
+`coh` = mean pairwise cosine over a gap's cited signals, in the **original**
+embedding space. Added because `div`/`selfc`/`agree` are constant here, leaving
+the score almost no range. It varies (spread 0.231, second only to `cons`) and
+cut dead weight from 57.9% → **47.8%**.
+
+**Limitation, and we say it first: cohesion measures tightness, not validity.**
+The junk need "Reliable more" scores **highest** (0.274) — a small cluster of
+near-identical vacuous text is still tight. It does correctly flag our weakest
+real gap: #4 at **0.043**, the one whose evidence is genuinely scattered.
+
+So read it as *"are these signals talking about the same thing?"* — never as
+*"is this need real?"* Those are different questions and only the first is
+answered here.
 
 ## 🔬 What the evidence score is actually made of (pre-empt this question)
 
