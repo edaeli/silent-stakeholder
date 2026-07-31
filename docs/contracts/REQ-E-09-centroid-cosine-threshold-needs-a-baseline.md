@@ -80,3 +80,23 @@ changing on account of this. The merge that produced the 398-signal need is
 independently defensible: mid-range cohesion (0.806 in a 0.772–0.856 band) and no
 clean sub-split (best silhouette 0.101, below the skill's own 0.15 bar). This is a
 documentation fix in `.claude/`, which is outside block-e's lane.
+
+
+---
+
+## Also for block-d — the defender needs this answer, not just the fix
+
+Whatever happens to the skill text, someone has to be able to answer this **live**.
+The prepared answer is now in `docs/DEFENSE_DRILL_RESULTS.md`'s trap table (block-e's
+file). `docs/DEFENSE_PLAYBOOK.md` is block-d's and does not mention it.
+
+This attack is unusually dangerous because **it quotes our own documentation back at
+us**: the challenger does not need to know clustering, only to read
+`cluster-quality`'s "anything >0.9 is the same concept wearing two names" and then
+compute one number. Without the random-baseline control it looks like we shipped six
+needs that are really two or three.
+
+The whole answer is three rows — real pairs 0.928–0.957, random disjoint subsets
+0.993, individual reviews 0.573 — and the observation that averaging short
+embeddings makes the absolute figure meaningless. Worth having in the playbook in
+whatever form block-d prefers.
