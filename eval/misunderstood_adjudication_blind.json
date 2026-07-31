@@ -1,15 +1,16 @@
 {
   "schema_version": "1.0",
-  "purpose": "Blind human adjudication of every MISUNDERSTOOD verdict the project has produced. This is the must-ship in docs/blocks/BLOCK-E.md. Existing reviews of these verdicts (docs/MISUNDERSTOOD_REVIEW.md by block-d, eval/wordpress_misunderstood_review.json by block-e) are AI pre-reviews and do NOT satisfy the two-reviewer protocol. This file is the blank sheet that does.",
+  "purpose": "Blind human adjudication of the MISUNDERSTOOD verdicts, plus control rows. This is the must-ship in docs/blocks/BLOCK-E.md. Existing reviews of these verdicts (docs/MISUNDERSTOOD_REVIEW.md by block-d, eval/wordpress_misunderstood_review.json by block-e) are AI pre-reviews and do NOT satisfy the two-reviewer protocol. This file is the blank sheet that does.",
   "the_question": "For each row: does this roadmap item address what the user is trying to DO, or only what they reported happening?  ->  job | symptom_only | neither",
   "how_to_use": [
     "1. Do NOT read docs/MISUNDERSTOOD_REVIEW.md or eval/wordpress_misunderstood_review.json first. Both contain conclusions that will anchor you. Answer from the text in this file alone, then compare afterwards.",
     "2. Two people fill reviewer1 and reviewer2 independently. Do not discuss while labelling. Both do every row -- do not split the sheet.",
     "3. Deliberately withheld from these rows: the coverage percentages, whether the deterministic gate or the LLM adjudicator produced the verdict, similarity scores, and both pre-reviews' conclusions. Those are exactly what anchors a reviewer. You have the need and the roadmap item, which is what the question actually needs.",
     "4. You already know every row is a MISUNDERSTOOD candidate -- that is unavoidable, since adjudicating them is the task. The judgement being tested is the job-vs-symptom one, not 'guess the verdict'.",
-    "5. Freeze raw agreement (count of rows where reviewer1 and reviewer2 match) BEFORE any discussion. Then adjudicate disagreements together into adjudicated_answer.",
-    "6. Never overwrite reviewer1/reviewer2 -- the independent answers must stay visible.",
-    "7. Write notes on anything not obvious. Those notes become the live-defense answer for that row."
+    "5. Section A contains CONTROL ROWS: at least one row is a pairing the current pipeline does NOT classify as MISUNDERSTOOD. Which one is withheld -- answer every row identically and do not go looking. A control answered 'neither' or 'job' is the sheet working: it means a human independently reached the same conclusion the code did. A control answered 'symptom_only' is a real signal that the gate is now too strict, which is worth more than a clean sheet.",
+    "6. Freeze raw agreement (count of rows where reviewer1 and reviewer2 match) BEFORE any discussion. Then adjudicate disagreements together into adjudicated_answer.",
+    "7. Never overwrite reviewer1/reviewer2 -- the independent answers must stay visible.",
+    "8. Write notes on anything not obvious. Those notes become the live-defense answer for that row."
   ],
   "reading_the_answers": {
     "job": "The item addresses the underlying job. Then this is NOT a MISUNDERSTOOD -- it is closer to COVERED or UNDER-PRIORITIZED.",
@@ -33,8 +34,14 @@
           "title": "Perceived content loss when users mistakenly overwrite published posts with drafts",
           "body_excerpt": "Steps to reproduce: 1. Create and save a draft in the app. 1. Leave the app open to the Blog Posts list. 1. Open the draft on the web, make edits to the title and body, and publish it. 1. In the app, open the post again from the drafts post list. 1. View, edit if desired, and publish the post. 1. Note that the changes made from the web are lost. Result: if a draft made with the app is edited and published..."
         },
-        "reviewer1": { "answer": null, "notes": "" },
-        "reviewer2": { "answer": null, "notes": "" },
+        "reviewer1": {
+          "answer": null,
+          "notes": ""
+        },
+        "reviewer2": {
+          "answer": null,
+          "notes": ""
+        },
         "adjudicated_answer": null,
         "adjudicated_notes": ""
       },
@@ -51,8 +58,14 @@
           "title": "Warn the author when a media upload fails or stalls",
           "body_excerpt": "Show an error banner when uploads fail or stall and block the publishing workflow. Scope is the warning only."
         },
-        "reviewer1": { "answer": null, "notes": "" },
-        "reviewer2": { "answer": null, "notes": "" },
+        "reviewer1": {
+          "answer": null,
+          "notes": ""
+        },
+        "reviewer2": {
+          "answer": null,
+          "notes": ""
+        },
         "adjudicated_answer": null,
         "adjudicated_notes": ""
       },
@@ -67,10 +80,16 @@
         "roadmap_item": {
           "id": "R6943f50bc142",
           "title": "Login: passwordless users can't use Magic Links to associate social accounts",
-          "body_excerpt": "### Expected behavior — As a user with an existing WordPress.com account that uses Magic Links to sign in, I want to associate my social account that shares the same email address and log in that way. The last step to associate an account should not ask me to use a password. ### Actual behavior — Magic Link users are sent to the password screen."
+          "body_excerpt": "### Expected behavior \u2014 As a user with an existing WordPress.com account that uses Magic Links to sign in, I want to associate my social account that shares the same email address and log in that way. The last step to associate an account should not ask me to use a password. ### Actual behavior \u2014 Magic Link users are sent to the password screen."
         },
-        "reviewer1": { "answer": null, "notes": "" },
-        "reviewer2": { "answer": null, "notes": "" },
+        "reviewer1": {
+          "answer": null,
+          "notes": ""
+        },
+        "reviewer2": {
+          "answer": null,
+          "notes": ""
+        },
         "adjudicated_answer": null,
         "adjudicated_notes": ""
       }
@@ -80,14 +99,53 @@
     "note": "Three further MISUNDERSTOOD verdicts exist in block-d's --llm run (out/wordpress-llm/, not committed -- licence-restricted). Block E does not have that run, so the only need text available is block-d's prose summary, not the artifact's own latent_need/jtbd/symptom fields. DO NOT adjudicate these from a paraphrase of another reviewer's summary -- that is weaker evidence than it looks, and the job-vs-symptom question needs the real symptom and jtbd text as the pipeline wrote them. Ask block-d for the three gap objects (need + matched roadmap item, no review quotes needed), then move them into section A.",
     "relevance": "These only matter if the --llm configuration is the one that ships. See the configuration table in docs/DEFENSE_DRILL_RESULTS.md -- the backend decision determines which verdicts need adjudicating at all, so settle that before spending time here.",
     "rows_pending": [
-      { "gap_id": "G21f9ee01d91b", "need_summary_only": "reliable media integration -- upload images and set featured media from mobile without errors or delays", "roadmap_item": { "id": "Rddeea0917754", "title": "Jetpack Android app cannot upload media or display Media Library after logging in to some WordPress sites" }, "status": "needs_artifact_text" },
-      { "gap_id": "G4be04c00c022", "need_summary_only": "a 'read more' break in the mobile editor", "roadmap_item": { "id": "R6b208465f308", "title": "Me: Provide access to previous profile images" }, "status": "needs_artifact_text" },
-      { "gap_id": "G4208b45c1d4e", "need_summary_only": "comprehensive formatting and editing controls on mobile", "roadmap_item": { "id": "R6b208465f308", "title": "Me: Provide access to previous profile images" }, "status": "needs_artifact_text" }
+      {
+        "gap_id": "G21f9ee01d91b",
+        "need_summary_only": "reliable media integration -- upload images and set featured media from mobile without errors or delays",
+        "roadmap_item": {
+          "id": "Rddeea0917754",
+          "title": "Jetpack Android app cannot upload media or display Media Library after logging in to some WordPress sites"
+        },
+        "status": "needs_artifact_text"
+      },
+      {
+        "gap_id": "G4be04c00c022",
+        "need_summary_only": "a 'read more' break in the mobile editor",
+        "roadmap_item": {
+          "id": "R6b208465f308",
+          "title": "Me: Provide access to previous profile images"
+        },
+        "status": "needs_artifact_text"
+      },
+      {
+        "gap_id": "G4208b45c1d4e",
+        "need_summary_only": "comprehensive formatting and editing controls on mobile",
+        "roadmap_item": {
+          "id": "R6b208465f308",
+          "title": "Me: Provide access to previous profile images"
+        },
+        "status": "needs_artifact_text"
+      }
     ]
   },
   "after_you_finish": [
     "Record raw agreement between reviewer1 and reviewer2 before discussing -- that number is the inter-rater claim, and it is worth more than the individual answers.",
     "Then read the two AI pre-reviews and note where humans disagreed with them. Where you disagree, the human answer wins and the pre-review was wrong -- record that rather than quietly aligning.",
     "Any row answered 'job' or 'neither' should not ship as MISUNDERSTOOD. Route it to the lead, who owns the verdict tree (src/gaps.py)."
-  ]
+  ],
+  "relationship_to_calibration": "This sheet feeds the MISUNDERSTOOD must-ship, NOT calibration. The calibrator reads exactly one field, public_claim_defensible, which this sheet deliberately does not collect -- it is answering a different question. Calibration labels come from eval/labeling_worklist.json. See docs/LABEL_PIPELINE_CONTRACT.md for the full path a label takes, including why labelling before the shipping configuration is chosen can waste the entire effort (need/gap IDs are per-run content hashes).",
+  "run_identity": {
+    "note": "Need and gap IDs are minted at analyze time and change when the embedding backend changes, so the gap_ids on these rows are only meaningful against the run that produced them. Roadmap IDs are stable (minted at ingest). See docs/LABEL_PIPELINE_CONTRACT.md.",
+    "rows_come_from_these_runs_unordered": [
+      "real WordPress corpus, --embedding sentence-transformers, 2026-07-31 (block-e local run)",
+      "examples/demo synthetic ExamplePress fixture (committed)"
+    ],
+    "deliberately_not_mapped_to_rows": "Which row came from which run is withheld on purpose -- knowing a row is from the engineered fixture would anchor a reviewer toward accepting it. Whoever ingests the filled sheet can recover the mapping from the gap_ids in the artifacts."
+  },
+  "current_verdict_state": {
+    "verified": "2026-08-01, re-run against current main after the lead's REQ-E-03 coverage-margin fix",
+    "real_wordpress_corpus": "1 MISUNDERSTOOD (was 2 before the fix; the second is now UNDER-PRIORITIZED)",
+    "why_the_sheet_still_has_3_rows": "One row is retained as a control precisely because the pipeline reclassified it. Adjudicating it costs a reviewer two minutes and independently validates -- or challenges -- the fix. Removing it would leave only rows the code already agrees with, which tests nothing.",
+    "note_for_the_deck": "The deck and docs/MISUNDERSTOOD_REVIEW.md (block-d's lane) still say 2 -- see REQ-E-02."
+  }
 }

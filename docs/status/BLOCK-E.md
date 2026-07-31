@@ -191,6 +191,72 @@ Reminder on sequencing: the backend decision determines which verdicts need
 adjudicating at all (hashing → 0, sentence-transformers → 2, `--llm` → 3), so
 that call is worth making before anyone spends time on section B.
 
+## Labelling P0: not fabricated, but no longer able to fail silently
+
+Agreed and unchanged: **two independent humans must label before any reliability
+claim, and an AI pre-review does not count.** I have not filled in any
+`reviewer1`/`reviewer2` field and will not. The product stays honestly
+uncalibrated (`calibrated: false`, `label_count: 0`) until humans finish.
+
+What I did instead was trace what actually happens to a label, because there was
+a trap that would have wasted the whole exercise. `docs/LABEL_PIPELINE_CONTRACT.md`:
+
+- **The calibrator reads exactly one field: `public_claim_defensible`**
+  (`src/run.py:369`). `need_supported`, `public_artifact_match`, `verdict` and
+  `notes` are recorded and never used by the maths. Fill everything but that field
+  and calibration finds zero labels.
+- **`adjudicated: false` discards the row** (`run.py:347`). That is why the two AI
+  pre-reviews are structurally inert even if passed via `--labels` — a real safety
+  property. Nobody should "helpfully" flip that flag.
+- 🔴 **Need and gap IDs are per-run content hashes and do not survive a backend
+  change.** Measured, same ingest, only the embedder differing: **4 of 4 identical
+  need titles got different IDs** (`Nd0c2bd047896` → `Na772c730faea`, +3 more).
+  Labels keyed to one run match **zero** rows in another, and the failure surfaces
+  as *"found 0"*, not as a warning. `data/CLAUDE.md`'s claim that "hand labels
+  survive a re-ingest" is true of *signal* IDs only and should be corrected.
+- Roadmap IDs **are** stable — `out/roadmap.json` is byte-identical across both
+  backends (774 IDs), which gives a salvage path: re-key on
+  `(latent_need, roadmap_id)`.
+
+**So the order matters and it is free: decide the shipping configuration →
+regenerate the worklist from that run → then label.** Labelling first is the
+expensive mistake.
+
+Filed **`REQ-E-06`** as the spec for Codex's reviewer-packet export: what the
+packet contains, what must never be in it (the answer key, and both AI
+pre-reviews — excluding those is what makes it blind), that it writes outside the
+repo, and that the ingest side must refuse a run-identity mismatch loudly rather
+than match zero rows. Also: the command must never set `adjudicated: true` itself.
+
+## ✅ REQ-E-03 verified fixed — and it changed the headline number
+
+Re-ran the real WordPress corpus against current `main` before letting anyone
+label, because the lead's coverage-margin fix (`367771d`) landed *after* I built
+the blind sheet.
+
+| | before fix | after |
+|---|---|---|
+| MISUNDERSTOOD | 2 | **1** |
+| UNDER-PRIORITIZED | 4 | 5 |
+
+`G3775ca1ab59e` — the one my pre-review called weak (4.8-point margin, generic
+login vocabulary, recommended downgrade) — is now **UNDER-PRIORITIZED**. The
+strong one (`Ge8ce84f342e3`, the "perceived / mistakenly" gap) is untouched. So
+the fix removed exactly the verdict review said was undefendable and left the
+defensible one alone. **This is the review loop visibly changing the output**,
+which is a better defense story than two unexamined verdicts.
+
+**Blind sheet updated rather than trimmed.** The reclassified row stays as an
+unlabelled **control** — which row is withheld, same as the worklist's
+distractors. A human answering "neither" on it independently validates the fix;
+a human answering "symptom_only" would be real evidence the gate is now too
+strict. Removing it would have left only rows the code already agrees with,
+which tests nothing.
+
+`REQ-E-02` updated: the deck and `docs/MISUNDERSTOOD_REVIEW.md` (block-d's lane)
+still say 2. The honest line is now *"one MISUNDERSTOOD, and here is why the
+second was removed by a rule we tightened after review found it weak."*
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question

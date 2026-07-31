@@ -64,3 +64,32 @@ Keeping `docs/status/BLOCK-E.md`, `docs/DEFENSE_DRILL_RESULTS.md`,
 reasoning are in `docs/DEFENSE_DRILL_RESULTS.md`; the adjudications are in
 `eval/wordpress_misunderstood_review.json`. Copy from those rather than
 re-deriving.
+
+
+---
+
+## Update 2026-08-01 — the count changed again, downward
+
+The lead's `REQ-E-03` coverage-margin fix landed (`367771d`). Re-ran the real
+WordPress corpus against current `main` with `--embedding sentence-transformers`:
+
+| | before the fix | after |
+|---|---|---|
+| MISUNDERSTOOD | 2 | **1** |
+| UNDER-PRIORITIZED | 4 | 5 |
+
+`G3775ca1ab59e` ("Dependable account and self-hosted access" vs. the Magic Links
+login item) is now **UNDER-PRIORITIZED**. That is the verdict block-e's
+pre-review had flagged as decided by a 4.8-point margin on generic login
+vocabulary and recommended downgrading — so the fix did exactly what it was
+meant to, and the weak verdict is gone without the strong one moving.
+
+`Ge8ce84f342e3` ("Lossless drafting and publishing" vs. *"Perceived content loss
+when users mistakenly overwrite published posts with drafts"*) survives
+unchanged. **It is now the single MISUNDERSTOOD verdict on the real corpus**, and
+it is the strong one — the misframing is quotable from the roadmap's own title.
+
+For the deck: the honest line is now **"one MISUNDERSTOOD on the real corpus,
+and here is why the second one was removed by a rule we tightened after review
+found it weak."** That is a better story than two verdicts, because it shows the
+review loop changing the output rather than decorating it.
