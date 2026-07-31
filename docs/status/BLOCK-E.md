@@ -5,10 +5,12 @@ Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
 ## Now
-_(what you are working on)_
+Reworking the first pass against `docs/blocks/BLOCK-E.md` (the lane is
+docs/-and-eval-json-only, no `.py`) and the real ablation numbers in
+`docs/blocks/BLOCK-C.md` / `docs/blocks/BLOCK-E.md`.
 
 ## Done
-_(finished, with any number another block depends on)_
+_(finalizing this section once the rework lands)_
 
 ## Blocked / need from others
 _(name the block you need it from; file docs/contracts/REQ-E-<n>-<slug>.md for

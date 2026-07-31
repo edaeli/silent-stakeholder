@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "status": "DEMO_FIXTURE_HAND_CHECK_NOT_FOR_CALIBRATION",
+  "source_file": "examples/demo/gaps.json",
+  "note": "Hand-check of every MISUNDERSTOOD-verdict row that exists anywhere on disk today. examples/demo/gaps.json is a synthetic 'demo_fixture' (see docs/EVALUATION_PROTOCOL.md temporal scope), so these rows are NOT eligible for eval/dev_labels.json / calibration. Repeat this same check against out/gaps.json once ingestion (M1) and a real M2/M3 run exist.",
+  "reviewers": ["teammate-3-hand-check"],
+  "labels": [
+    {
+      "need_id": "N000001",
+      "roadmap_id": "R000001",
+      "need_supported": true,
+      "public_artifact_match": "none",
+      "public_claim_defensible": false,
+      "verdict": "IGNORED",
+      "adjudicated": false,
+      "notes": "Fixture claims MISUNDERSTOOD. Disagree. R000001 ('Show a warning when network is unavailable' / add a connectivity banner) only notifies the user their connection dropped -- it does not preserve or recover the draft. MISUNDERSTOOD requires a roadmap item that substantially engages the surface symptom while missing the underlying job; a banner doesn't meaningfully engage 'drafts disappear' at all, it just names the same topic word ('network'/'connectivity'). That reads as IGNORED (no item materially covers draft-loss prevention), not MISUNDERSTOOD. Separately: this gap object carries fields ('symptom', 'confidence', 'confidence_kind', 'supporting_signal_ids', 'confidence_features') that do not exist on the real Gap model in src/schema.py (which uses 'calibrated_confidence', 'features', 'evidence.signal_ids', and has no top-level 'symptom'). The current pipeline could not literally emit this row -- consistent with the reported bug that this demo file claims a MISUNDERSTOOD result the code can't produce. Needs a second reviewer and real symptom_similarity/latent_similarity numbers before any verdict here should be trusted."
+    },
+    {
+      "need_id": "N000003",
+      "roadmap_id": "R000003",
+      "need_supported": true,
+      "public_artifact_match": "partial",
+      "public_claim_defensible": true,
+      "verdict": "MISUNDERSTOOD",
+      "adjudicated": false,
+      "notes": "Fixture claims MISUNDERSTOOD; tentatively agree on the shape of the argument. R000003 ('Display media upload progress') addresses visibility into the upload -- the surface symptom -- but not 'restart after failure' or 'blocks editing', which is the actual job (continue writing, recover one failed image without redoing the whole batch). That is the textbook MISUNDERSTOOD pattern (high symptom_sim, low latent_sim). Caveat: this is a plausibility judgment from text alone, not a computed symptom_similarity/latent_similarity gap, and this row has the same schema mismatch as N000001/R000001 (fields not present on the real Gap model), so it also could not have been literally produced by the current code. Re-run this exact check against real output before citing it in the defense."
+    }
+  ]
+}
