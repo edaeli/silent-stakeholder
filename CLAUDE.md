@@ -105,3 +105,11 @@ python -m ruff check .
 python -m src.run demo
 streamlit run app.py
 ```
+
+### 🛑 REPOSITORY SYNC RULE
+BEFORE making any modifications to the codebase, and BEFORE creating any git commits, you MUST execute `./skill_git_sync.sh` to ensure you have the latest code from the team. Never start writing code without pulling first.
+
+It syncs with `git fetch` + `git merge` — never `git rebase`, which stays banned by
+`.claude/skills/parallel-git-protocol/SKILL.md` §4. On a conflict it aborts, leaves your
+branch untouched, and prints the filename to hand to the lead (§5). It never stashes
+untracked files, so ungitted `data/` is safe. Exit 1 means stop and escalate.
