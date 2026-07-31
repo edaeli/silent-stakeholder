@@ -60,28 +60,44 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
-No `out/gaps.json` exists on *this* machine (ingestion output isn't redistributed — `CLAUDE.md` data
-boundary), so this walkthrough is assembled from the team's own written diagnostic record, not a
-live re-run here:
+Real run, this pass: `src.ingest` + `src.run analyze --embedding hashing --mode exploratory_snapshot`
+against the actual WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap items)
+independently match `docs/status/BLOCK-C.md` exactly, confirming determinism across two machines.
+Output stays local and uncommitted (`CLAUDE.md` data boundary); the table below is aggregate facts
+and public roadmap text only, never a raw review quote.
 
-- **Diagnosed baseline** (`docs/blocks/BLOCK-C.md`, over 2,974 signals): **34 gaps — 21 IGNORED / 13
-  UNDER-PRIORITIZED / 0 MISUNDERSTOOD.** MISUNDERSTOOD was unreachable *by construction*: `symptom`
-  and `jtbd_statement` were embedding to nearly the same vector, so `symptom_sim − latent_sim` was
-  never positive — a representation bug, not a threshold to tune.
-- **Shipped fix** (`docs/status/BLOCK-C.md`, superseding an earlier "1 of 34" design-phase prototype
-  number): reformulating the comparison as disjoint, IDF-weighted framing probes + one-sided majority
-  coverage. On the *real WordPress* corpus (2,974 signals / 774 roadmap items, 6-need output) at the
-  **pre-registered, shipping retrieval pool of 10: MISUNDERSTOOD fires 0 times.** The runner-up
-  ("Dependable account…") sits at symptom similarity 0.46 vs. job similarity 0.22 — close, but under
-  the majority; still pending its full text to adjudicate properly. Full pool-sensitivity table in §5.
-- **Real, verified illustration (demo corpus, not WordPress):** block-d's `src.run analyze` run over
-  synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict — "Recoverable media uploads"
-  matched to a roadmap item that only warns about a failed upload (100% symptom-term coverage, 0%
-  job-term coverage, both measured the same way). Hand-checked and agreed with in
-  `docs/MISUNDERSTOOD_REVIEW.md` — this is what "walk me through a MISUNDERSTOOD gap" should point to
-  on stage, clearly labeled as the demo corpus, not WordPress.
+**Real top 5, ranked:**
 
-Shape of the per-gap walkthrough once the live data is on screen:
+| Rank | Verdict | Need | Closest public roadmap match |
+|---|---|---|---|
+| 1 | IGNORED | Dependable account and self-hosted access | "Site Picker screen duplicated instance in back stack" (open, low priority) |
+| 2 | UNDER-PRIORITIZED | Recoverable media uploads | "Slow thumbnail loading time when selecting media..." (open, low priority) |
+| 3 | IGNORED | Lossless drafting and publishing | "Jetpack Android app cannot upload media or display Media Library..." (open, low priority) |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | "History: Initial revision is not recorded" (open, low priority) |
+| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | "Remote Preview operation and Progress Dialog management" (open, low priority) |
+
+**Why #1:** highest opportunity score of the six (13.47) with no material public coverage — closest
+match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume story.
+
+**Full verdict split (6 needs):** 3 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
+`docs/status/BLOCK-C.md`'s pool-10 measurement independently. The closest gap to MISUNDERSTOOD
+("Dependable account...") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
+50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
+not a near-miss. Full pool-sensitivity table in §5.
+
+**Real, verified MISUNDERSTOOD illustration (demo corpus, not WordPress):** block-d's `src.run
+analyze` run over synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict —
+"Recoverable media uploads" matched to a roadmap item that only warns about a failed upload (100%
+symptom-term coverage, 0% job-term coverage, both measured the same way). Hand-checked and agreed
+with in `docs/MISUNDERSTOOD_REVIEW.md` — use this on stage for "walk me through a MISUNDERSTOOD
+gap," clearly labeled as the demo corpus, not WordPress, since WordPress itself has none to show.
+
+**The #6 gap ("gap you missed" material):** a 6th need, "Reliable more," ranked below the cut —
+lowest opportunity score (7.83), and its symptom/job text shares too much vocabulary to even attempt
+the MISUNDERSTOOD framing test (ineligible by construction, not a bug). Ready-made answer for "here's
+a gap you missed."
+
+Per-gap walkthrough shape, live on screen:
 
 > latent JTBD → distinct signal count → exact quotes → closest roadmap match → deterministic verdict
 > inputs (`s*`, `symptom_similarity`, `latent_similarity`) → opportunity score → confidence
@@ -131,9 +147,9 @@ by tests; at the pre-registered retrieval depth nothing crosses the majority yet
 runner-up at 0.46 and exactly which terms are missing."*
 
 **Source:** `docs/status/BLOCK-C.md` (integration lead), correcting `docs/blocks/BLOCK-E.md`'s
-earlier design-phase number. Not independently re-derived on this machine — re-verify against a live
-run before the actual defense if time allows (`python -m src.run analyze ...` as in §4, then inspect
-`symptom_similarity`/`latent_similarity` per gap in the output).
+earlier design-phase number. **Independently re-derived this pass** (§4) by running `python -m
+src.run analyze --embedding hashing --mode exploratory_snapshot` locally — the 0-of-6 MISUNDERSTOOD
+result and the ingestion counts both match `docs/status/BLOCK-C.md` exactly on a second machine.
 
 ---
 
@@ -143,12 +159,12 @@ run before the actual defense if time allows (`python -m src.run analyze ...` as
   costs more time than this sprint has. We ship an honest **uncalibrated evidence score** everywhere
   — artifact and UI both say so — and put the effort into 100%-adjudicating MISUNDERSTOOD instead.
   That is a genuine rigor position, not a shortcut: "we did not claim calibration we did not earn."
-- **On the real WordPress corpus, nothing ships as MISUNDERSTOOD at the current retrieval depth.**
-  At the pre-registered pool of 10, MISUNDERSTOOD fires 0 times there. Don't overstate this as "the
-  branch doesn't work": tests prove it fires and discriminates (flip/swap cases), the WordPress
-  runner-up sits at 0.46 vs. 0.22 (one clear step from the majority, still pending its full text to
-  adjudicate), and — separately — the demo corpus already shipped a real, hand-checked MISUNDERSTOOD
-  verdict (§4) proving the mechanism works end to end on genuine pipeline output.
+- **On the real WordPress corpus, nothing ships as MISUNDERSTOOD at the current retrieval depth —
+  confirmed, not just reported.** Independently re-run and verified (§4): 0 of 6. Don't overstate this
+  as "the branch doesn't work": tests prove it fires and discriminates (flip/swap cases), the
+  WordPress near-miss ("Dependable account...") sits at 46%/22% coverage but is gated to IGNORED by
+  similarity before the framing test even matters, and — separately — the demo corpus already shipped
+  a real, hand-checked MISUNDERSTOOD verdict (§4) proving the mechanism works end to end.
 - **Demo fixture bug: fixed.** `examples/demo/gaps.json` used to assert a MISUNDERSTOOD verdict on
   rows whose fields didn't even match the real `Gap` schema — found while hand-checking
   (`docs/MISUNDERSTOOD_REVIEW.md`), independently confirmed and extended by block-d (three more
@@ -171,11 +187,15 @@ Confidence on this run stays explicitly uncalibrated, same as WordPress.
 ## Sources for every number on this deck
 
 - Review/signal counts, priority-label sparsity: `README.md`, `docs/blocks/BLOCK-C.md`.
-- Design-phase representation ablation (34 gaps, 21/13/0 split, table 5a): `docs/blocks/BLOCK-E.md`.
-- Current retrieval-pool-sensitivity table (5b, 2,974 signals / 774 roadmap items, supersedes the
-  "1 of 34" prototype figure): `docs/status/BLOCK-C.md`, dated 2026-07-31.
+- Design-phase representation ablation (34 gaps, 21/13/0 split, table 5a): `docs/blocks/BLOCK-E.md`
+  (superseded by the real 6-need run below for anything about the *current* corpus).
+- Current retrieval-pool-sensitivity table (5b): `docs/status/BLOCK-C.md`, dated 2026-07-31,
+  **independently reproduced** by block-e running `src.ingest` + `src.run analyze` locally the same
+  day — same 2,974 signals / 774 roadmap items, same 0-of-6 MISUNDERSTOOD result.
+- §4 real top-5, verdict split, and #6 "gap you missed": block-e's local run, 2026-07-31 (not
+  committed — `data/CLAUDE.md` boundary — reproducible with the `README.md` command in §4).
 - Ablation/evaluation metric definitions: `docs/EVALUATION_PROTOCOL.md`.
-- MISUNDERSTOOD hand-check + runner-up exhibit: `docs/MISUNDERSTOOD_REVIEW.md`,
+- MISUNDERSTOOD hand-check: `docs/MISUNDERSTOOD_REVIEW.md`,
   `eval/demo_fixture_misunderstood_review.json`.
 - Calibration policy: `docs/blocks/BLOCK-C.md` ("Calibration policy — fixed, do not change it"),
   `docs/blocks/BLOCK-E.md` mission.

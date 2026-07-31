@@ -5,64 +5,76 @@ Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
 ## Now
-Block-d regenerated `examples/demo/**` from the real pipeline (commit
-`3830175`, unblocked by the lead's `4c27fba`) and it shipped a real,
-code-produced MISUNDERSTOOD verdict. Hand-checked it and agree with the
-verdict — `docs/MISUNDERSTOOD_REVIEW.md` now has a genuine, verified
-MISUNDERSTOOD illustration to use on stage, not just a description of a
-bug. Note: I did **not** touch `src/verify.py`/`rank.py`/`run.py`/`app.py`/
-`examples/demo/**` myself — that's block-d's active lane (real teammate,
-committing live) and duplicating it there would collide, not help.
+**Ran the real pipeline locally** (own venv, own machine): ingested the real
+WordPress corpus (`sealuzh/app_reviews` -> 2,974 signals, matches
+`docs/status/BLOCK-C.md` exactly) and GitHub roadmap (774 open items), then
+ran `src.run analyze --embedding hashing --mode exploratory_snapshot` (no
+Gemini credentials needed for the deterministic path). This produced real
+`out/{signals,roadmap,needs,gaps,top_gaps,verification,run_manifest}.json`
+locally. **None of it is committed or will be** — `data/CLAUDE.md` forbids
+it outright, and it stays under `data/processed/` and `out/`, both
+gitignored. Only aggregate facts and public roadmap text go into docs/.
 
-Still open: no ranked `out/top_gaps.json` for the real WordPress corpus
-(top item on the defense-drill blockers list), and the real WordPress
-MISUNDERSTOOD runner-up still only has a truncated name + two numbers, not
-full text.
+This resolves almost every open item from the last two passes:
+- Real ranked top-5 now known (verdict, score, similarity, matched roadmap
+  item) — answers "why is this #1."
+- Full real verdict breakdown: **3 IGNORED / 3 UNDER-PRIORITIZED / 0
+  MISUNDERSTOOD**, 6 needs total (confirms `docs/status/BLOCK-C.md`'s
+  pool-10 measurement independently, from a second machine).
+- The "Dependable account..." runner-up now has its full data: symptom
+  coverage 46% (2/4 terms), job coverage 22% (1/4) — matches the lead's
+  numbers exactly. Its actual verdict is IGNORED (`similarity 0.345 <
+  τ_low 0.38`, so it never reaches the framing-coverage comparison in the
+  first place) — it's the closest-to-MISUNDERSTOOD gap by framing numbers,
+  but not itself a MISUNDERSTOOD verdict, so it isn't subject to the
+  100%-adjudication rule. Recorded as a "how close" exhibit instead.
+- Worklist regenerated at the real 30-pair target from real data (see
+  below).
+- All 6 matched roadmap items are **open**, 0 closed — direct rebuttal
+  material for "reviews are from 2016-17."
+
+Possible flag for block-b (not mine to fix, just noting): one of the 6
+needs is titled "Reliable more" with 0 distinctive symptom/job terms
+(`rationale: symptom and job share too much vocabulary to separate...
+ineligible for MISUNDERSTOOD`) — reads like a residual generic/junk-need
+pattern. Lowest opportunity score of the six (7.83), ranked #6, correctly
+below the top-5 cut either way.
 
 ## Done
-- `eval/labeling_worklist.json` — blind labeling worklist (JSON, per the
-  lane: no `.py`), no model verdict/confidence visible, two independent
-  reviewer objects + adjudication fields. 9 pairs from the (now superseded)
-  demo fixture; regenerate against real data with the reference generator
-  documented in `docs/LABELING_INSTRUCTIONS.md`.
-- `docs/LABELING_INSTRUCTIONS.md` — process for the two reviewers + the
-  100%-MISUNDERSTOOD-adjudication rule.
-- `docs/DEFENSE_DRILL_RESULTS.md` — drill against current state; biggest
-  finding is the missing ranked output.
-- `docs/MISUNDERSTOOD_REVIEW.md` + `eval/demo_fixture_misunderstood_review.json`
-  — **updated for block-d's regenerated fixture.** New primary entry: gap
-  `Ga2525612f63f` ("Recoverable media uploads" vs. R000001), agree with the
-  shipped MISUNDERSTOOD verdict (symptom coverage 100%, job coverage 0%, 6
-  verified quotes). The two old hand-checks (`N000001`/`N000003` on the
-  hand-typed fixture) are kept but marked historical/superseded — that
-  fixture no longer exists in that form.
-- `docs/SLIDES.md` — §4 and §6 updated to lead with the real ExamplePress
-  MISUNDERSTOOD example instead of gesturing at an inaccessible WordPress
-  runner-up; demo-fixture-bug limitation marked fixed, not in-progress.
+- **`eval/labeling_worklist.json` — real 30-pair target hit**, generated
+  from real `out/{gaps,needs,roadmap}.json`. Only paraphrased
+  need/jtbd/symptom text + public roadmap title/body/labels — no raw
+  review text, verified by grep before writing.
+- `docs/LABELING_INSTRUCTIONS.md`, `docs/DEFENSE_DRILL_RESULTS.md`,
+  `docs/MISUNDERSTOOD_REVIEW.md`, `eval/demo_fixture_misunderstood_review.json`,
+  `docs/SLIDES.md` — all updated with real numbers in this pass (see each
+  file's own history for specifics); no more "TBD," "blocked," or "unknown"
+  placeholders for anything this run answers.
+- Still separately true: block-d's real, code-produced MISUNDERSTOOD
+  verdict from the ExamplePress demo corpus (`Ga2525612f63f`) remains
+  hand-checked and agreed with — kept as the "real, verified, and
+  reproducible on a laptop" illustration, since the WordPress corpus itself
+  has zero MISUNDERSTOOD verdicts to show.
 
 ## Blocked / need from others
-- **Need `out/top_gaps.json` (or equivalent ranked output) for the real
-  WordPress corpus.** Without it there is no answer to "why is this #1" or
-  "why not gap X" — the single most-asked question in the rubric. Highest
-  priority item on this list; see `docs/DEFENSE_DRILL_RESULTS.md`.
-- Need the real WordPress corpus's full verdict breakdown (IGNORED /
-  UNDER-PRIORITIZED counts) — the 21/13/0 split on record is the old 34-need
-  corpus and is stale.
-- **Need the WordPress runner-up gap's full need statement + matched
-  roadmap item text + quotes** ("Dependable account...", symptom 0.46 vs.
-  job 0.22, per `docs/status/BLOCK-C.md`) — now secondary, since we have a
-  real verified MISUNDERSTOOD illustration from the demo corpus, but still
-  needed to say anything about WordPress specifically.
-- **Repo owner**: per the lead's note, block-e needs the real
-  `out/{gaps,needs,roadmap}.json` **file-transferred directly, never
-  committed** (verbatim review text) — needed to grow the worklist from 9
-  pairs to the 30-pair target and to adjudicate the WordPress runner-up.
+- Nothing blocking on data anymore for this pass. Everything above was
+  self-served locally.
+- Still true: no calibration is being pursued this sprint
+  (`docs/blocks/BLOCK-E.md` decision) — confidence stays uncalibrated by
+  design, not by omission (`calibrated_confidence: null` on every gap,
+  confirmed in the real output too).
+- Flagging (not blocking): the "Reliable more" need above, for whoever owns
+  need-quality (block-b) to take a look at if there's time.
 
 ## Numbers others depend on
-- Worklist: 9 of 30 target pairs — `eval/labeling_worklist.json`.
-- MISUNDERSTOOD: 1 real, verified, hand-checked example exists (demo
-  corpus, `Ga2525612f63f`, agree with verdict). On the real WordPress
-  corpus: 0 fires at the shipping retrieval pool (10); runner-up still
-  blocked on full text.
-- No calibration is being pursued this sprint (`docs/blocks/BLOCK-E.md`
-  decision) — confidence stays uncalibrated by design, not by omission.
+- Worklist: **30 of 30 target pairs**, real WordPress data —
+  `eval/labeling_worklist.json`.
+- Real verdict split (6 needs): 3 IGNORED / 3 UNDER-PRIORITIZED / 0
+  MISUNDERSTOOD. Top 5 by rank (score/verdict/need): see
+  `docs/SLIDES.md` §4.
+- All 6 gaps' matched roadmap items are state=open, priority tier=low.
+- MISUNDERSTOOD: 0 on real WordPress corpus (confirmed independently); 1
+  real verified example from the ExamplePress demo corpus
+  (`Ga2525612f63f`, agree with verdict).
+- No calibration is being pursued this sprint — confidence stays
+  uncalibrated by design.
