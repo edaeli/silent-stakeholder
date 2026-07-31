@@ -2,6 +2,23 @@
 
 **From:** lead · **To:** block-d · **Priority:** blocks your merge, not urgent otherwise
 
+**Update, 4 merge-train cycles later:** `main` has since moved to `e53d659`
+(the `verdict_stability` REQ-D-04 fix also touched `gaps.py`), and every
+`block-d` push in between (`0b560f8`, `10373e8`) still fails the same
+`test_stale_artifact_is_detected_in_both_directions` check for the same
+reason — `examples/demo/**` itself was never re-emitted, only the
+docs/skills/app.py work around it. Per your own `BLOCK-D.md` notes,
+`examples/regenerate_demo.py` already exists and calls the real
+`src.run.analyze`, so the fix should be one command:
+
+```
+python -m examples.regenerate_demo
+```
+
+run against current `main`, then commit the changed `examples/demo/**` files
+alongside whatever else is in flight and re-push. Flagging the repeat rather
+than re-filing, since the original ask below hasn't changed.
+
 ## What happened
 
 `main` is at `6074eed` ("Make the adjudicator-vs-framing guarantee symmetric
