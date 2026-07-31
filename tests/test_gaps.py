@@ -457,3 +457,48 @@ def test_thresholds_are_tunable_from_labeled_examples():
     )
     assert tuned.low == 0.2
     assert metrics["accuracy"] == 1.0
+
+
+def test_tuning_reports_out_of_fold_accuracy_not_just_in_sample():
+    """The number we quote must not be scored on the rows it was fitted to.
+
+    docs/EVALUATION_PROTOCOL.md forbids tuning and reporting on the same
+    examples. With a grid this size, in-sample accuracy largely measures how
+    many rows the search could memorize.
+    """
+
+    # Deliberately noisy: two rows at the same similarity carry opposite labels,
+    # so no threshold can separate them and honest held-out accuracy must fall
+    # below the in-sample figure.
+    examples = [
+        {"similarity": 0.10, "label": "IGNORED"},
+        {"similarity": 0.20, "label": "IGNORED"},
+        {"similarity": 0.55, "priority_is_low": True, "label": "UNDER-PRIORITIZED"},
+        {"similarity": 0.55, "priority_is_low": True, "label": "IGNORED"},
+        {"similarity": 0.80, "label": "COVERED"},
+        {"similarity": 0.90, "label": "COVERED"},
+    ]
+    _, metrics = tune_thresholds(examples, folds=3)
+
+    assert "cv_accuracy" in metrics
+    assert metrics["folds"] == 3.0
+    assert metrics["examples"] == 6.0
+    assert 0.0 <= metrics["cv_accuracy"] <= 1.0
+    # The optimism gap must be visible, not hidden.
+    assert metrics["cv_accuracy"] <= metrics["accuracy"]
+
+
+def test_tuning_still_returns_thresholds_when_folds_exceed_rows():
+    """Two labels is not enough to cross-validate meaningfully, but it must not crash."""
+
+    tuned, metrics = tune_thresholds(
+        [
+            {"similarity": 0.1, "label": "IGNORED"},
+            {"similarity": 0.9, "label": "COVERED"},
+        ],
+        low_grid=[0.2],
+        high_grid=[0.6],
+        folds=10,
+    )
+    assert tuned.low == 0.2
+    assert metrics["examples"] == 2.0

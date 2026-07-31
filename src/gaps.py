@@ -818,8 +818,15 @@ def tune_thresholds(
     base: GapThresholds | None = None,
     low_grid: Sequence[float] = (0.15, 0.20, 0.25, 0.30, 0.35),
     high_grid: Sequence[float] = (0.40, 0.45, 0.50, 0.55, 0.60, 0.65),
+    folds: int = 5,
 ) -> tuple[GapThresholds, dict[str, float]]:
     """Grid-tune the similarity gates against hand-labeled pairs.
+
+    Returns the thresholds fitted on all rows, plus **out-of-fold** accuracy as
+    ``cv_accuracy`` -- that is the number to quote.  The in-sample ``accuracy``
+    is returned alongside it purely so the optimism gap between the two is
+    visible; quoting it alone would be the "tune and evaluate on the same
+    examples" mistake ``docs/EVALUATION_PROTOCOL.md`` forbids.
 
     Only ``low`` and ``high`` are tuned.  The MISUNDERSTOOD gate is governed by
     ``framing_coverage``, which is deliberately *not* grid-searched: 0.5 means
@@ -830,35 +837,68 @@ def tune_thresholds(
     if not labeled_pairs:
         raise ValueError("at least one labeled pair is required")
     current = base or GapThresholds()
-    best: tuple[float, float, float, float] | None = None
-    for low in sorted(set(map(float, low_grid))):
-        for high in sorted(set(map(float, high_grid))):
-            if low >= high:
-                continue
+    grid = [
+        (low, high)
+        for low in sorted(set(map(float, low_grid)))
+        for high in sorted(set(map(float, high_grid)))
+        if low < high
+    ]
+    if not grid:
+        raise ValueError("threshold grid is empty; low_grid must contain values below high_grid")
+
+    def _accuracy(candidate: GapThresholds, rows: Sequence[Mapping[str, Any]]) -> float:
+        if not rows:
+            return 0.0
+        correct = 0
+        for pair in rows:
+            predicted, _ = deterministic_verdict(
+                similarity=float(pair["similarity"]),
+                symptom_similarity=float(pair.get("symptom_similarity", pair["similarity"])),
+                latent_similarity=float(pair.get("latent_similarity", pair["similarity"])),
+                low_priority=bool(pair.get("priority_is_low", False)),
+                thresholds=candidate,
+            )
+            correct += predicted == str(pair["label"]).upper()
+        return correct / len(rows)
+
+    def _fit(rows: Sequence[Mapping[str, Any]]) -> GapThresholds:
+        # Deterministic tie-break: highest accuracy, then narrowest ambiguous
+        # band, then lexicographically smallest parameters.
+        best_key: tuple[float, float, float, float] | None = None
+        chosen = replace(current, low=grid[0][0], high=grid[0][1])
+        for low, high in grid:
             candidate = replace(current, low=low, high=high)
-            correct = 0
-            for pair in labeled_pairs:
-                predicted, _ = deterministic_verdict(
-                    similarity=float(pair["similarity"]),
-                    symptom_similarity=float(
-                        pair.get("symptom_similarity", pair["similarity"])
-                    ),
-                    latent_similarity=float(
-                        pair.get("latent_similarity", pair["similarity"])
-                    ),
-                    low_priority=bool(pair.get("priority_is_low", False)),
-                    thresholds=candidate,
-                )
-                correct += predicted == str(pair["label"]).upper()
-            accuracy = correct / len(labeled_pairs)
-            # Deterministic tie-break: highest accuracy, then narrowest
-            # ambiguous band, then lexicographically smallest parameters.
-            key = (accuracy, -(high - low), -low, -high)
-            if best is None or key > best:
-                best = key
-                best_settings = candidate
-    assert best is not None
-    return best_settings, {
-        "accuracy": best[0],
-        "examples": float(len(labeled_pairs)),
+            key = (_accuracy(candidate, rows), -(high - low), -low, -high)
+            if best_key is None or key > best_key:
+                best_key, chosen = key, candidate
+        return chosen
+
+    rows = list(labeled_pairs)
+    fitted = _fit(rows)
+
+    # Out-of-fold evaluation.  Reporting the accuracy of the grid search on the
+    # same rows it searched is exactly what docs/EVALUATION_PROTOCOL.md forbids:
+    # with a grid this size it mostly measures how many rows we could memorize.
+    # Folds are contiguous and unshuffled so the number is reproducible.
+    n = len(rows)
+    k = max(2, min(int(folds), n)) if n >= 2 else 0
+    if k:
+        fold_scores: list[float] = []
+        for index in range(k):
+            held_out = rows[index::k]
+            train = [row for row in rows if row not in held_out]
+            if not held_out or not train:
+                continue
+            fold_scores.append(_accuracy(_fit(train), held_out))
+        cv = sum(fold_scores) / len(fold_scores) if fold_scores else float("nan")
+    else:
+        cv = float("nan")
+
+    return fitted, {
+        # Quote cv_accuracy. `accuracy` is in-sample and is reported only so the
+        # optimism gap between the two is visible rather than hidden.
+        "cv_accuracy": cv,
+        "accuracy": _accuracy(fitted, rows),
+        "folds": float(k),
+        "examples": float(n),
     }
