@@ -1,7 +1,8 @@
 # REQ-E-10 — verified tests for `artifact_dir()` / `FIRECODE_OUTPUT_DIR`, ready to commit
 
 **Raised by:** Block E · **To:** Block D (`tests/test_app*.py`, `app.py`)
-**Status:** written, run, and green. Block E may not commit `.py` at all
+**Status:** tests **and the `app.py` fix** written, run, and green — see the
+verified patch in "The fix" below. Block E may not commit `.py` at all
 (`docs/blocks/BLOCK-E.md`), and `tests/test_app*.py` is block-d's exclusive file,
 so the full source is below rather than in the tree.
 
@@ -66,6 +67,112 @@ would close it — block-d's file, hence this contract rather than a patch.
 
 Given the demo involves live re-runs, #2 is the one worth ten minutes.
 
+---
+
+## The fix — written and verified, not yet committed (block-d's file)
+
+Asked to fix the `load_json` bug. **The correct fix is narrower than that
+request**, and the reason matters:
+
+`load_json` serves all six artifacts (`app.py:169-174`). A blanket
+`except json.JSONDecodeError` there would make a truncated `gaps.json` render as
+**"no gaps"** — a false statement about the run, and for this project that is
+worse than an error page. So the degradation is applied to **provenance only**,
+via a dedicated `load_manifest()`, and data artifacts still fail loudly.
+
+The same change closes a second fail-open found while testing: an **absent**
+manifest previously resolved to `{}` and then to "not demo", so a directory with
+a `top_gaps.json` and no manifest rendered as a real run with no banner. Now
+missing, unparseable, and wrongly-shaped manifests all mean *unknown provenance*,
+which resolves to demo.
+
+### Verified
+
+```
+tests/test_app_artifact_selection.py    9 passed, 3 xfailed
+full suite                            158 passed, 3 xfailed   (baseline: 149 passed)
+python -m ruff check .                All checks passed!
+```
+
+Existing tests: **149/149 still pass**, no regression. And demonstrated directly
+against a simulated interrupted re-run:
+
+```
+is_demo_manifest(truncated) -> True      # DEMO banner shown, no crash
+load_manifest(truncated)    -> {}
+```
+
+One xfail is now a real passing test, and a new test pins the absent-manifest
+case. The three remaining xfails are the unrelated `stale_artifact_reasons`
+fail-open paths described above.
+
+### Patch
+
+```diff
+diff --git a/app.py b/app.py
+index 560b23c..15f06fc 100644
+--- a/app.py
++++ b/app.py
+@@ -34,9 +34,33 @@ def records(payload: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
+     return []
+ 
+ 
++def load_manifest(directory: Path) -> dict[str, Any]:
++    """Read a run manifest, treating unreadable as *unknown* rather than raising.
++
++    Provenance is a safety signal, so it has to degrade instead of crashing: a
++    live re-run interrupted mid-write leaves truncated JSON, and the explorer
++    must then show the DEMO banner rather than a traceback in front of judges.
++
++    Deliberately NOT applied to data artifacts. A corrupt `gaps.json` must fail
++    loudly — silently rendering "no gaps" would be a false statement about the
++    run, which is worse than an error page.
++
++    Returns `{}` for missing, unparseable, or wrongly-shaped manifests; callers
++    read an empty manifest as unknown provenance, which resolves to demo.
++    """
++
++    try:
++        payload = load_json(directory / "run_manifest.json", {})
++    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
++        return {}
++    return payload if isinstance(payload, dict) else {}
++
++
+ def is_demo_manifest(directory: Path) -> bool:
+-    manifest = load_json(directory / "run_manifest.json", {})
+-    return not isinstance(manifest, dict) or manifest.get("mode") == "demo_fixture"
++    """Unknown provenance resolves to demo, so the banner shows rather than hides."""
++
++    manifest = load_manifest(directory)
++    return not manifest or manifest.get("mode") == "demo_fixture"
+ 
+ 
+ def artifact_dir() -> tuple[Path, bool]:
+@@ -146,7 +170,7 @@ top_payload = load_json(base / "top_gaps.json", [])
+ gap_payload = load_json(base / "gaps.json", top_payload)
+ signal_payload = load_json(base / "signals.json", [])
+ roadmap_payload = load_json(base / "roadmap.json", [])
+-manifest = load_json(base / "run_manifest.json", {})
++manifest = load_manifest(base)
+ verification_payload = load_json(base / "verification.json", [])
+ demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
+ 
+```
+
+The updated test module is the full source at the end of this document — it now
+extracts `load_manifest` as well, so applying the patch without the test update
+would break `_HELPERS`.
+
+## Why this is a contract and not a commit
+
+`app.py` and `tests/test_app*.py` are block-d's exclusive files and block-e may
+not commit any `.py` (`docs/blocks/BLOCK-E.md`); the pre-commit hook enforces it.
+Both changes are sitting **applied but uncommitted** in block-e's working tree, so
+whoever owns the lane can review and commit them directly, or apply this patch.
+Per `parallel-git-protocol` §2 the decision is theirs, not block-e's to take
+unilaterally — especially in a file block-d has been actively changing.
+
 ## Full source — save as `tests/test_app_artifact_selection.py`
 
 ```python
@@ -101,7 +208,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # `artifact_dir` calls these two, so all three are compiled into one namespace and
 # the real implementations are exercised rather than stubs.
-_HELPERS = ("load_json", "is_demo_manifest", "artifact_dir")
+_HELPERS = ("load_json", "load_manifest", "is_demo_manifest", "artifact_dir")
 
 
 class _RecordingSidebar:
@@ -267,22 +374,15 @@ def test_manifest_that_parses_but_is_not_a_mapping_is_treated_as_demo(
     assert demo_mode is True, "unknown provenance must not read as a real run"
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="load_json does not catch JSONDecodeError, so a truncated manifest "
-    "raises instead of degrading to demo mode",
-)
-def test_a_truncated_manifest_should_degrade_not_raise(
+def test_a_truncated_manifest_degrades_to_demo_rather_than_raising(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A half-written manifest should show the DEMO banner, not a traceback.
+    """A half-written manifest shows the DEMO banner, not a traceback.
 
-    Reachable in the scenario the demo depends on: `app.py:19 load_json` guards
-    a *missing* file but lets `json.load` raise on a *malformed* one, so a live
-    re-run interrupted mid-write leaves truncated JSON and the explorer crashes
-    rather than degrading. `is_demo_manifest`'s `not isinstance(manifest, dict)`
-    branch shows the intent was to degrade; it is simply unreachable for
-    syntactically broken JSON.
+    Reachable in the scenario the demo depends on: a live re-run interrupted
+    mid-write leaves truncated JSON. `load_json` guards a *missing* file but
+    lets `json.load` raise on a *malformed* one, so provenance is now read via
+    `load_manifest`, which degrades to `{}` — unknown provenance, banner shown.
     """
 
     demo = _write_run(tmp_path / "demo", mode="demo_fixture")
@@ -413,4 +513,28 @@ def test_manifest_with_empty_contract_file_list_should_warn() -> None:
         }
     )
     assert reasons
+
+
+def test_absent_manifest_also_reads_as_unknown_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run directory with artifacts but no manifest has unverifiable provenance.
+
+    Closed by the same change: previously an absent manifest resolved to `{}` and
+    then to "not demo", i.e. a directory with a `top_gaps.json` and no manifest
+    rendered as a real run with no banner.
+    """
+
+    demo = _write_run(tmp_path / "demo", mode="demo_fixture")
+    out = _write_run(tmp_path / "out", mode="deterministic_baseline")
+    bare = tmp_path / "out" / "no-manifest"
+    bare.mkdir(parents=True)
+    (bare / "top_gaps.json").write_text("[]", encoding="utf-8")
+
+    ns = _app_namespace(out, demo, _FakeStreamlit())
+    monkeypatch.setenv("FIRECODE_OUTPUT_DIR", str(bare))
+
+    _, demo_mode = ns["artifact_dir"]()
+
+    assert demo_mode is True, "no manifest means provenance is unknown, not real"
 ```

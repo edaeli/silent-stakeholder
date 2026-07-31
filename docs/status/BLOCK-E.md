@@ -521,6 +521,36 @@ be regenerated first.
 Explorer is now pinned to `out/wp-current` via `FIRECODE_OUTPUT_DIR` and the banner
 is clear.
 
+## 🔧 `load_json` bug fixed and verified — awaiting a commit decision (`REQ-E-10`)
+
+Asked to fix the truncated-manifest crash. Done and verified, but **the correct
+fix is narrower than "fix `load_json`"** and the reason matters: `load_json`
+serves all six artifacts, so a blanket `except JSONDecodeError` would make a
+truncated `gaps.json` render as **"no gaps"** — a false statement about the run,
+which for this project is worse than an error page. Degradation is therefore
+applied to **provenance only**, via a new `load_manifest()`; data artifacts still
+fail loudly.
+
+The same change closed a second fail-open found while testing: an **absent**
+manifest previously resolved to "not demo", so a directory with a `top_gaps.json`
+and no manifest rendered as a real run **with no banner**. Missing, unparseable,
+and wrongly-shaped manifests now all mean unknown provenance → demo.
+
+```
+full suite   158 passed, 3 xfailed     (baseline 149 passed, no regression)
+ruff         All checks passed!
+simulated interrupted re-run:
+  is_demo_manifest(truncated) -> True   # DEMO banner, no crash
+  load_manifest(truncated)    -> {}
+```
+
+**Not committed.** `app.py` and `tests/test_app*.py` are block-d's exclusive
+files and block-e may not commit any `.py`; the hook enforces it and block-d has
+been actively changing `app.py`. Both edits sit **applied but uncommitted** in my
+working tree, and the patch plus updated test source are in `REQ-E-10`, so the
+lane owner can commit directly. Per `parallel-git-protocol` §2 that call isn't
+mine to make unilaterally.
+
 ## 🧪 Tests written for block-d's lane — verified green, handed over (`REQ-E-10`)
 
 Asked for new block-d tests. `tests/test_app*.py` is block-d's exclusive file and
