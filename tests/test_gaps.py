@@ -617,6 +617,49 @@ def test_explicit_high_priority_outranks_every_structural_proxy():
     assert low_again is True
 
 
+def test_closed_class_function_words_never_become_probe_terms():
+    """REQ-E-08: `across` reached a real job probe as the stem `acros`.
+
+    It matched roadmap items about content splitting across screens and toasts
+    not centering -- a preposition is never a distinctive term for what a user
+    is trying to do. The filter must run on the surface form, because no
+    stopword list catches `acros` after stemming.
+    """
+
+    from src.gaps import _framing_terms
+
+    terms = _framing_terms("preserve edits across the transition between screens")
+    assert "acros" not in terms and "across" not in terms
+    assert "between" not in terms
+    # Content words on the same line survive.
+    assert "preserve" in terms and "transition" in terms
+
+    # Negation and desiderative language is signal, not noise, and must stay.
+    kept = _framing_terms("cannot publish without losing work, never again")
+    for token in ("cannot", "without", "never", "again"):
+        assert token in kept, f"{token} was dropped; negation carries meaning"
+
+
+def test_job_coverage_is_also_reported_over_the_whole_roadmap():
+    """REQ-E-08: "no candidate covers the job" is a claim about the pool.
+
+    A job probe inflated by generic vocabulary SUPPRESSES a MISUNDERSTOOD
+    verdict, and a suppressed verdict emits no artifact for anyone to review --
+    the asymmetry that makes this worse than the symptom-side defect. Scoring
+    the job probe over every roadmap item makes the negative claim checkable
+    from the output.
+    """
+
+    gaps = _detect([_framed_need()], [_symptom_item(), _job_item(), _filler_item()])
+    framing = gaps[0]["metadata"]["framing"]
+
+    assert framing["job_corpus_scope"] == 3
+    # The corpus scan is a superset of the pool, so it can only find more.
+    assert framing["job_coverage_corpus"] >= framing["job_coverage"]
+    # The job-covering item is named, so the claim is traceable to a row.
+    assert framing["job_item_id_corpus"] == "R1002"
+
+
 def test_priority_reason_diagnostics_expose_a_non_discriminating_rule():
     """A reason that fires on nearly every item is not evidence about one item.
 

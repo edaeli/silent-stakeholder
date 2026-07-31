@@ -254,6 +254,40 @@ _FRAMING_STOPWORDS = frozenset(
     ["a", "about", "above", "after", "all", "also", "am", "an", "and", "any", "are", "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but", "by", "could", "did", "do", "does", "doing", "down", "during", "each", "few", "for", "from", "further", "get", "gets", "had", "has", "have", "having", "he", "her", "here", "hers", "him", "his", "how", "i", "if", "in", "into", "is", "it", "its", "just", "me", "more", "most", "my", "no", "nor", "not", "now", "of", "off", "on", "once", "only", "or", "other", "our", "out", "over", "own", "same", "she", "should", "so", "some", "such", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this", "those", "through", "to", "too", "under", "until", "up", "very", "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will", "with", "would", "you", "your", "yours"]
 )
 
+# REQ-E-08: the list above covers the common prepositions but missed a long
+# tail -- `across` among them, which reached a real job probe as the stem
+# `acros` and matched roadmap items about content splitting across screens and
+# toasts not centering. A preposition is never a distinctive term for what a
+# user is trying to do.
+#
+# These are added as a CLOSED WORD CLASS, which is the point. Prepositions,
+# subordinating conjunctions and indefinite pronouns are a finite, enumerable
+# set fixed by English, not by this corpus -- so listing them is a language
+# fact, unlike hand-listing `across`/`transition` because we saw them match
+# here. That distinction is exactly what REQ-E-08 asks for and what the
+# `_OFFLINE_DOMAINS` defect (REQ-E-01) and a competitor's curated MERGE_GROUPS
+# get wrong. Words that look like function words but can carry product meaning
+# -- `without`, `cannot`, `never`, `again`, `save`, `past`, `like` -- are
+# deliberately NOT here; negation and desiderative language is signal.
+_CLOSED_CLASS_STOPWORDS = frozenset(
+    [
+        # prepositions
+        "across", "against", "along", "alongside", "amid", "amidst", "among",
+        "amongst", "around", "atop", "behind", "beneath", "beside", "besides",
+        "beyond", "concerning", "despite", "inside", "near", "onto",
+        "opposite", "outside", "regarding", "throughout", "toward", "towards",
+        "underneath", "unlike", "upon", "versus", "via", "within",
+        # subordinating conjunctions / complementisers
+        "although", "though", "unless", "whereas", "whether", "whilst",
+        "since", "whenever", "wherever", "albeit",
+        # indefinite pronouns and reflexives
+        "anybody", "anyone", "anything", "everybody", "everyone", "everything",
+        "nobody", "somebody", "someone", "something", "himself", "herself",
+        "itself", "myself", "oneself", "ourselves", "themselves", "yourself",
+        "yourselves", "whatever", "whichever", "whoever", "whomever", "whose",
+    ]
+)
+
 # Tokens the need templates inject into nearly every symptom/jtbd string.
 # Left in place they would dominate probes by accident of phrasing.
 _TEMPLATE_TOKENS = frozenset(
@@ -279,6 +313,9 @@ _STEM_SUFFIXES = (
 )
 
 
+_DROPPED_TERMS = _FRAMING_STOPWORDS | _CLOSED_CLASS_STOPWORDS | _TEMPLATE_TOKENS
+
+
 def _light_stem(token: str) -> str:
     for suffix in _STEM_SUFFIXES:
         if token.endswith(suffix) and len(token) - len(suffix) >= 4:
@@ -292,10 +329,12 @@ def _framing_terms(text: str) -> list[str]:
     seen: dict[str, None] = {}
     for raw in _FRAMING_TOKEN_RE.findall(str(text or "").casefold()):
         token = raw.strip("'-")
-        if len(token) < 3 or token in _FRAMING_STOPWORDS or token in _TEMPLATE_TOKENS:
+        # Checked on the surface form first: `across` stems to `acros`, which
+        # no stopword list would catch after the fact (REQ-E-08).
+        if len(token) < 3 or token in _DROPPED_TERMS:
             continue
         stem = _light_stem(token)
-        if stem and stem not in _FRAMING_STOPWORDS and stem not in _TEMPLATE_TOKENS:
+        if stem and stem not in _DROPPED_TERMS:
             seen.setdefault(stem, None)
     return list(seen)
 
@@ -445,6 +484,10 @@ def evaluate_framing(
         "coverage_threshold": thresholds.framing_coverage,
         "coverage_margin": 0.0,
         "margin_floor": thresholds.min_coverage_margin,
+        "job_coverage_corpus": 0.0,
+        "job_matched_terms_corpus": [],
+        "job_item_id_corpus": None,
+        "job_corpus_scope": len(roadmap_term_sets),
         "candidate_pool": len(candidate_indices),
         "misunderstood": False,
         "rationale": "",
@@ -473,6 +516,29 @@ def evaluate_framing(
         if best_index is not None:
             result[f"{side}_item_index"] = int(best_index)
             result[f"{side}_item_id"] = str(roadmap_rows[best_index].get("id") or "")
+
+    # REQ-E-08: the pool is chosen by embedding retrieval, so "no candidate
+    # covers the job" is a claim about ten items, not about the roadmap. A job
+    # probe inflated by generic vocabulary SUPPRESSES a MISUNDERSTOOD verdict,
+    # and a suppressed verdict emits no artifact -- unlike a false positive,
+    # which two reviewers caught. Scoring the job probe over every roadmap item
+    # makes the negative claim checkable from the output instead of requiring a
+    # by-hand audit. One extra pass over an already-built term-set list.
+    corpus_job_cov, corpus_job_matched, corpus_job_index = 0.0, [], None
+    for index in range(len(roadmap_term_sets)):
+        coverage, matched = term_coverage(
+            job_probe, roadmap_term_sets[index], df=df, total=total
+        )
+        if coverage > corpus_job_cov:
+            corpus_job_cov, corpus_job_matched, corpus_job_index = coverage, matched, index
+    result["job_coverage_corpus"] = round(corpus_job_cov, 6)
+    result["job_matched_terms_corpus"] = corpus_job_matched
+    result["job_item_id_corpus"] = (
+        str(roadmap_rows[corpus_job_index].get("id") or "")
+        if corpus_job_index is not None
+        else None
+    )
+    result["job_corpus_scope"] = len(roadmap_term_sets)
 
     tau = thresholds.framing_coverage
     symptom_hit = result["symptom_coverage"] >= tau
