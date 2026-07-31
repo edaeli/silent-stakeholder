@@ -55,9 +55,9 @@ config={
 }                                       # "response_schema" on older SDKs
 ```
 
-Gemini schema limits — design around them, do not fight them:
+Repository schema policy — conservative enough for both supported backends:
 
-- No `$ref`, `oneOf`, `allOf`, recursion, or `Union` (only `Optional`).
+- Avoid `$ref`, `$defs`, `oneOf`, `allOf`, recursion, and nested unions.
 - Keep schemas **flat**. Nested Pydantic models generate `$defs`/`$ref`.
 - `enum` on a string property is enforced at decode time — this is the
   mechanism behind the evidence contract. Use it for every ID field.
@@ -88,17 +88,19 @@ parallelizes.
 - **Everything is disk-cached** by `sha256(model, contents, config)` under
   `data/llm_cache/`. Re-runs during demo prep are free and the live demo can
   replay from cache with the network unplugged.
-- Free tier is ~5–15 RPM; paid Tier 1 is ~150–300 RPM. **Enable billing** or a
-  full run serializes into something too slow to demo.
+- Quotas vary by backend, account, model, region, and current service policy.
+  Run `doctor --live` once, set `FIRECODE_LLM_RPM` below the observed quota, and
+  cache the approved outputs before a demo.
 - Retries use full-jitter exponential backoff; concurrency is bounded by
   `FIRECODE_LLM_CONCURRENCY`.
 
 ## Model choice
 
-Default `gemini-3.6-flash` (newest GA). `gemini-3.5-flash` is a valid, stable
-fallback. **Do not build the demo path on a `-preview` Pro model** — weaker
-quota and it can change under you mid-hackathon. Flash is the right tier for
-short structured extraction; verify on ~20 examples before spending budget on Pro.
+Default `gemini-3.5-flash` on API `v1`, pinned with `google-genai==2.10.0`.
+The extraction stability study relies on sampling controls that the tested 3.6
+model ignored, so 3.6 is not an interchangeable default. Re-run the study before
+changing the pin. Do not build the demo path on an unpinned preview model.
+Verify the chosen model on a reviewed sample before spending a full-run budget.
 
 The model name is environment-configurable (`FIRECODE_GEMINI_MODEL`) so a
 retired alias never requires a code change.

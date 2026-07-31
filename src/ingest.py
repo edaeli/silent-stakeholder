@@ -48,6 +48,7 @@ from .schema import (
 )
 
 DEFAULT_GITHUB_API = "https://api.github.com"
+GITHUB_API_VERSION = "2026-03-10"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 
 
@@ -485,7 +486,7 @@ class GitHubClient:
         self.authenticated = bool(token)
         self.headers = {
             "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
+            "X-GitHub-Api-Version": GITHUB_API_VERSION,
             "User-Agent": "firecode-silent-stakeholder/1.0",
         }
         if token:
@@ -815,6 +816,7 @@ def normalize_github_roadmap(
                     title=title,
                     body=str(raw.get("description") or "").strip(),
                     state=state_enum,
+                    state_reason=raw.get("state_reason"),
                     labels=[],
                     milestone_due=due,
                     created_at=created,
@@ -824,6 +826,7 @@ def normalize_github_roadmap(
                     closed_at=_parse_datetime(raw.get("closed_at"), context=f"{context} closed_at"),
                     html_url=raw.get("html_url"),
                     priority=priority,
+                    metadata={"provider": "github", "api_version": GITHUB_API_VERSION},
                 )
             )
         except ValidationError as exc:
@@ -883,6 +886,7 @@ def normalize_github_roadmap(
                     title=title,
                     body=str(raw.get("body") or "").strip(),
                     state=state_enum,
+                    state_reason=raw.get("state_reason"),
                     labels=labels,
                     milestone=milestone_title,
                     milestone_number=milestone_number,
@@ -894,6 +898,7 @@ def normalize_github_roadmap(
                     closed_at=_parse_datetime(raw.get("closed_at"), context=f"{context} closed_at"),
                     html_url=raw.get("html_url"),
                     priority=priority,
+                    metadata={"provider": "github", "api_version": GITHUB_API_VERSION},
                 )
             )
         except ValidationError as exc:
@@ -1012,19 +1017,32 @@ def run_ingestion(
         )
         effective_state = "fixture-provided"
         github_mode = "fixture"
+        raw_snapshot: dict[str, Any] | None = None
     else:
         if offline:
             raise IngestError("offline mode requires --github-fixture; no network request was made")
         effective_state = github_state or ("all" if github_token else "open")
-        roadmap = fetch_github_roadmap(
+        client = GitHubClient(token=github_token, session=session)
+        milestones, issues = client.fetch_repository(repository, state=effective_state)
+        roadmap = normalize_github_roadmap(
             repository,
-            client=GitHubClient(token=github_token, session=session),
-            state=effective_state,
+            milestones,
+            issues,
             as_of=as_of,
         )
         github_mode = "live"
+        raw_snapshot = {
+            "schema_version": 1,
+            "repository": repository,
+            "retrieved_at": _utc_now().isoformat(),
+            "api_version": GITHUB_API_VERSION,
+            "state_scope": effective_state,
+            "milestones": milestones,
+            "issues": issues,
+        }
 
     destination = Path(out_dir)
+    retrieved_at = _utc_now().isoformat()
     scope_metadata = {
         "schema_version": 1,
         "package_name": package_name,
@@ -1039,14 +1057,22 @@ def run_ingestion(
             "mode": github_mode,
             "state_scope": effective_state,
             "authenticated": bool(github_token) if github_mode == "live" else None,
+            "api_version": GITHUB_API_VERSION,
+            "retrieved_at": retrieved_at,
             "pull_requests_dropped": True,
+            "pull_requests_dropped_count": sum(
+                1 for issue in issues if isinstance(issue, Mapping) and "pull_request" in issue
+            ),
             "roadmap_items": len(roadmap),
+            "raw_snapshot": "github_raw.json" if raw_snapshot is not None else None,
         },
         "priority_as_of": as_of.isoformat() if as_of is not None else None,
     }
     atomic_write_json(destination / "signals.json", reviews.signals)
     atomic_write_json(destination / "roadmap.json", roadmap)
     atomic_write_json(destination / "ingest_scope.json", scope_metadata)
+    if raw_snapshot is not None:
+        atomic_write_json(destination / "github_raw.json", raw_snapshot)
     return IngestArtifacts(
         signals=reviews.signals,
         roadmap=roadmap,

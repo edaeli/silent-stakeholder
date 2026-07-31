@@ -60,8 +60,10 @@ class ConfidenceConfig:
         default_factory=lambda: {
             "vol": 1.0,
             "div": 0.7,
-            "sent": 0.8,
-            "rec": 0.7,
+            # Sentiment and recency describe priority/current relevance, not
+            # whether an evidence trace is correct.
+            "sent": 0.0,
+            "rec": 0.0,
             "cons": 1.0,
             "selfc": 1.2,
             "agree": 1.1,
@@ -172,7 +174,7 @@ def confidence_features(
     )
     if explicit_contradictions is not None:
         contradictions = max(0.0, float(explicit_contradictions))
-        cons = 1.0 - min(1.0, contradictions / max(1.0, support_count))
+        cons = (support_count + 1.0) / (support_count + contradictions + 2.0)
     else:
         sentiments = [
             sentiment
@@ -182,7 +184,7 @@ def confidence_features(
         if sentiments:
             support = sum(sentiment < -0.05 for sentiment in sentiments)
             contradictions = sum(sentiment > 0.35 for sentiment in sentiments)
-            cons = 1.0 - min(1.0, contradictions / max(1, support))
+            cons = (support + 1.0) / (support + contradictions + 2.0)
         else:
             cons = 0.5
 
@@ -201,9 +203,8 @@ def confidence_features(
         agree = _clip(float(method_agreement))
     else:
         cluster_vote = 1.0 if support_count >= 2 else (0.5 if support_count == 1 else 0.0)
-        sentiment_vote = sent
         llm_vote = selfc if llm_samples > 0 else 0.5
-        agree = (cluster_vote + sentiment_vote + llm_vote) / 3.0
+        agree = (cluster_vote + llm_vote) / 2.0
 
     return {
         "vol": round(_clip(vol), 6),
@@ -271,7 +272,7 @@ def raw_confidence(
 class ProbabilityCalibrator:
     """Platt/isotonic calibrator with a deterministic constant fallback."""
 
-    def __init__(self, method: str = "auto", isotonic_min_samples: int = 30):
+    def __init__(self, method: str = "auto", isotonic_min_samples: int = 1000):
         if method not in {"auto", "platt", "isotonic", "identity"}:
             raise ValueError("method must be auto, platt, isotonic, or identity")
         self.requested_method = method
@@ -366,7 +367,7 @@ def cross_fitted_calibration(
     *,
     method: str = "auto",
     n_splits: int = 5,
-    isotonic_min_samples: int = 30,
+    isotonic_min_samples: int = 1000,
     random_state: int = 0,
     n_bins: int = 10,
 ) -> tuple[np.ndarray, dict[str, Any], ProbabilityCalibrator]:
@@ -573,6 +574,7 @@ def score_gaps(
         row["features"] = features
         metadata = _nested_mapping(row.get("metadata"))
         metadata["raw_confidence"] = raw
+        metadata["evidence_score"] = raw
         metadata["confidence_fusion"] = (
             settings.fusion if generative_observed else "analytic-only"
         )
@@ -617,6 +619,6 @@ def score_gaps(
             row["calibrated_confidence"] = None
             row["metadata"]["calibrator"] = None
             row["metadata"]["confidence_status"] = (
-                "uncalibrated_score_not_probability"
+                "uncalibrated_evidence_score_not_probability"
             )
     return results

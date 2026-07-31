@@ -50,6 +50,7 @@ def rank_gaps(
     min_confidence: float = 0.0,
     include_covered: bool = False,
     include_unsupported: bool = False,
+    deduplicate_titles: bool = True,
 ) -> list[dict[str, Any]]:
     """Rank gaps without mutating inputs.
 
@@ -94,6 +95,16 @@ def rank_gaps(
         )
 
     candidates.sort(key=ordering)
+    if deduplicate_titles:
+        unique: list[dict[str, Any]] = []
+        seen_titles: set[str] = set()
+        for gap in candidates:
+            key = " ".join(str(gap.get("latent_need") or "").casefold().split())
+            if key and key in seen_titles:
+                continue
+            seen_titles.add(key)
+            unique.append(gap)
+        candidates = unique
     ranked = candidates[:top_k]
     for index, gap in enumerate(ranked, start=1):
         confidence = float(gap["calibrated_confidence"])
@@ -112,4 +123,3 @@ def rank_gaps(
         )
         gap["metadata"] = metadata
     return ranked
-

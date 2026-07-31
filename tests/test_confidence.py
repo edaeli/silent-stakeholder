@@ -68,7 +68,7 @@ def test_all_confidence_features_are_mechanistic_unit_values():
     assert features["div"] > 0
     assert features["sent"] == 0.8
     assert features["selfc"] == 0.75
-    assert features["cons"] == 1.0
+    assert features["cons"] == 0.75
 
 
 def test_harmonic_fusion_penalizes_low_self_consistency():
@@ -154,4 +154,8 @@ def test_score_gaps_attaches_features_provenance_and_calibrated_value():
         "agree",
     }
     assert "raw_confidence" in scored[0]["metadata"]
-    assert scored[0]["metadata"]["confidence_status"] == "uncalibrated_score_not_probability"
+    assert (
+        scored[0]["metadata"]["confidence_status"]
+        == "uncalibrated_evidence_score_not_probability"
+    )
+    assert scored[0]["metadata"]["evidence_score"] == scored[0]["metadata"]["raw_confidence"]

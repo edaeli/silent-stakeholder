@@ -69,20 +69,23 @@ Thresholds are configuration, and production values must be fitted on labeled pa
 
 ## Confidence and ranking
 
-Raw confidence is computed from inspectable features: evidence volume, source diversity, sentiment
-intensity, recency, contradiction rate, repeated-generation agreement, and method agreement.
+The evidence score is computed from inspectable features: independent evidence volume, source
+diversity, contradiction consistency, repeated-generation stability, and method agreement. Sentiment
+and recency remain priority/current-relevance diagnostics and carry zero evidence-quality weight.
 
 With enough independent human labels, the score is cross-fitted through Platt or isotonic calibration.
 The report includes Brier score, ECE, label count, split method, and bootstrap confidence intervals.
-Without a defensible label set the UI says **uncalibrated score** and never displays a percent sign.
+Without a defensible label set the UI says **uncalibrated evidence score** and never displays a
+percent sign.
 
 The ranking score is:
 
 ```text
-calibrated confidence × (opportunity score / 20)
+calibrated defensibility probability × review-derived priority proxy
 ```
 
 Critique status and evidence verification are hard filters before top-k selection.
+The priority proxy is not survey-validated ODI.
 
 ## Runtime boundaries
 
@@ -90,4 +93,3 @@ Critique status and evidence verification are hard filters before top-k selectio
 - Cached inputs make the judge-facing demo network-independent.
 - The Streamlit app reads cached artifacts and does not mutate evidence.
 - Secrets come only from environment variables and are never serialized.
-

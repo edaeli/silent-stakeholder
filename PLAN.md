@@ -5,6 +5,30 @@
 > (reviews/tickets) — each gap carrying a calibrated confidence, an ID-level evidence trace, and a
 > verdict (IGNORED / UNDER-PRIORITIZED / MISUNDERSTOOD). Ranked by evidence strength.
 
+> [!IMPORTANT]
+> **Implementation audit — 2026-07-31.** This document preserves the original design brief, but
+> several assumptions below were invalidated by primary-source research and the first real run.
+> Where this notice conflicts with the older plan, this notice and
+> [`docs/RESEARCH_AUDIT.md`](docs/RESEARCH_AUDIT.md) govern:
+>
+> - the bundled reviews are historical (2016–2017), so a 2026 GitHub snapshot is an
+>   `exploratory_snapshot`, not evidence that current product intent ignored those users;
+> - public issues and milestones are a **public-planning proxy**, not the complete roadmap or proof
+>   of internal priority;
+> - the live WordPress snapshot contained 769 open issues and 5 open milestones after 18 pull
+>   requests were removed; only about 3.1% of those issues were milestone-assigned;
+> - unlabeled runs report an **evidence score**, never a probability. The project permits pilot
+>   error analysis at 30–99 labels, cross-fitted Platt scaling at 100–999, and comparison with
+>   isotonic regression only at 1,000+ labels;
+> - the default live model is pinned to `gemini-3.5-flash`, API `v1`, with
+>   `google-genai==2.10.0`; the older free-tier and “newest GA” statements below are not release
+>   guarantees;
+> - ODI- and Kano-shaped features are explicitly heuristics unless validated by the survey methods
+>   those frameworks require.
+>
+> The runnable system, release gates, and known blockers are summarized in `README.md`,
+> `docs/RELEASE_CHECKLIST.md`, and `docs/MODEL_CARD.md`.
+
 ---
 
 ## 0. Reframing the task — what is actually being graded

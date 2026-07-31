@@ -9,7 +9,7 @@ def _gap(gap_id, confidence, opportunity, *, verdict="IGNORED", critique="DEFENS
     return {
         "id": gap_id,
         "need_id": "N0001",
-        "latent_need": "Need",
+        "latent_need": f"Need {gap_id}",
         "jtbd": "Do work",
         "kano_class": "basic",
         "verdict": verdict,
@@ -58,3 +58,11 @@ def test_rank_score_rejects_undefendable_ranges():
     with pytest.raises(ValueError):
         rank_score(0.5, 21)
 
+
+def test_rank_keeps_only_strongest_duplicate_need_title():
+    weaker = _gap("G0001", 0.4, 10)
+    stronger = _gap("G0002", 0.8, 10)
+    weaker["latent_need"] = "Reliable uploads"
+    stronger["latent_need"] = "  reliable   uploads "
+    ranked = rank_gaps([weaker, stronger], top_k=5)
+    assert [gap["id"] for gap in ranked] == ["G0002"]

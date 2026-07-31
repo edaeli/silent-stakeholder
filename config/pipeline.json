@@ -19,24 +19,23 @@
   },
   "confidence": {
     "calibrator": "auto",
-    "min_isotonic_labels": 30,
-    "features": [
-      "volume",
-      "source_diversity",
-      "sentiment_intensity",
-      "recency",
-      "consistency",
-      "self_consistency",
-      "method_agreement"
+    "min_isotonic_labels": 1000,
+    "evidence_features": [
+      "vol",
+      "div",
+      "cons",
+      "selfc",
+      "agree"
     ],
+    "priority_diagnostics_not_evidence": ["sent", "rec"],
     "default_weights": {
-      "volume": 1.0,
-      "source_diversity": 0.5,
-      "sentiment_intensity": 0.75,
-      "recency": 0.5,
-      "consistency": 1.0,
-      "self_consistency": 1.25,
-      "method_agreement": 1.0
+      "vol": 1.0,
+      "div": 0.5,
+      "sent": 0.0,
+      "rec": 0.0,
+      "cons": 1.0,
+      "selfc": 1.25,
+      "agree": 1.0
     }
   },
   "verification": {

@@ -19,12 +19,13 @@ Do not tune similarity thresholds, fit the calibrator, and report calibration on
 For a small hackathon set, use repeated stratified cross-fitting and report out-of-fold predictions.
 For a credible final evaluation, reserve a product- or time-held-out test set.
 
-Recommended minimums:
+Project release gates:
 
 - under 30 labels: no probability claim; show an uncalibrated score;
-- 30–79 labels: Platt scaling with cross-fitting, large uncertainty warning;
-- 80+ labels: compare Platt and isotonic by out-of-fold Brier score;
-- 200+ labels across products: reliability bins and subgroup analysis become materially interpretable.
+- 30–99 labels: pilot error analysis only;
+- 100–999 labels: cross-fitted Platt scaling with a large uncertainty warning;
+- 1,000+ labels: compare Platt and isotonic by out-of-fold proper scoring rules;
+- subgroup reliability requires adequate examples in every reported subgroup.
 
 These are project policies, not universal statistical guarantees.
 
@@ -45,9 +46,10 @@ Bootstrap the held-out predictions to show 95% intervals for Brier, ECE, and pre
 The bundled review corpus is historical. A current GitHub snapshot cannot reconstruct a historical
 roadmap perfectly. Every run must declare one of these scopes:
 
-- `historical_as_of`: reconstruct issue/milestone state using timestamps and an explicit cutoff;
-- `current_archive_check`: search open and closed GitHub items today for evidence that a historical
-  need was ever addressed;
+- `exploratory_snapshot`: method development only; no current or historical outcome claim;
+- `historical_archive_check`: search open and closed GitHub items today for evidence that a
+  historical need has a public archive match;
+- `current_opportunity`: use recent evidence against a timestamped current public-planning proxy;
 - `demo_fixture`: synthetic, contract-testing only.
 
 Never describe `current open issues only` as proof that a 2016 review need was ignored.
@@ -57,4 +59,3 @@ Never describe `current open issues only` as proof that a 2016 review need was i
 Copy `eval/dev_labels.example.json` to an ignored working file, replace the examples with real,
 double-reviewed labels, and record reviewer/version metadata. The pipeline rejects calibration when
 the file does not meet the configured minimum or contains unresolved IDs.
-

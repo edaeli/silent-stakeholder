@@ -155,7 +155,7 @@ class PipelineConfig:
     min_samples: int = 5
     thresholds: ThresholdSettings = field(default_factory=ThresholdSettings)
     confidence_weights: dict[str, float] = field(default_factory=dict)
-    min_isotonic_labels: int = 30
+    min_isotonic_labels: int = 1000
     calibrator: str = "auto"
     fuzzy_quote_threshold: float = 0.92
     reject_unknown_ids: bool = True
@@ -186,7 +186,7 @@ class PipelineConfig:
                 symptom_delta=float(thresholds.get("symptom_delta", 0.12)),
             ),
             confidence_weights=dict(confidence.get("default_weights", {})),
-            min_isotonic_labels=int(confidence.get("min_isotonic_labels", 30)),
+            min_isotonic_labels=int(confidence.get("min_isotonic_labels", 1000)),
             calibrator=confidence.get("calibrator", "auto"),
             fuzzy_quote_threshold=float(verification.get("fuzzy_quote_threshold", 0.92)),
             reject_unknown_ids=bool(verification.get("reject_unknown_ids", True)),
@@ -205,9 +205,10 @@ class LLMConfig:
     """
 
     backend: str = "offline"
-    model: str = "gemini-3.6-flash"
+    model: str = "gemini-3.5-flash"
     project: str = ""
     location: str = "global"
+    api_version: str = "v1"
     api_key: str = ""
     temperature: float = 0.0
     self_consistency_samples: int = 5
@@ -238,9 +239,10 @@ class LLMConfig:
 
         return cls(
             backend=env_str("FIRECODE_LLM_BACKEND") or backend,
-            model=env_str("FIRECODE_GEMINI_MODEL", "gemini-3.6-flash"),
+            model=env_str("FIRECODE_GEMINI_MODEL", "gemini-3.5-flash"),
             project=project,
             location=env_str("GOOGLE_CLOUD_LOCATION", "global"),
+            api_version=env_str("FIRECODE_GEMINI_API_VERSION", "v1"),
             api_key=api_key,
             temperature=env_float("FIRECODE_LLM_TEMPERATURE", 0.0),
             self_consistency_samples=env_int("FIRECODE_SC_SAMPLES", 5),

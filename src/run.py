@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import shutil
 import sys
 from collections.abc import Mapping, Sequence
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .confidence import (
+    ConfidenceConfig,
     cross_fitted_calibration,
     plot_reliability,
     score_gaps,
@@ -20,7 +22,7 @@ from .config import LLMConfig, PipelineConfig
 from .embedding import get_embedder
 from .gaps import GapThresholds, GeminiGapAdjudicator, detect_gaps
 from .io_utils import ArtifactIOError, atomic_write_json, read_json
-from .llm import build_client, describe_backend
+from .llm import LLMError, build_client, describe_backend
 from .needs import GeminiNeedExtractor, NeedConfig, infer_needs
 from .rank import rank_gaps
 from .schema import Gap, LatentNeed
@@ -73,10 +75,139 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _combined_sha256(paths: Sequence[Path]) -> str:
+    """Hash named files as one versioned inference contract."""
+
+    digest = hashlib.sha256()
+    for path in sorted(paths, key=lambda item: item.as_posix()):
+        digest.update(path.relative_to(ROOT).as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def _artifact_scope(
+    *,
+    mode: str,
+    signals: Sequence[Mapping[str, Any]],
+    ingest_scope: Mapping[str, Any],
+    as_of: datetime | None,
+) -> dict[str, Any]:
+    timestamps = [
+        parsed
+        for parsed in (_parse_time(str(signal.get("timestamp") or "")) for signal in signals)
+        if parsed is not None
+    ]
+    evidence_start = min(timestamps) if timestamps else None
+    evidence_end = max(timestamps) if timestamps else None
+    reference = as_of or _utc_now()
+    github_scope = ingest_scope.get("github")
+    github_state = (
+        str(github_scope.get("state_scope") or "")
+        if isinstance(github_scope, Mapping)
+        else ""
+    )
+    if mode == "current_opportunity":
+        if evidence_end is None:
+            raise PipelineError("current_opportunity mode requires timestamped user evidence")
+        age_days = (reference - evidence_end).total_seconds() / 86400.0
+        if age_days > 730:
+            raise PipelineError(
+                "current_opportunity mode rejects evidence older than two years; "
+                "use current signals or choose exploratory_snapshot"
+            )
+    if mode == "historical_archive_check" and github_state != "all":
+        raise PipelineError(
+            "historical_archive_check requires an all-state GitHub ingest; "
+            "open-only data cannot rule out a past public match"
+        )
+    return {
+        **dict(ingest_scope),
+        "analysis_mode": mode,
+        "public_planning_proxy": True,
+        "evidence_window": {
+            "start": evidence_start.isoformat() if evidence_start else None,
+            "end": evidence_end.isoformat() if evidence_end else None,
+        },
+        "analysis_as_of": reference.isoformat(),
+        "claim": {
+            "absence_means": "no matching artifact in the inspected public scope",
+            "private_roadmap_observed": False,
+        },
+    }
+
+
+def _attach_public_states(gaps: Sequence[dict[str, Any]]) -> None:
+    mapping = {
+        "IGNORED": "NO_PUBLIC_MATCH",
+        "UNDER-PRIORITIZED": "ACKNOWLEDGED_UNSCHEDULED",
+        "MISUNDERSTOOD": "PARTIAL_COVERAGE_HYPOTHESIS",
+        "COVERED": "PUBLIC_MATCH",
+    }
+    for gap in gaps:
+        metadata = dict(gap.get("metadata") or {})
+        metadata["public_planning_state"] = mapping.get(
+            str(gap.get("verdict") or ""), "UNKNOWN"
+        )
+        metadata["priority_score_semantics"] = (
+            "review-derived priority proxy; not survey-validated ODI"
+        )
+        gap["metadata"] = metadata
+
+
 def _copy_demo(output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     for source in DEMO_DIR.glob("*.json"):
         shutil.copyfile(source, output_dir / source.name)
+
+
+def doctor(*, live: bool = False) -> dict[str, Any]:
+    """Inspect safe runtime configuration and optionally smoke-test Gemini."""
+
+    cfg = LLMConfig.load()
+    result = {
+        "status": "configured" if not cfg.is_offline else "offline",
+        "llm": describe_backend(cfg),
+        "live_smoke_test": None,
+    }
+    if not live:
+        return result
+    client = build_client(cfg, strict=True)
+    schema = {
+        "type": "object",
+        "properties": {
+            "status": {"type": "string", "enum": ["OK"]},
+        },
+        "required": ["status"],
+        "additionalProperties": False,
+    }
+    started = _utc_now()
+    response = client.models.generate_content(
+        model=cfg.model,
+        contents="Return the single allowed status value.",
+        config={
+            "temperature": 0.0,
+            "max_output_tokens": 32,
+            "response_mime_type": "application/json",
+            "response_json_schema": schema,
+        },
+    )
+    try:
+        payload = json.loads(response.text)
+    except (TypeError, ValueError) as exc:
+        raise PipelineError("Gemini smoke test returned invalid JSON") from exc
+    if payload != {"status": "OK"}:
+        raise PipelineError("Gemini smoke test did not honor the output schema")
+    result["status"] = "ready"
+    result["live_smoke_test"] = {
+        "ok": True,
+        "elapsed_ms": round((_utc_now() - started).total_seconds() * 1000),
+        "schema_sha256": hashlib.sha256(
+            json.dumps(schema, sort_keys=True).encode("utf-8")
+        ).hexdigest(),
+    }
+    return result
 
 
 def _label_key(row: Mapping[str, Any]) -> tuple[str, str, str]:
@@ -121,7 +252,7 @@ def _calibration_labels(
         if label is None or label.get("public_claim_defensible") is None:
             continue
         metadata = gap.get("metadata") if isinstance(gap.get("metadata"), Mapping) else {}
-        scores.append(float(metadata.get("raw_confidence", 0.0)))
+        scores.append(float(metadata.get("evidence_score", metadata.get("raw_confidence", 0.0))))
         outcomes.append(1 if bool(label["public_claim_defensible"]) else 0)
         matched_ids.append(str(gap.get("id") or ""))
 
@@ -148,30 +279,53 @@ def _rank_uncalibrated(
         if str(gap.get("verdict")) == "COVERED" or str(gap.get("critique")) == "UNSUPPORTED":
             continue
         metadata = dict(gap.get("metadata") or {})
-        raw = metadata.get("raw_confidence")
+        raw = metadata.get("evidence_score", metadata.get("raw_confidence"))
         opportunity = gap.get("opportunity_score")
         if raw is None or opportunity is None:
             continue
         score = float(raw) * float(opportunity)
         gap["rank_score"] = round(score, 6)
-        metadata["rank_basis"] = "uncalibrated_score_not_probability"
+        metadata["rank_basis"] = "uncalibrated_evidence_score_not_probability"
         gap["metadata"] = metadata
         candidates.append(gap)
     candidates.sort(
         key=lambda gap: (
             -float(gap["rank_score"]),
-            -float(gap["metadata"]["raw_confidence"]),
+            -float(
+                gap["metadata"].get(
+                    "evidence_score", gap["metadata"].get("raw_confidence", 0.0)
+                )
+            ),
             -float(gap.get("opportunity_score") or 0.0),
             str(gap.get("id") or ""),
         )
     )
-    ranked = candidates[:top_k]
+    unique: list[dict[str, Any]] = []
+    seen_titles: set[str] = set()
+    for gap in candidates:
+        title_key = " ".join(str(gap.get("latent_need") or "").casefold().split())
+        if title_key and title_key in seen_titles:
+            continue
+        seen_titles.add(title_key)
+        unique.append(gap)
+    framed = [
+        gap
+        for gap in unique
+        if not str(gap.get("latent_need") or "").casefold().startswith("reliable ")
+    ]
+    if len(framed) >= 3:
+        unique = framed
+    ranked = unique[:top_k]
     for index, gap in enumerate(ranked, start=1):
-        raw = float(gap["metadata"]["raw_confidence"])
+        raw = float(
+            gap["metadata"].get(
+                "evidence_score", gap["metadata"].get("raw_confidence", 0.0)
+            )
+        )
         opportunity = float(gap["opportunity_score"])
         gap["rank"] = index
         gap["why_rank"] = (
-            f"opportunity {opportunity:.2f} × uncalibrated score {raw:.3f} = "
+            f"priority proxy {opportunity:.2f} × evidence score {raw:.3f} = "
             f"{float(gap['rank_score']):.3f}; not a probability"
         )
     return ranked
@@ -187,6 +341,7 @@ def analyze(
     min_calibration_labels: int,
     top_k: int,
     as_of: datetime | None,
+    analysis_mode: str,
     include_covered: bool = False,
 ) -> dict[str, Any]:
     """Run stages 1–5 from cached canonical inputs."""
@@ -199,6 +354,14 @@ def analyze(
         raise PipelineError("signals.json is empty")
     if not roadmap:
         raise PipelineError("roadmap.json is empty")
+    ingest_scope_path = input_dir / "ingest_scope.json"
+    ingest_scope = read_json(ingest_scope_path) if ingest_scope_path.exists() else {}
+    scope = _artifact_scope(
+        mode=analysis_mode,
+        signals=signals,
+        ingest_scope=ingest_scope if isinstance(ingest_scope, Mapping) else {},
+        as_of=as_of,
+    )
 
     pipeline_cfg = PipelineConfig.load()
     embedder = get_embedder(
@@ -211,16 +374,22 @@ def analyze(
     llm_info: dict[str, Any] = {"backend": "disabled"}
     if use_llm:
         llm_cfg = LLMConfig.load()
-        client = build_client(llm_cfg)
+        client = build_client(llm_cfg, strict=True)
         extractor = GeminiNeedExtractor(client, llm_cfg.model)
         adjudicator = GeminiGapAdjudicator(client, llm_cfg.model)
         critic = GeminiGapCritic(client, llm_cfg.model)
         llm_info = describe_backend(llm_cfg)
 
+    # ``min_cluster_size`` is tuned for the full review corpus (thousands of
+    # signals).  Applying it unchanged to a small input makes clustering return
+    # nothing and the run hard-fail, which would break the live "re-run on a gap
+    # you named" demo.  Scale it down for small corpora and leave the configured
+    # value untouched once the corpus is large enough to support it.
     need_config = NeedConfig(
-        min_cluster_size=max(2, pipeline_cfg.min_cluster_size),
+        min_cluster_size=max(2, min(pipeline_cfg.min_cluster_size, len(signals) // 8)),
         max_needs=40,
         llm_samples=LLMConfig.load().self_consistency_samples if use_llm else 3,
+        random_seed=pipeline_cfg.random_seed,
     )
     needs = infer_needs(
         signals,
@@ -250,13 +419,23 @@ def analyze(
         include_covered=include_covered,
         as_of=as_of,
     )
-    preliminary = score_gaps(gaps, signals=signals, needs=needs, as_of=as_of)
+    _attach_public_states(gaps)
+    confidence_config = ConfidenceConfig(
+        weights=pipeline_cfg.confidence_weights or ConfidenceConfig().weights
+    )
+    preliminary = score_gaps(
+        gaps,
+        signals=signals,
+        needs=needs,
+        config=confidence_config,
+        as_of=as_of,
+    )
 
     calibrator = None
     calibration: dict[str, Any] = {
         "calibrated": False,
         "label_count": 0,
-        "status": "uncalibrated_score_not_probability",
+        "status": "uncalibrated_evidence_score_not_probability",
     }
     if label_file is not None:
         raw_scores, labels, matched_ids = _calibration_labels(
@@ -289,6 +468,7 @@ def analyze(
         signals=signals,
         needs=needs,
         calibrator=calibrator,
+        config=confidence_config,
         as_of=as_of,
     )
     verified, verification_reports = verify_gaps(
@@ -316,13 +496,11 @@ def analyze(
     atomic_write_json(output_dir / "verification.json", verification_reports)
     atomic_write_json(output_dir / "top_gaps.json", top_gaps)
 
-    ingest_scope_path = input_dir / "ingest_scope.json"
-    ingest_scope = read_json(ingest_scope_path) if ingest_scope_path.exists() else {}
     manifest = {
         "schema_version": "1.0",
         "mode": "production" if use_llm else "deterministic_baseline",
         "generated_at": _utc_now().isoformat(),
-        "scope": ingest_scope,
+        "scope": scope,
         "embedding": {
             "backend": type(embedder).__name__,
             "model": pipeline_cfg.embedding_model if embedding_backend != "hashing" else None,
@@ -341,13 +519,29 @@ def analyze(
             "signals_sha256": _sha256(signals_path),
             "roadmap_sha256": _sha256(roadmap_path),
         },
+        "reproducibility": {
+            "random_seed": pipeline_cfg.random_seed,
+            "pipeline_config_sha256": _sha256(ROOT / "config" / "pipeline.json"),
+            "inference_contract_sha256": _combined_sha256(
+                [
+                    ROOT / "src" / "needs.py",
+                    ROOT / "src" / "gaps.py",
+                    ROOT / "src" / "verify.py",
+                ]
+            ),
+            "inference_contract_files": [
+                "src/needs.py",
+                "src/gaps.py",
+                "src/verify.py",
+            ],
+        },
         "limitations": [
             "Public GitHub artifacts are not a complete internal roadmap.",
             "Historical reviews require an explicit temporal interpretation.",
             (
                 "Confidence values are calibrated probabilities."
                 if calibrator is not None
-                else "Confidence is an uncalibrated ranking score, not a probability."
+                else "Evidence score is uncalibrated and is not a probability."
             ),
         ],
     }
@@ -365,6 +559,11 @@ def build_parser() -> argparse.ArgumentParser:
     demo = subparsers.add_parser("demo", help="copy the credential-free synthetic demo to out/")
     demo.add_argument("--out-dir", type=Path, default=ROOT / "out")
 
+    doctor_parser = subparsers.add_parser(
+        "doctor", help="show safe configuration and optionally test live Gemini access"
+    )
+    doctor_parser.add_argument("--live", action="store_true")
+
     analyze_parser = subparsers.add_parser("analyze", help="run all analytical stages from cached inputs")
     analyze_parser.add_argument("--input-dir", type=Path, default=ROOT / "out")
     analyze_parser.add_argument("--out-dir", type=Path, default=ROOT / "out")
@@ -375,9 +574,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     analyze_parser.add_argument("--llm", action="store_true", help="enable configured Gemini inference")
     analyze_parser.add_argument("--labels", type=Path)
-    analyze_parser.add_argument("--min-calibration-labels", type=int, default=30)
+    analyze_parser.add_argument("--min-calibration-labels", type=int, default=100)
     analyze_parser.add_argument("--top-k", type=int, choices=range(3, 6), default=5)
     analyze_parser.add_argument("--as-of", help="ISO timestamp for reproducible recency/priority")
+    analyze_parser.add_argument(
+        "--mode",
+        choices=("exploratory_snapshot", "historical_archive_check", "current_opportunity"),
+        default="exploratory_snapshot",
+        help="claim/time contract enforced in the run manifest",
+    )
     analyze_parser.add_argument("--include-covered", action="store_true")
     return parser
 
@@ -390,6 +595,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             _copy_demo(args.out_dir)
             print(f"demo artifacts copied to {args.out_dir.resolve()}")
             return 0
+        if args.command == "doctor":
+            print(json.dumps(doctor(live=args.live), indent=2, sort_keys=True))
+            return 0
         manifest = analyze(
             args.input_dir,
             args.out_dir,
@@ -399,6 +607,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             min_calibration_labels=args.min_calibration_labels,
             top_k=args.top_k,
             as_of=_parse_time(args.as_of),
+            analysis_mode=args.mode,
             include_covered=args.include_covered,
         )
         counts = manifest["counts"]
@@ -408,7 +617,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(manifest["calibration"].get("status", "calibrated"))
         return 0
-    except (PipelineError, ArtifactIOError, OSError, ValueError) as exc:
+    except (PipelineError, ArtifactIOError, LLMError, OSError, ValueError) as exc:
         parser.exit(2, f"pipeline error: {exc}\n")
 
 

@@ -10,8 +10,9 @@ Hand-labeled (need, roadmap) pairs and gap judgments. Two jobs:
 
 1. **Threshold tuning** — set `τ_low`, `τ_high`, `δ` from labeled pairs rather
    than from a default in a blog post.
-2. **Calibration** — fit isotonic (≥30 labels) or Platt (fewer) so reported
-   confidence tracks observed correctness.
+2. **Calibration** — use cross-fitted Platt scaling with 100–999 labels, then
+   compare it with isotonic regression at 1,000+ labels. Smaller sets are for
+   pilot error analysis, not probability claims.
 
 ## Labeling rules
 
@@ -21,18 +22,18 @@ Hand-labeled (need, roadmap) pairs and gap judgments. Two jobs:
   same rows for both overfits and produces a reliability curve that lies.
 - Two teammates should label the same 10 rows independently early on. If you
   disagree a lot, your verdict definitions are ambiguous — fix the definitions
-  before labeling 30 more.
+  before expanding the pilot.
 - Record *why* on hard cases. Those notes become live-defense answers.
 
 ## The honesty invariant
 
 Below `confidence.min_isotonic_labels`, output must be marked **uncalibrated** in
 the artifact and in the UI. Never claim calibration from fewer labels than the
-method requires. 30 honest labels beat 200 careless ones, and a caught overclaim
-ends the review.
+method requires. A small honest pilot is valuable for error analysis, but it
+does not make the score a probability.
 
 ## Target
 
-Aim for 30+ labels covering all three verdicts and both ends of the confidence
-range. A calibration set that only contains easy, high-confidence rows tells you
-nothing about the 0.5 bucket — which is exactly where a judge will probe.
+Start with 30+ pilot labels covering all verdicts and both ends of the score
+range, then expand to the release thresholds above. A set containing only easy,
+high-score rows says nothing about the ambiguous bucket a judge will probe.

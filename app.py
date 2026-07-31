@@ -33,7 +33,32 @@ def records(payload: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
 
 
 def artifact_dir() -> tuple[Path, bool]:
-    configured = Path(os.getenv("FIRECODE_OUTPUT_DIR", str(DEFAULT_OUTPUT)))
+    configured_value = os.getenv("FIRECODE_OUTPUT_DIR")
+    if configured_value:
+        configured = Path(configured_value)
+        return (
+            (configured, False)
+            if (configured / "top_gaps.json").exists()
+            else (DEMO_OUTPUT, True)
+        )
+    candidates = [DEFAULT_OUTPUT]
+    if DEFAULT_OUTPUT.exists():
+        candidates.extend(
+            sorted(
+                path
+                for path in DEFAULT_OUTPUT.iterdir()
+                if path.is_dir() and (path / "top_gaps.json").exists()
+            )
+        )
+    candidates = [path for path in candidates if (path / "top_gaps.json").exists()]
+    if len(candidates) > 1:
+        configured = st.sidebar.selectbox(
+            "Cached run",
+            candidates,
+            format_func=lambda path: "Demo fixture" if path == DEFAULT_OUTPUT else path.name,
+        )
+    else:
+        configured = candidates[0] if candidates else DEFAULT_OUTPUT
     if (configured / "top_gaps.json").exists():
         return configured, False
     return DEMO_OUTPUT, True
@@ -42,9 +67,13 @@ def artifact_dir() -> tuple[Path, bool]:
 def verdict_color(verdict: str) -> str:
     return {
         "IGNORED": "#f05252",
+        "NO_PUBLIC_MATCH": "#f05252",
         "UNDER_PRIORITIZED": "#f5a524",
+        "ACKNOWLEDGED_UNSCHEDULED": "#f5a524",
         "MISUNDERSTOOD": "#8b5cf6",
+        "PARTIAL_COVERAGE_HYPOTHESIS": "#8b5cf6",
         "COVERED": "#10b981",
+        "PUBLIC_MATCH": "#10b981",
         "REVIEW_REQUIRED": "#64748b",
     }.get(verdict, "#64748b")
 
@@ -103,6 +132,7 @@ gap_payload = load_json(base / "gaps.json", top_payload)
 signal_payload = load_json(base / "signals.json", [])
 roadmap_payload = load_json(base / "roadmap.json", [])
 manifest = load_json(base / "run_manifest.json", {})
+demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
 
 gaps = records(top_payload, ("gaps", "top_gaps", "items"))
 all_gaps = records(gap_payload, ("gaps", "items")) or gaps
@@ -115,13 +145,13 @@ st.markdown('<div class="eyebrow">Evidence-grounded product intelligence</div>',
 st.markdown('<div class="hero">The Silent Stakeholder</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="subtle">Latent user needs compared with the public engineering roadmap—'
-    "ranked by opportunity and defensible evidence, not complaint volume alone.</div>",
+    "ranked by a priority proxy and defensible evidence, not complaint volume alone.</div>",
     unsafe_allow_html=True,
 )
 if demo_mode:
     st.markdown(
-        '<div class="demo">DEMO DATA — synthetic fixtures are shown because no completed run exists '
-        "in <span class='mono'>out/</span>.</div>",
+        '<div class="demo">DEMO DATA — these are synthetic fixtures for interface and contract '
+        "testing, not product findings.</div>",
         unsafe_allow_html=True,
     )
 
@@ -131,18 +161,18 @@ cols[0].metric("Candidate gaps", len(all_gaps))
 cols[1].metric("Verified top gaps", len(gaps))
 cols[2].metric("Signals inspected", len(signals))
 cols[3].metric("Roadmap records", len(roadmap))
-if scope:
+scope_values = [
+    scope.get("product") or scope.get("repository") or scope.get("package_name"),
+    scope.get("analysis_mode") or scope.get("signal_window"),
+    scope.get("roadmap_snapshot"),
+]
+if isinstance(scope.get("evidence_window"), dict):
+    window = scope["evidence_window"]
+    scope_values.append(f"{window.get('start', '?')} → {window.get('end', '?')}")
+if any(scope_values):
     st.caption(
         "Scope: "
-        + " · ".join(
-            str(value)
-            for value in (
-                scope.get("product"),
-                scope.get("signal_window"),
-                scope.get("roadmap_snapshot"),
-            )
-            if value
-        )
+        + " · ".join(str(value) for value in scope_values if value)
     )
 
 overview_tab, evidence_tab, calibration_tab, challenge_tab, provenance_tab = st.tabs(
@@ -156,23 +186,28 @@ with overview_tab:
         rank = int(first(gap, "rank", default=index))
         title = str(first(gap, "latent_need", "need", "title", default="Untitled need"))
         verdict = str(first(gap, "verdict", default="REVIEW_REQUIRED")).upper()
+        metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
+        public_state = str(metadata.get("public_planning_state") or verdict).upper()
         jtbd = str(first(gap, "jtbd", "jtbd_statement", default=""))
         opportunity = float(first(gap, "opportunity_score", default=0.0))
         confidence, confidence_kind = confidence_value(gap)
         score = float(first(gap, "rank_score", "score", default=confidence * opportunity))
-        st.markdown('<div class="gap-card">', unsafe_allow_html=True)
-        left, middle, right = st.columns([6, 2, 2])
-        left.markdown(f"### {rank}. {title}")
-        if jtbd:
-            left.write(jtbd)
-        middle.markdown(
-            f"<span style='color:{verdict_color(verdict)};font-weight:800'>{verdict}</span>",
-            unsafe_allow_html=True,
-        )
-        middle.metric("Opportunity", f"{opportunity:.1f}/20")
-        right.metric("Rank score", f"{score:.3f}")
-        right.caption(f"{confidence_kind.title()}: {confidence:.3f}")
-        st.markdown("</div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            left, middle, right = st.columns([6, 2, 2])
+            left.markdown(f"### {rank}. {title}")
+            if jtbd:
+                left.write(jtbd)
+            middle.markdown(
+                f"<span style='color:{verdict_color(public_state)};font-weight:800'>"
+                f"{public_state.replace('_', ' ')}</span>",
+                unsafe_allow_html=True,
+            )
+            middle.metric("Priority proxy", f"{opportunity:.1f}/20")
+            right.metric("Rank score", f"{score:.3f}")
+            if "uncalibrated" in confidence_kind.casefold():
+                right.caption(f"Evidence score: {confidence:.3f} (uncalibrated)")
+            else:
+                right.caption(f"{confidence_kind.title()}: {confidence:.3f}")
 
 with evidence_tab:
     selected = st.selectbox(
@@ -243,7 +278,7 @@ with calibration_tab:
     if gaps:
         chart_rows = []
         for gap in gaps:
-            features = gap.get("confidence_features", {})
+            features = gap.get("confidence_features") or gap.get("features", {})
             if isinstance(features, dict):
                 chart_rows.append(
                     {

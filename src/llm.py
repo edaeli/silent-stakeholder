@@ -39,6 +39,7 @@ import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
@@ -421,7 +422,7 @@ def _swap_schema_field(config: Any) -> dict[str, Any] | None:
 
 
 def _requests_per_minute(cfg: LLMConfig) -> int:
-    """Conservative default RPM; free tier is far lower than paid Tier 1."""
+    """Return the operator-set throttle; actual quota depends on the account."""
 
     from .config import env_int
 
@@ -433,7 +434,7 @@ def _requests_per_minute(cfg: LLMConfig) -> int:
 # ---------------------------------------------------------------------------
 
 
-def build_client(cfg: LLMConfig | None = None) -> Any:
+def build_client(cfg: LLMConfig | None = None, *, strict: bool = False) -> Any:
     """Return a client exposing ``.models.generate_content``.
 
     Never raises for missing credentials: an unconfigured environment falls back
@@ -444,31 +445,41 @@ def build_client(cfg: LLMConfig | None = None) -> Any:
     cfg = cfg or LLMConfig.load()
 
     if cfg.is_offline:
+        if strict:
+            raise LLMError(
+                "live LLM inference was requested, but no Google credentials are configured"
+            )
         logger.info("LLM backend: offline (deterministic stub, no network)")
         return OfflineClient()
 
     try:
         from google import genai
     except ImportError:
+        if strict:
+            raise LLMError("google-genai is required for live LLM inference") from None
         logger.warning("google-genai is not installed; falling back to the offline stub")
         return OfflineClient()
 
     try:
+        http_options = {"api_version": cfg.api_version}
         if cfg.backend == "vertex":
             kwargs: dict[str, Any] = {
                 "vertexai": True,
                 "project": cfg.project,
                 "location": cfg.location or "global",
+                "http_options": http_options,
             }
             if cfg.api_key:
                 # Vertex express mode: an API key instead of ADC.
                 kwargs["api_key"] = cfg.api_key
             inner = genai.Client(**kwargs)
         elif cfg.backend == "developer_api":
-            inner = genai.Client(api_key=cfg.api_key)
+            inner = genai.Client(api_key=cfg.api_key, http_options=http_options)
         else:
             raise ValueError(f"unknown LLM backend {cfg.backend!r}")
     except Exception as exc:  # noqa: BLE001 - degrade rather than crash a demo
+        if strict:
+            raise LLMError(f"could not build configured Gemini client: {exc}") from exc
         logger.warning("could not build Gemini client (%s); using offline stub", exc)
         return OfflineClient()
 
@@ -480,11 +491,18 @@ def describe_backend(cfg: LLMConfig | None = None) -> dict[str, Any]:
     """Human-readable status, printed by ``python -m src.run doctor``."""
 
     cfg = cfg or LLMConfig.load()
+    try:
+        sdk_version = importlib_metadata.version("google-genai")
+    except importlib_metadata.PackageNotFoundError:
+        sdk_version = None
     return {
         "backend": cfg.backend,
         "model": cfg.model,
-        "project": cfg.project or "(unset)",
+        "project_configured": bool(cfg.project),
         "location": cfg.location,
+        "api_version": cfg.api_version,
+        "sdk": "google-genai",
+        "sdk_version": sdk_version,
         "api_key_present": bool(cfg.api_key),
         "cache_enabled": cfg.cache_enabled,
         "self_consistency_samples": cfg.self_consistency_samples,

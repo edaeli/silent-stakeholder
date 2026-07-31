@@ -157,6 +157,7 @@ class NeedConfig:
     max_needs: int | None = None
     llm_samples: int = 3
     llm_temperature: float = 0.7
+    random_seed: int = 42
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.cluster_similarity <= 1.0:
@@ -332,14 +333,40 @@ def cluster_signals(
     *,
     embedder: Embedder | None = None,
     similarity_threshold: float = 0.26,
+    random_seed: int = 42,
 ) -> list[list[dict[str, Any]]]:
-    """Greedy centroid clustering with deterministic order and tie-breaking."""
+    """Cluster signals with a deterministic large-corpus baseline.
+
+    Large corpora use MiniBatchKMeans only as a credential-free fallback. The
+    production path should use the configured density-based topic pipeline and
+    report its outlier/stability metrics.
+    """
 
     rows = sorted((_mapping(signal) for signal in signals), key=lambda item: str(item["id"]))
     if not rows:
         return []
     texts = [str(row.get("text") or "") for row in rows]
     vectors = (embedder or HashingEmbedder()).encode(texts)
+    if len(rows) >= 100:
+        try:
+            from sklearn.cluster import MiniBatchKMeans
+        except ImportError:
+            pass
+        else:
+            cluster_count = max(8, min(80, round(math.sqrt(len(rows) / 2))))
+            model = MiniBatchKMeans(
+                n_clusters=cluster_count,
+                random_state=random_seed,
+                batch_size=min(1024, len(rows)),
+                n_init=5,
+            )
+            labels = model.fit_predict(vectors)
+            members: dict[int, list[int]] = {}
+            for index, label in enumerate(labels):
+                members.setdefault(int(label), []).append(index)
+            ordered = sorted(members.values(), key=lambda group: str(rows[group[0]]["id"]))
+            return [[rows[index] for index in group] for group in ordered]
+
     clusters: list[list[int]] = []
     centroids: list[np.ndarray] = []
 
@@ -392,11 +419,118 @@ def _cluster_aspects(cluster: Sequence[dict[str, Any]], limit: int = 3) -> list[
 
 
 def opportunity_score(importance: float, satisfaction: float) -> float:
-    """Outcome-Driven Innovation opportunity score on the documented 0-20 scale."""
+    """Review-derived priority proxy using the ODI-shaped 0–20 formula.
+
+    The inputs are inferred from reviews, not measured by an ODI customer
+    survey, so downstream artifacts must not describe this as validated ODI.
+    """
 
     importance = max(0.0, min(10.0, float(importance)))
     satisfaction = max(0.0, min(10.0, float(satisfaction)))
     return importance + max(importance - satisfaction, 0.0)
+
+
+_OFFLINE_DOMAINS: dict[str, tuple[set[str], str, str, str]] = {
+    "media": (
+        {"upload", "uploads", "photo", "photos", "image", "images", "picture", "gallery", "media"},
+        "Recoverable media uploads",
+        "upload media in the background and recover individual failures without restarting",
+        "Media uploads fail, stall, or block the publishing workflow.",
+    ),
+    "access": (
+        {"login", "log", "password", "account", "username", "access", "signin", "hosted"},
+        "Dependable account and self-hosted access",
+        "open every authorized site without repeated authentication failures",
+        "Users cannot reliably sign in or connect self-hosted sites.",
+    ),
+    "drafting": (
+        {
+            "draft",
+            "drafts",
+            "edit",
+            "edits",
+            "editor",
+            "post",
+            "posts",
+            "page",
+            "pages",
+            "sync",
+            "save",
+            "saved",
+            "publish",
+        },
+        "Lossless drafting and publishing",
+        "preserve edits across drafting, syncing, and publishing transitions",
+        "Draft or page changes fail to save, sync, or publish reliably.",
+    ),
+    "engagement": (
+        {"notification", "notifications", "comment", "comments", "reply", "replies"},
+        "Actionable engagement notifications",
+        "review and respond to audience activity without losing context",
+        "Comment and notification workflows are incomplete or hard to act on.",
+    ),
+    "sites": (
+        {"site", "sites", "blog", "blogs", "dashboard", "stats", "multiple"},
+        "Unambiguous multi-site management",
+        "identify and manage the correct site before changing content",
+        "Site selection and management are unreliable or ambiguous.",
+    ),
+    "performance": (
+        {"crash", "crashes", "slow", "freeze", "freezes", "loading", "open", "opening"},
+        "Responsive, crash-free mobile work",
+        "complete time-sensitive work without waiting for or restarting the app",
+        "The app crashes, freezes, loads slowly, or fails to open.",
+    ),
+    "customization": (
+        {
+            "theme",
+            "themes",
+            "custom",
+            "customize",
+            "design",
+            "html",
+            "format",
+            "formatting",
+            "font",
+            "layout",
+        },
+        "Flexible mobile formatting and customization",
+        "shape content and site presentation without leaving the mobile workflow",
+        "Mobile editing lacks needed formatting, theme, or layout controls.",
+    ),
+    "analytics": (
+        {"stats", "statistics", "analytics", "views", "traffic", "visitors"},
+        "Trustworthy mobile performance insights",
+        "understand site activity and content performance from the mobile dashboard",
+        "Site statistics are missing, unclear, or unreliable on mobile.",
+    ),
+}
+
+
+def _offline_need_frame(
+    cluster: Sequence[dict[str, Any]], aspects: Sequence[str]
+) -> tuple[str, str, str]:
+    tokens = Counter(
+        token
+        for signal in cluster
+        for token in _tokens(str(signal.get("text") or ""))
+    )
+    candidates: list[tuple[int, str, str, str, str]] = []
+    for domain, (keywords, title, job, symptom) in _OFFLINE_DOMAINS.items():
+        score = sum(tokens[keyword] for keyword in keywords)
+        candidates.append((score, domain, title, job, symptom))
+    score, _, title, job, symptom = max(candidates, key=lambda item: (item[0], item[1]))
+    if score >= max(2, len(cluster) // 8):
+        return title, job, symptom
+    primary = next(
+        (aspect.replace("_", " ") for aspect in aspects if aspect not in {"it's", "working"}),
+        "product workflow",
+    )
+    return (
+        f"Reliable {primary}",
+        f"complete {primary} reliably so they can finish their work without interruption",
+        f"Users report problems with {primary}.",
+    )
 
 
 def _offline_extract(
@@ -404,6 +538,7 @@ def _offline_extract(
     aspects: Sequence[str],
     analyses: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
+    title, job, symptom = _offline_need_frame(cluster, aspects)
     primary = aspects[0].replace("_", " ")
     mean_sentiment = float(np.mean([float(row["sentiment"]) for row in analyses]))
     mean_intensity = float(np.mean([float(row["intensity"]) for row in analyses]))
@@ -417,17 +552,16 @@ def _offline_extract(
     else:
         kano = "excitement"
     return {
-        "latent_need": f"Reliable {primary}",
+        "latent_need": title,
         "jtbd_statement": (
-            f"When using the product, users need to complete {primary} reliably "
-            "so they can finish their work without interruption."
+            f"When using the product, users need to {job}."
         ),
         "kano_class": kano,
         "root_cause_hypothesis": (
             f"Repeated evidence around {primary} suggests an unreliable or "
             "incomplete workflow; product telemetry is needed to confirm the cause."
         ),
-        "symptom": f"Users report problems with {primary}.",
+        "symptom": symptom,
         "supporting_signal_ids": [str(signal["id"]) for signal in cluster],
         "_mean_sentiment": mean_sentiment,
         "_mean_intensity": mean_intensity,
@@ -512,6 +646,7 @@ def infer_needs(
         signal_rows,
         embedder=embedder,
         similarity_threshold=settings.cluster_similarity,
+        random_seed=settings.random_seed,
     )
 
     eligible = [
@@ -625,6 +760,9 @@ def infer_needs(
                     "llm_samples": settings.llm_samples if extractor else 0,
                     "llm_failures": failures,
                     "inference": "gemini" if extractor and self_consistency > 0 else "offline",
+                    "priority_score_semantics": (
+                        "review-derived priority proxy; not survey-validated ODI"
+                    ),
                     "temporal_scope": {
                         "evidence_start": (
                             min(selected_timestamps).isoformat()

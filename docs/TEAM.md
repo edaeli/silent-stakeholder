@@ -64,8 +64,9 @@ a bug tracker as-is, it is a complaint — reframe it.
 
 - Deterministic verdict tree; model adjudicates only the ambiguous band.
 - Tune thresholds on hand-labeled dev pairs.
-- Isotonic (≥30 labels) or Platt (fewer); below that, output **uncalibrated** —
-  and say so.
+- At 30–99 labels, perform pilot error analysis only. Use cross-fitted Platt
+  scaling at 100–999 labels; compare with isotonic at 1,000+. Below the selected
+  release threshold, output **uncalibrated** — and say so.
 
 **Build the reliability diagram early, not the night before.** It is the single
 highest-ROI artifact in the build.

@@ -20,8 +20,9 @@ needs that a real product roadmap ignores, under-prioritizes, or misunderstands.
 4. Pull requests returned by the GitHub issues endpoint are not roadmap issues and must be dropped.
 5. Confidence is never a model's verbal percentage. It is feature-derived and, when labels permit,
    calibrated with held-out human judgments.
-6. Never claim calibration from fewer labels than the configured method requires. Mark demo-mode
-   estimates clearly as uncalibrated.
+6. Never claim calibration from fewer labels than the configured method requires. Use cross-fitted
+   Platt for modest sets; do not select isotonic below 1,000 labels. Mark demo-mode estimates clearly
+   as uncalibrated evidence scores.
 7. Keep every intermediate JSON artifact inspectable and reproducible.
 8. No secrets, raw tokens, credentials, or private paths in source, fixtures, logs, or screenshots.
 
@@ -53,4 +54,3 @@ python -m ruff check .
 python -m src.run demo
 streamlit run app.py
 ```
-

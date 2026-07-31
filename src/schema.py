@@ -195,6 +195,7 @@ class RoadmapItem(StrictModel):
     title: NonEmptyText
     body: str = ""
     state: RoadmapState
+    state_reason: str | None = None
     labels: list[str] = Field(default_factory=list)
     milestone: str | None = None
     milestone_number: int | None = Field(default=None, ge=1)
@@ -204,6 +205,7 @@ class RoadmapItem(StrictModel):
     closed_at: datetime | None = None
     html_url: str | None = None
     priority: PriorityMetadata = Field(default_factory=PriorityMetadata)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
     _normalize_milestone_due = field_validator("milestone_due")(_as_utc)
     _normalize_created_at = field_validator("created_at")(_as_utc)
@@ -231,7 +233,7 @@ class RoadmapItem(StrictModel):
                 result.append(normalized)
         return result
 
-    @field_validator("milestone", "html_url", mode="before")
+    @field_validator("milestone", "html_url", "state_reason", mode="before")
     @classmethod
     def blank_optional_string_is_none(cls, value: Any) -> Any:
         if isinstance(value, str) and not value.strip():

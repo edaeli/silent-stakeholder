@@ -1,11 +1,19 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from src.run import PipelineError, _calibration_labels, _rank_uncalibrated, main
+from src.run import (
+    PipelineError,
+    _artifact_scope,
+    _calibration_labels,
+    _rank_uncalibrated,
+    doctor,
+    main,
+)
 
 
 def test_demo_copies_self_describing_artifacts(tmp_path: Path) -> None:
@@ -22,12 +30,15 @@ def test_uncalibrated_ranking_is_explicit() -> None:
         "verdict": "IGNORED",
         "critique": "DEFENSIBLE",
         "opportunity_score": 10.0,
-        "metadata": {"raw_confidence": 0.7},
+        "metadata": {"evidence_score": 0.7, "raw_confidence": 0.7},
     }
     ranked = _rank_uncalibrated([gap], top_k=5)
     assert ranked[0]["rank_score"] == 7.0
     assert "not a probability" in ranked[0]["why_rank"]
-    assert ranked[0]["metadata"]["rank_basis"] == "uncalibrated_score_not_probability"
+    assert (
+        ranked[0]["metadata"]["rank_basis"]
+        == "uncalibrated_evidence_score_not_probability"
+    )
 
 
 def test_example_labels_cannot_calibrate(tmp_path: Path) -> None:
@@ -39,3 +50,26 @@ def test_example_labels_cannot_calibrate(tmp_path: Path) -> None:
     with pytest.raises(PipelineError, match="example label"):
         _calibration_labels(label_path, [], minimum=1)
 
+
+def test_doctor_is_safe_without_live_network() -> None:
+    result = doctor(live=False)
+    assert result["live_smoke_test"] is None
+    assert "project" not in result["llm"]
+
+
+def test_time_modes_reject_invalid_claim_scope() -> None:
+    old_signals = [{"timestamp": "2017-05-02T00:00:00Z"}]
+    with pytest.raises(PipelineError, match="older than two years"):
+        _artifact_scope(
+            mode="current_opportunity",
+            signals=old_signals,
+            ingest_scope={"github": {"state_scope": "all"}},
+            as_of=datetime(2026, 7, 31, tzinfo=UTC),
+        )
+    with pytest.raises(PipelineError, match="all-state"):
+        _artifact_scope(
+            mode="historical_archive_check",
+            signals=old_signals,
+            ingest_scope={"github": {"state_scope": "open"}},
+            as_of=datetime(2026, 7, 31, tzinfo=UTC),
+        )

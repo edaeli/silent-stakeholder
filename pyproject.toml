@@ -14,6 +14,7 @@ dependencies = [
   "matplotlib>=3.9,<4",
   "numpy>=1.26,<3",
   "pandas>=2.2,<3",
+  "pyarrow>=18,<25",
   "pydantic>=2.10,<3",
   "python-dotenv>=1.0,<2",
   "requests>=2.32,<3",
@@ -28,7 +29,7 @@ nlp = [
   "umap-learn>=0.5.7,<0.6"
 ]
 llm = [
-  "google-genai>=1.32,<2"
+  "google-genai==2.10.0"
 ]
 demo = [
   "plotly>=5.24,<7",
@@ -42,7 +43,7 @@ dev = [
 ]
 all = [
   "bertopic>=0.17,<0.18",
-  "google-genai>=1.32,<2",
+  "google-genai==2.10.0",
   "hdbscan>=0.8.40,<0.9",
   "mypy>=1.14,<2",
   "plotly>=5.24,<7",
@@ -78,4 +79,3 @@ warn_unused_configs = true
 check_untyped_defs = true
 disallow_any_generics = true
 no_implicit_optional = true
-

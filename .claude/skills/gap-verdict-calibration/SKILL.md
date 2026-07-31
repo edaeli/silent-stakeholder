@@ -38,9 +38,10 @@ that deterministically.
 milestone null/backlog, due date far out, open and old, no priority label. Keep
 its `reasons` list populated — that list *is* the UNDER-PRIORITIZED argument.
 
-**Tune τ_low, τ_high, δ on a hand-labeled dev set** (`eval/dev_labels.json`,
-10–30 pairs). Never hardcode a number from a blog post. Being able to say
-"we tuned these on held-out labels" is far stronger than quoting a default.
+Use a small, double-reviewed pilot to expose ambiguous definitions before
+expanding `eval/dev_labels.json`. Tune thresholds and evaluate them on disjoint
+folds; 10–30 pairs are useful for error analysis but are not enough to claim
+stable held-out performance.
 
 ## Part 2 — confidence
 
@@ -56,8 +57,8 @@ permit, calibrated.
 |---|---|
 | `volume` | log-scaled count of distinct supporting signals |
 | `source_diversity` | distinct sources / total — guards against one loud channel |
-| `sentiment_intensity` | mean ABSA intensity across supporting signals |
-| `recency` | recency-weighted evidence mass |
+| `sentiment_intensity` | priority diagnostic; zero evidence weight by default |
+| `recency` | relevance diagnostic; zero evidence weight by default |
 | `consistency` | 1 − (contradicting / supporting) |
 | `self_consistency` | agreement across N independent LLM samples |
 | `method_agreement` | do clustering, ABSA, and the LLM all support it? |
@@ -66,13 +67,17 @@ permit, calibrated.
 
 ### Calibration
 
-Map `raw` to a real probability against `eval/dev_labels.json`:
+Map `raw` to a probability only with adjudicated labels and out-of-fold
+evaluation:
 
-- **≥ `min_isotonic_labels` (30) labels** → isotonic regression (better ECE/Brier).
-- **fewer** → Platt scaling (better with small data).
-- **too few for either** → report as **uncalibrated** and say so in the UI and on
-  the slide. Never claim calibration you did not earn. This is a
-  CLAUDE.md invariant, and a judge who catches an unearned claim ends the review.
+- **30–99 labels** → pilot error analysis only; report an uncalibrated evidence
+  score.
+- **100–999 labels** → cross-fitted Platt scaling with a prominent small-sample
+  warning.
+- **≥ `min_isotonic_labels` (1,000) labels** → compare Platt and isotonic by
+  out-of-fold Brier/ECE; select the better-supported method.
+- **below the selected release threshold** → report **uncalibrated** in both
+  artifact and UI. Never claim calibration you did not earn.
 
 ### The artifact that wins the defense
 
@@ -88,12 +93,14 @@ That single plot is the highest-ROI artifact in the whole build. Ship it.
 ## Part 3 — ranking
 
 ```
-score = calibrated_confidence × (opportunity_score / 20)
+score = calibrated_confidence × review_priority_proxy
 ```
 
-Rank by evidence strength, strongest first. Confidence alone would let a
-high-certainty triviality outrank a critical near-certainty; opportunity alone
-would promote speculation. State the tie-break out loud when asked "why #1".
+Rank calibrated production output by support probability and a clearly labeled
+review-derived priority proxy. ODI-shaped values are heuristics, not validated
+ODI scores without an importance/satisfaction survey. For unlabeled runs, use
+`evidence_score × review_priority_proxy` and state that neither factor is a
+probability.
 
 Always keep the ranked list *below* the cut. When a judge names a gap you
 "missed", the winning answer is a live re-run showing it at rank #6 with its
