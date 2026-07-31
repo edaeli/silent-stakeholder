@@ -176,6 +176,45 @@ def test_rank_score_is_the_product_it_claims_to_be() -> None:
     assert checked, "no gap carried the fields the rank comparator renders"
 
 
+def test_evidence_identity_survives_rewording_but_not_new_evidence() -> None:
+    """Dedupe must key on evidence, not the title.
+
+    A competitor deduped issue drafts by exact title, so any rewording filed a
+    second copy of the same finding into a real repository. The identity of a
+    finding is the set of signals it rests on.
+    """
+
+    evidence_identity = _load_helper("evidence_identity")
+    base = {"evidence": {"signal_ids": ["S000002", "S000001"]}, "latent_need": "Original wording"}
+    reworded = {**base, "latent_need": "Completely different phrasing of the same need"}
+    reordered = {"evidence": {"signal_ids": ["S000001", "S000002"]}, "latent_need": "x"}
+    different = {"evidence": {"signal_ids": ["S000003"]}, "latent_need": "Original wording"}
+
+    assert evidence_identity(base) == evidence_identity(reworded)
+    assert evidence_identity(base) == evidence_identity(reordered), "order must not matter"
+    assert evidence_identity(base) != evidence_identity(different)
+
+
+def test_ticket_draft_never_files_and_never_leaks_unverified_text() -> None:
+    """The draft is an artifact, not an action, and carries only verified spans."""
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    start = source.index("def ticket_draft")
+    end = source.index("\ndef ", start + 1)
+    body = source[start:end]
+
+    # No network or repository mutation anywhere in the draft path.
+    for forbidden in ("requests.", "http", "gh ", "create_issue", "POST"):
+        assert forbidden not in body, f"ticket_draft must not reach out: found {forbidden!r}"
+
+    # Quotes come only from the verification-gated helper.
+    assert "verified_spans(" in body
+    assert "signals_by_id" not in body, (
+        "the draft must not read raw signal text; only verification-valid spans"
+    )
+    assert "DRAFT — not filed" in body
+
+
 def test_demo_fixture_spans_all_verify() -> None:
     """The shipped fixture must not need the gate to hide anything."""
 
