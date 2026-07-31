@@ -41,9 +41,26 @@ Both audit P0s in this lane are now **closed**; one smaller item remains.
    (4 tests) pins: every shipped `public_planning_state` resolves to a
    non-grey colour, stale detection works both ways, the raw-signal-text
    fallback stays deleted, and every shipped fixture span verifies.
-6. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
+6. ~~Score defense not renderable (backlog P1.4)~~ — **fixed.** The Confidence
+   tab now shows `feature_diagnostics`: which features are constant on this run,
+   which discriminate, the evidence-score spread, and
+   **`weight_on_constant_features` — 65% on the real run.** The pipeline already
+   measured this; leaving it unrendered meant a judge would find it before we
+   showed it. Reporting it beats renormalizing it away, which the integration
+   backlog lists as an explicit non-goal.
+7. ~~Challenge mode searched only the top-k~~ — **partly fixed** (backlog P1.3).
+   It now searches the **full inventory**, reports term coverage, cited-signal
+   count, nearest roadmap item, score, and *why a below-cut need was cut*; a
+   no-match is reported as a measured recall miss with the best coverage
+   achieved. **Still lexical, not semantic** — filed as `REQ-D-05`, because the
+   proper fix needs a shared retrieval helper so the UI never loads model
+   weights.
+8. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
    page chrome carrying no model or user content, so they are safe today, but
    they are a standing invitation to interpolate untrusted text later.
+9. **Still open, not block-d's:** source diversity `div` is structurally 0.0 on
+   a single-source corpus (`REQ-D-05` §2 — lead for weighting, block-a for a
+   lawful second source).
 
 ## Done
 

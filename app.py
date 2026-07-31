@@ -465,6 +465,50 @@ with calibration_tab:
     image_path = base / "calibration.png"
     if image_path.exists():
         st.image(str(image_path), caption="Out-of-fold reliability diagram")
+
+    # The pipeline measures which features actually separate the gaps and which
+    # sit at one value. Hiding that would leave a judge to discover it; showing
+    # it is the strongest honest answer to "defend this number".
+    diagnostics = next(
+        (
+            gap["metadata"]["feature_diagnostics"]
+            for gap in gaps
+            if isinstance(gap.get("metadata"), dict)
+            and isinstance(gap["metadata"].get("feature_diagnostics"), dict)
+        ),
+        None,
+    )
+    if diagnostics:
+        st.subheader("What this score is actually made of")
+        constant = diagnostics.get("constant_features") or {}
+        discriminating = diagnostics.get("discriminating_features") or {}
+        weight_constant = diagnostics.get("weight_on_constant_features")
+
+        left, right = st.columns(2)
+        if isinstance(weight_constant, (int, float)):
+            left.metric("Weight on non-discriminating features", f"{float(weight_constant):.0%}")
+        score_range = diagnostics.get("evidence_score_range")
+        if isinstance(score_range, (int, float)):
+            right.metric("Evidence-score spread", f"{float(score_range):.3f}")
+
+        if constant:
+            st.markdown(
+                f"**Constant on this run ({len(constant)}):** these carry no discriminating "
+                "information here and are reported rather than renormalized away."
+            )
+            st.dataframe(
+                [{"feature": k, "value": v} for k, v in sorted(constant.items())],
+                hide_index=True,
+            )
+        if discriminating:
+            st.markdown(f"**Discriminating ({len(discriminating)}):** these separate the gaps.")
+            st.dataframe(
+                [{"feature": k, "spread": v} for k, v in sorted(discriminating.items())],
+                hide_index=True,
+            )
+        note = diagnostics.get("note")
+        if note:
+            st.caption(str(note))
     if gaps:
         chart_rows = []
         for gap in gaps:
@@ -480,28 +524,63 @@ with calibration_tab:
             st.bar_chart(chart_rows, x="gap", stack=False)
 
 with challenge_tab:
+    st.caption(
+        f"Searches the full inventory of {len(all_gaps)} generated needs, not just the "
+        f"ranked top {len(gaps)}. A need below the cut was cut for a measurable reason — "
+        "that reason is the answer, not an improvised evidence trace."
+    )
     query = st.text_input("A judge proposes a missing need", placeholder="e.g. reliable offline editing")
     if query:
         terms = {term for term in query.lower().split() if len(term) > 2}
-        scored: list[tuple[int, dict[str, Any]]] = []
+        # Coverage of the judge's terms, normalized so a long query cannot
+        # out-score a short one. Still lexical: see REQ-D-05 for the embedding
+        # retrieval this should eventually share with the pipeline.
+        scored: list[tuple[float, dict[str, Any]]] = []
         for gap in all_gaps:
             haystack = " ".join(
-                str(first(gap, name, default="")) for name in ("latent_need", "need", "jtbd", "symptom")
+                str(first(gap, name, default=""))
+                for name in ("latent_need", "need", "jtbd", "jtbd_statement", "symptom")
             ).lower()
-            scored.append((sum(term in haystack for term in terms), gap))
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        matches = [gap for score, gap in scored if score > 0][:5]
+            hits = sum(term in haystack for term in terms)
+            scored.append((hits / len(terms) if terms else 0.0, gap))
+        scored.sort(key=lambda pair: (-pair[0], str(first(pair[1], "id", default=""))))
+        matches = [(score, gap) for score, gap in scored if score > 0][:5]
         if matches:
-            for gap in matches:
-                st.write(
-                    f"**Rank {first(gap, 'rank', default='outside top-k')}** · "
-                    f"{first(gap, 'latent_need', 'need', default='Untitled')} · "
-                    f"{first(gap, 'verdict', default='REVIEW_REQUIRED')}"
+            top_k_ids = {str(first(g, "id", default="")) for g in gaps}
+            for score, gap in matches:
+                gap_id = str(first(gap, "id", default=""))
+                in_top = gap_id in top_k_ids
+                rank = first(gap, "rank", default=None)
+                where = f"ranked #{rank} of {len(gaps)} shown" if in_top else "below the cut"
+                st.markdown(
+                    f"**{first(gap, 'latent_need', 'need', default='Untitled')}** — "
+                    f"{first(gap, 'verdict', default='REVIEW_REQUIRED')} · {where}"
                 )
+                metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
+                bits = [f"term coverage {score:.0%}"]
+                evidence_ids = (gap.get("evidence") or {}).get("signal_ids") or []
+                if evidence_ids:
+                    bits.append(f"{len(evidence_ids)} cited signals")
+                matched_roadmap = first(gap, "matched_roadmap_id", "roadmap_id", default="")
+                if matched_roadmap:
+                    bits.append(f"nearest roadmap `{matched_roadmap}`")
+                score_value, score_kind = confidence_value(gap)
+                bits.append(f"{'uncalibrated ' if 'uncalibrated' in score_kind else ''}{score_value:.3f}")
+                st.caption(" · ".join(bits))
+                if not in_top:
+                    weakest = metadata.get("weakest_assumption")
+                    reason = (
+                        weakest.get("factor")
+                        if isinstance(weakest, dict) and weakest.get("factor")
+                        else "ranked below the top-k cut on evidence score × priority proxy"
+                    )
+                    st.caption(f"Why it was cut: {reason}")
         else:
+            best = scored[0][0] if scored else 0.0
             st.error(
-                "No generated need matches this challenge. Record it as a measured recall miss; "
-                "do not improvise an evidence trace."
+                f"**Measured recall miss.** No generated need shares this vocabulary "
+                f"(best term coverage across all {len(all_gaps)} needs: {best:.0%}). "
+                "Record it as a miss — do not improvise an evidence trace."
             )
 
 with provenance_tab:
