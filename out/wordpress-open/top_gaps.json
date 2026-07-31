@@ -1,0 +1,1220 @@
+[
+  {
+    "calibrated_confidence": null,
+    "critique": "DEFENSIBLE",
+    "evidence": {
+      "quotes": [
+        {
+          "end": 141,
+          "id": "S1247f08092ad",
+          "span": "It's not completed app. My own username and password it does not recognise and blaming me not correct. Start itself not well. Uninstalling...",
+          "start": 0
+        },
+        {
+          "end": 95,
+          "id": "S19b9461c07a3",
+          "span": "Not opening. Not opening in my android mobile and my windows 10 laptop.. any solutions to this?",
+          "start": 0
+        },
+        {
+          "end": 51,
+          "id": "S4439a6e977aa",
+          "span": "Html view Please separate html view and normal view",
+          "start": 0
+        },
+        {
+          "end": 69,
+          "id": "S66efe6eeb69f",
+          "span": "Does not connect to self-hosted blogs. Rendering it entirely useless.",
+          "start": 0
+        },
+        {
+          "end": 129,
+          "id": "S69c32e114c89",
+          "span": "Very slowly not fast very poor.... Not show big size photo.... Big problem is Low option..... Please fixed the problem and update",
+          "start": 0
+        },
+        {
+          "end": 93,
+          "id": "S72b2494adb98",
+          "span": "Not much usful I Can not see my profit pic and my pages are not visible to everyone.. fix it.",
+          "start": 0
+        },
+        {
+          "end": 29,
+          "id": "S807d989bdf9d",
+          "span": "Just starting it not sure yet",
+          "start": 0
+        },
+        {
+          "end": 76,
+          "id": "S84f2191e6696",
+          "span": "Blog not published My blog is saved as draft and i am not able to publish it",
+          "start": 0
+        },
+        {
+          "end": 23,
+          "id": "S8696a1391dcd",
+          "span": "Can not open my account",
+          "start": 0
+        },
+        {
+          "end": 13,
+          "id": "S8c752f10169a",
+          "span": "Site Not Open",
+          "start": 0
+        },
+        {
+          "end": 64,
+          "id": "S91808b98ba4b",
+          "span": "Useless this not synchronize your post and don't work correctly.",
+          "start": 0
+        },
+        {
+          "end": 37,
+          "id": "S93408040bb31",
+          "span": "Not allowing to share pot on facebook",
+          "start": 0
+        },
+        {
+          "end": 121,
+          "id": "S93810c31d2d5",
+          "span": "Can not update pages Is not working if a http protection is in place. Can login and see the content but can not update it",
+          "start": 0
+        },
+        {
+          "end": 34,
+          "id": "S947fb92ba92a",
+          "span": "Pdf :-( Can not add a pdf to media",
+          "start": 0
+        },
+        {
+          "end": 112,
+          "id": "S9b9a1f1f0c64",
+          "span": "DO NOT DOWNLOAD It is boring and difficult to use. Your blog doesn't show up at discover. Don't waste your time.",
+          "start": 0
+        },
+        {
+          "end": 61,
+          "id": "Saa3f314e219e",
+          "span": "It's not working It will not update my stats or view my posts",
+          "start": 0
+        },
+        {
+          "end": 161,
+          "id": "Sab0cbfbdeaf4",
+          "span": "More bugs Notification are not updated very laggy slow changed altered are not taken place .. many things to fix ..pleas fix this and make this app work proper..",
+          "start": 0
+        },
+        {
+          "end": 121,
+          "id": "Sad085e800435",
+          "span": "Visual Edit Please add the ability to edit as Visual and not only through HTML - it mostly no usefull even if i know html",
+          "start": 0
+        },
+        {
+          "end": 18,
+          "id": "Sb7e922842f91",
+          "span": "What's not to love",
+          "start": 0
+        },
+        {
+          "end": 56,
+          "id": "Sbc49558f49a8",
+          "span": "Not syncing My draft in WordPress app not syncing in web",
+          "start": 0
+        },
+        {
+          "end": 38,
+          "id": "Sce491d743155",
+          "span": "Not bad Connection and preview is slow",
+          "start": 0
+        },
+        {
+          "end": 187,
+          "id": "Sd69773e1921f",
+          "span": "Does not let you add new Pages only posts Can't add new Pages... Only posts. And editing pages is in html mode. Also I think the feature to Delete your entire site is just dumb dumb dumb.",
+          "start": 0
+        },
+        {
+          "end": 39,
+          "id": "Sdb52e5c2ff33",
+          "span": "My posts are not getting uploaded in it",
+          "start": 0
+        },
+        {
+          "end": 89,
+          "id": "Se2bf1d99d537",
+          "span": "Not satisfied I can't upload a profile pic. Tsk. This is unfair. Gravatar is not helping.",
+          "start": 0
+        },
+        {
+          "end": 21,
+          "id": "Se6365c7ef4b4",
+          "span": "Cud not share posts !",
+          "start": 0
+        },
+        {
+          "end": 174,
+          "id": "Se72e73c3af6c",
+          "span": "Does not work Check stats..could not refresh Ever. Check posts: none found Always... for every option there is an error message of some sort always. At least it's consistent!",
+          "start": 0
+        },
+        {
+          "end": 15,
+          "id": "Sf7f165a2adcf",
+          "span": "Do not download",
+          "start": 0
+        },
+        {
+          "end": 182,
+          "id": "Sf99025da5935",
+          "span": "Upload Issues My posts are not uploading previous version is nice pls come back to previous version this latest updated is not good and is not working pls make it possible very soon.",
+          "start": 0
+        }
+      ],
+      "signal_ids": [
+        "S1247f08092ad",
+        "S19b9461c07a3",
+        "S4439a6e977aa",
+        "S66efe6eeb69f",
+        "S69c32e114c89",
+        "S72b2494adb98",
+        "S807d989bdf9d",
+        "S84f2191e6696",
+        "S8696a1391dcd",
+        "S8c752f10169a",
+        "S91808b98ba4b",
+        "S93408040bb31",
+        "S93810c31d2d5",
+        "S947fb92ba92a",
+        "S9b9a1f1f0c64",
+        "Saa3f314e219e",
+        "Sab0cbfbdeaf4",
+        "Sad085e800435",
+        "Sb7e922842f91",
+        "Sbc49558f49a8",
+        "Sce491d743155",
+        "Sd69773e1921f",
+        "Sdb52e5c2ff33",
+        "Se2bf1d99d537",
+        "Se6365c7ef4b4",
+        "Se72e73c3af6c",
+        "Sf7f165a2adcf",
+        "Sf99025da5935"
+      ]
+    },
+    "features": {
+      "agree": 0.75,
+      "cons": 0.76,
+      "div": 0.0,
+      "rec": 0.001004,
+      "selfc": 0.5,
+      "sent": 0.667369,
+      "vol": 1.0
+    },
+    "id": "Gbcc89a1e70e7",
+    "jtbd": "When using the product, users need to complete posts reliably so they can finish their work without interruption.",
+    "kano_class": "basic",
+    "latent_need": "Reliable posts",
+    "latent_similarity": 0.360691,
+    "matched_roadmap_id": "R2bd1db730c03",
+    "metadata": {
+      "adjudication": "deterministic",
+      "as_of": "2026-07-31T00:00:00+00:00",
+      "calibrator": null,
+      "confidence_fusion": "analytic-only",
+      "confidence_status": "uncalibrated_evidence_score_not_probability",
+      "evidence_score": 0.681353733789,
+      "priority_is_low": true,
+      "priority_reasons": [
+        "ingest priority metadata marks the item low",
+        "priority tier is low",
+        "priority score is at most 0.35",
+        "no committed release milestone",
+        "old open item has no explicit priority"
+      ],
+      "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+      "public_planning_state": "NO_PUBLIC_MATCH",
+      "rank_basis": "uncalibrated_evidence_score_not_probability",
+      "rationale": "best roadmap similarity is below the low threshold",
+      "raw_confidence": 0.681353733789,
+      "temporal_scope": {
+        "as_of": "2026-07-31T00:00:00+00:00",
+        "evidence_end": "2017-04-16T00:00:00+00:00",
+        "evidence_start": "2016-02-26T00:00:00+00:00"
+      },
+      "thresholds": {
+        "high": 0.62,
+        "low": 0.38,
+        "misunderstood_delta": 0.12
+      },
+      "verification": {
+        "issues": [],
+        "quote_count": 28,
+        "valid": true,
+        "valid_quote_count": 28
+      }
+    },
+    "need_id": "N55119d6eac7f",
+    "opportunity_score": 12.458555,
+    "rank": 1,
+    "rank_score": 8.488683,
+    "similarity": 0.360691,
+    "symptom_similarity": 0.264047,
+    "verdict": "IGNORED",
+    "why_rank": "priority proxy 12.46 × evidence score 0.681 = 8.489; not a probability"
+  },
+  {
+    "calibrated_confidence": null,
+    "critique": "DEFENSIBLE",
+    "evidence": {
+      "quotes": [
+        {
+          "end": 158,
+          "id": "S0fd3424be090",
+          "span": "Can't upload photo from gallery If we want to change profile picture we can't use Gallery now. Why? So? There should be a method to upload photo from gallery.",
+          "start": 0
+        },
+        {
+          "end": 61,
+          "id": "S38e84cd243a5",
+          "span": "Can't upload Picture Why always error to uploading a picture?",
+          "start": 0
+        },
+        {
+          "end": 22,
+          "id": "S6109cb01025b",
+          "span": "Can't upload documents",
+          "start": 0
+        },
+        {
+          "end": 68,
+          "id": "S7624b67a5599",
+          "span": "Slow and can't upload image Please fix the bug.i'm using xiaomi mi4c",
+          "start": 0
+        },
+        {
+          "end": 75,
+          "id": "S92fe9a4d99df",
+          "span": "It's so awful. I can't even post a post all it says is 'error can't upload'",
+          "start": 0
+        },
+        {
+          "end": 36,
+          "id": "S95def38665db",
+          "span": "Bug In app I can't upload any files.",
+          "start": 0
+        },
+        {
+          "end": 40,
+          "id": "S9c743557d246",
+          "span": "Can't upload media ???? Any suggestions?",
+          "start": 0
+        },
+        {
+          "end": 29,
+          "id": "Sa0e1f936f29c",
+          "span": "Great but Can't upload videos",
+          "start": 0
+        },
+        {
+          "end": 46,
+          "id": "Sa4f3ad940b48",
+          "span": "Update is screwing up! Can't upload pic at all",
+          "start": 0
+        },
+        {
+          "end": 164,
+          "id": "Saf21c5b7a6a1",
+          "span": "Can't upload Images Why cannot I upload Images now. I keep tapping the upload media option but nothing happens. Kindly fix the issue for ( Samsung Note 5 _ os 6.0.1",
+          "start": 0
+        },
+        {
+          "end": 29,
+          "id": "Sbbc35a05e016",
+          "span": "Can't upload pic at all still",
+          "start": 0
+        },
+        {
+          "end": 34,
+          "id": "Sdcfe4b015e10",
+          "span": "I can't upload pptx from phone app",
+          "start": 0
+        },
+        {
+          "end": 21,
+          "id": "Sdf9d816d3dc8",
+          "span": "Can't upload anything",
+          "start": 0
+        },
+        {
+          "end": 36,
+          "id": "Se2cf35356f43",
+          "span": "I can't upload pictures to my posts.",
+          "start": 0
+        },
+        {
+          "end": 38,
+          "id": "Se819cc1b3967",
+          "span": "Bakwassz I can't Upload pic on My Post",
+          "start": 0
+        },
+        {
+          "end": 20,
+          "id": "Sffb6c83ffdc9",
+          "span": "Upload keeps failing",
+          "start": 0
+        }
+      ],
+      "signal_ids": [
+        "S0fd3424be090",
+        "S38e84cd243a5",
+        "S6109cb01025b",
+        "S7624b67a5599",
+        "S92fe9a4d99df",
+        "S95def38665db",
+        "S9c743557d246",
+        "Sa0e1f936f29c",
+        "Sa4f3ad940b48",
+        "Saf21c5b7a6a1",
+        "Sbbc35a05e016",
+        "Sdcfe4b015e10",
+        "Sdf9d816d3dc8",
+        "Se2cf35356f43",
+        "Se819cc1b3967",
+        "Sffb6c83ffdc9"
+      ]
+    },
+    "features": {
+      "agree": 0.75,
+      "cons": 0.75,
+      "div": 0.0,
+      "rec": 0.001112,
+      "selfc": 0.5,
+      "sent": 0.658281,
+      "vol": 0.930594
+    },
+    "id": "G2801eef677bb",
+    "jtbd": "When using the product, users need to complete upload reliably so they can finish their work without interruption.",
+    "kano_class": "basic",
+    "latent_need": "Reliable upload",
+    "latent_similarity": 0.295639,
+    "matched_roadmap_id": "R10cf1bde0abc",
+    "metadata": {
+      "adjudication": "deterministic",
+      "as_of": "2026-07-31T00:00:00+00:00",
+      "calibrator": null,
+      "confidence_fusion": "analytic-only",
+      "confidence_status": "uncalibrated_evidence_score_not_probability",
+      "evidence_score": 0.663871259153,
+      "priority_is_low": true,
+      "priority_reasons": [
+        "ingest priority metadata marks the item low",
+        "priority tier is low",
+        "priority score is at most 0.35",
+        "no committed release milestone",
+        "old open item has no explicit priority"
+      ],
+      "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+      "public_planning_state": "NO_PUBLIC_MATCH",
+      "rank_basis": "uncalibrated_evidence_score_not_probability",
+      "rationale": "best roadmap similarity is below the low threshold",
+      "raw_confidence": 0.663871259153,
+      "temporal_scope": {
+        "as_of": "2026-07-31T00:00:00+00:00",
+        "evidence_end": "2017-04-07T00:00:00+00:00",
+        "evidence_start": "2016-03-29T00:00:00+00:00"
+      },
+      "thresholds": {
+        "high": 0.62,
+        "low": 0.38,
+        "misunderstood_delta": 0.12
+      },
+      "verification": {
+        "issues": [],
+        "quote_count": 16,
+        "valid": true,
+        "valid_quote_count": 16
+      }
+    },
+    "need_id": "Na72c326ca858",
+    "opportunity_score": 12.015953,
+    "rank": 2,
+    "rank_score": 7.977046,
+    "similarity": 0.295639,
+    "symptom_similarity": 0.141335,
+    "verdict": "IGNORED",
+    "why_rank": "priority proxy 12.02 × evidence score 0.664 = 7.977; not a probability"
+  },
+  {
+    "calibrated_confidence": null,
+    "critique": "DEFENSIBLE",
+    "evidence": {
+      "quotes": [
+        {
+          "end": 22,
+          "id": "S16334d669526",
+          "span": "It won't let me log in",
+          "start": 0
+        },
+        {
+          "end": 54,
+          "id": "S23cf52609c89",
+          "span": "Wont even let me download it? Or install in my phone!?",
+          "start": 0
+        },
+        {
+          "end": 29,
+          "id": "S2a67ef814078",
+          "span": "WordPress Will NOT let me in.",
+          "start": 0
+        },
+        {
+          "end": 46,
+          "id": "S3acfae61d15f",
+          "span": "Won't upload pics easily or let me make edits.",
+          "start": 0
+        },
+        {
+          "end": 15,
+          "id": "S486f7a7fac31",
+          "span": "Let me try this",
+          "start": 0
+        },
+        {
+          "end": 90,
+          "id": "S5232c9465a7e",
+          "span": "hate it Doesn't let me load any images. The page goes away without me hitting any buttons.",
+          "start": 0
+        },
+        {
+          "end": 43,
+          "id": "S5fd0126e40f7",
+          "span": "Keeps telling me my log in are not correct.",
+          "start": 0
+        },
+        {
+          "end": 93,
+          "id": "S610bd26b22c4",
+          "span": "WTF it locked me out of my account and won't sign me in although my blog works fine in laptop",
+          "start": 0
+        },
+        {
+          "end": 79,
+          "id": "S650164153bfa",
+          "span": "I CANT LOG IN even though I fill in with the correct password it wont log me in",
+          "start": 0
+        },
+        {
+          "end": 69,
+          "id": "S6edf2ba30f81",
+          "span": "So many auto correct Repeatedly move to another word in the paragraph",
+          "start": 0
+        },
+        {
+          "end": 92,
+          "id": "S90f7c4acb773",
+          "span": "Couldn't log in Help center was not helpful at all when I experienced an error in logging in",
+          "start": 0
+        },
+        {
+          "end": 146,
+          "id": "S9adc8c20125e",
+          "span": "Frustrating Doesn't even let me log in. Claims the password is wrong when it clearly is not. Guess I have to go back to carrying my laptop around.",
+          "start": 0
+        },
+        {
+          "end": 280,
+          "id": "S9c15c7a8e4bf",
+          "span": "Log in issue I have issue with log in/log out. Every time I open the app it says that I have entered wrong username and password. And asks me to log in again. And sometimes it is showing error and doesn't let me to log in for 20 mins. It is so annoying. I can't track my website i",
+          "start": 0
+        },
+        {
+          "end": 70,
+          "id": "Sa21db516ac4c",
+          "span": "Didn't even log me in....lemme try again. Lemme take back my one star.",
+          "start": 0
+        },
+        {
+          "end": 137,
+          "id": "Sa61b0d1959f1",
+          "span": "When it updated it dumped all my log in information. Now it lets me log in and not get to the panel so it's unusable. So angry right now.",
+          "start": 0
+        },
+        {
+          "end": 81,
+          "id": "Sb1d758649350",
+          "span": "Will not log in Tried it log in to it and it would never login in not matter what",
+          "start": 0
+        },
+        {
+          "end": 105,
+          "id": "Sb31f73238620",
+          "span": "it don't even logs me in. help me. it always says wrong password and my password and username are correct",
+          "start": 0
+        },
+        {
+          "end": 91,
+          "id": "Sbaa3cdd98235",
+          "span": "I can not log in as says username password incorrect yet on pc they both work to log me in.",
+          "start": 0
+        },
+        {
+          "end": 15,
+          "id": "Sc6d93fe6f51a",
+          "span": "Won't log me in",
+          "start": 0
+        },
+        {
+          "end": 32,
+          "id": "Sca5ac4499a1f",
+          "span": "Log in Loading lama buat log ini",
+          "start": 0
+        },
+        {
+          "end": 172,
+          "id": "Sd3febaf20c18",
+          "span": "Can't even log in Won't recognize my user -pass ever after a reset via web interface. Great idea but too annoying . Exceded nuisance time limit before l even got to try it.",
+          "start": 0
+        },
+        {
+          "end": 219,
+          "id": "Se456ad97ee37",
+          "span": "Cannot Log in to self hosted site from Android Useless. Please fix it. I cannot log in to update my site. The new version is no longer compatible with Android. I am on LG G3 and cannot log in. Log in works fine from PC.",
+          "start": 0
+        },
+        {
+          "end": 55,
+          "id": "Seb14a9c7714f",
+          "span": "Word Press. Better application but not easy to log in .",
+          "start": 0
+        },
+        {
+          "end": 166,
+          "id": "Sec3a0109c168",
+          "span": "Latest update: all settings gone forces me to log in to Jetpack won't show me self-hosted sites already set up won't let me set them up again. Now completely useless.",
+          "start": 0
+        },
+        {
+          "end": 19,
+          "id": "Sf9546a21941e",
+          "span": "Let me use it first",
+          "start": 0
+        }
+      ],
+      "signal_ids": [
+        "S16334d669526",
+        "S23cf52609c89",
+        "S2a67ef814078",
+        "S3acfae61d15f",
+        "S486f7a7fac31",
+        "S5232c9465a7e",
+        "S5fd0126e40f7",
+        "S610bd26b22c4",
+        "S650164153bfa",
+        "S6edf2ba30f81",
+        "S90f7c4acb773",
+        "S9adc8c20125e",
+        "S9c15c7a8e4bf",
+        "Sa21db516ac4c",
+        "Sa61b0d1959f1",
+        "Sb1d758649350",
+        "Sb31f73238620",
+        "Sbaa3cdd98235",
+        "Sc6d93fe6f51a",
+        "Sca5ac4499a1f",
+        "Sd3febaf20c18",
+        "Se456ad97ee37",
+        "Seb14a9c7714f",
+        "Sec3a0109c168",
+        "Sf9546a21941e"
+      ]
+    },
+    "features": {
+      "agree": 0.75,
+      "cons": 0.869565,
+      "div": 0.0,
+      "rec": 0.0011,
+      "selfc": 0.5,
+      "sent": 0.5442,
+      "vol": 1.0
+    },
+    "id": "G425a7789e8e2",
+    "jtbd": "When using the product, users need to complete log reliably so they can finish their work without interruption.",
+    "kano_class": "basic",
+    "latent_need": "Reliable log",
+    "latent_similarity": 0.306473,
+    "matched_roadmap_id": "Rb2b2a0fa733e",
+    "metadata": {
+      "adjudication": "deterministic",
+      "as_of": "2026-07-31T00:00:00+00:00",
+      "calibrator": null,
+      "confidence_fusion": "analytic-only",
+      "confidence_status": "uncalibrated_evidence_score_not_probability",
+      "evidence_score": 0.704655175486,
+      "priority_is_low": true,
+      "priority_reasons": [
+        "ingest priority metadata marks the item low",
+        "priority tier is low",
+        "priority score is at most 0.35",
+        "no committed release milestone",
+        "old open item has no explicit priority"
+      ],
+      "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+      "public_planning_state": "NO_PUBLIC_MATCH",
+      "rank_basis": "uncalibrated_evidence_score_not_probability",
+      "rationale": "best roadmap similarity is below the low threshold",
+      "raw_confidence": 0.704655175486,
+      "temporal_scope": {
+        "as_of": "2026-07-31T00:00:00+00:00",
+        "evidence_end": "2017-04-20T00:00:00+00:00",
+        "evidence_start": "2016-03-12T00:00:00+00:00"
+      },
+      "thresholds": {
+        "high": 0.62,
+        "low": 0.38,
+        "misunderstood_delta": 0.12
+      },
+      "verification": {
+        "issues": [],
+        "quote_count": 25,
+        "valid": true,
+        "valid_quote_count": 25
+      }
+    },
+    "need_id": "N62a7cd1daed2",
+    "opportunity_score": 11.026578,
+    "rank": 3,
+    "rank_score": 7.769935,
+    "similarity": 0.306473,
+    "symptom_similarity": 0.102911,
+    "verdict": "IGNORED",
+    "why_rank": "priority proxy 11.03 × evidence score 0.705 = 7.770; not a probability"
+  },
+  {
+    "calibrated_confidence": null,
+    "critique": "DEFENSIBLE",
+    "evidence": {
+      "quotes": [
+        {
+          "end": 47,
+          "id": "S36c8d39e182f",
+          "span": "Self hosted site I can't login self hosted site",
+          "start": 0
+        },
+        {
+          "end": 56,
+          "id": "S57a5149d2a98",
+          "span": "Fix! I can't login to my self hosted site please fix it!",
+          "start": 0
+        },
+        {
+          "end": 73,
+          "id": "S5de91cee209d",
+          "span": "Disappointed Major problem with self hosted sites... Simply doesn't work.",
+          "start": 0
+        },
+        {
+          "end": 139,
+          "id": "S602b4617cdf1",
+          "span": "Terrible Sadly can't log in anymore with self hosted site. The UI is horrible please consider what Medium are doing and follow their design",
+          "start": 0
+        },
+        {
+          "end": 42,
+          "id": "S63b76d6a828e",
+          "span": "Doesn't work Does not work for self hosted",
+          "start": 0
+        },
+        {
+          "end": 73,
+          "id": "S6639bcd7102d",
+          "span": "I couldn't connect to my self hosted wordpress site. really dissapointing",
+          "start": 0
+        },
+        {
+          "end": 69,
+          "id": "S6b3cd73d6a51",
+          "span": "Really hard to add a self hosted website having hard time logging in🤔",
+          "start": 0
+        },
+        {
+          "end": 51,
+          "id": "S8a61d265cf32",
+          "span": "Not Happy I can't sign in to my self hosted website",
+          "start": 0
+        },
+        {
+          "end": 39,
+          "id": "S8d728f08602d",
+          "span": "I cannot log in on my self hosted site.",
+          "start": 0
+        },
+        {
+          "end": 120,
+          "id": "S9b4ec6f752e0",
+          "span": "I'm not able to reply to comments on a self hosted site. It keeps saying \"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"reply failed\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\".\"\"",
+          "start": 0
+        },
+        {
+          "end": 107,
+          "id": "Sa59765c4f47e",
+          "span": "Added something called jetpack which breaks all connections to self hosted site. Shambles. Back to blogger.",
+          "start": 0
+        },
+        {
+          "end": 66,
+          "id": "Sc40f7b53cda0",
+          "span": "Can't Manage Blog Posts On Self Hosted Sites. Too Much Bugs In It.",
+          "start": 0
+        },
+        {
+          "end": 46,
+          "id": "Sdf90e8f73a88",
+          "span": "Became useless Can't login to self hosted site",
+          "start": 0
+        },
+        {
+          "end": 181,
+          "id": "See7e9848fd52",
+          "span": "Works as it should Feels just about like being on the desktop working on self hosted site. Easy on the eyes ui and intuitive navigation makes maintaining site a breeze while mobile.",
+          "start": 0
+        },
+        {
+          "end": 169,
+          "id": "Sf75d133b1e60",
+          "span": "Unable to sign-in self hosted site. I am unable to sign-in in my self hosted site. It just freezes when i sign-in. Hope will get a solution soon. I really need this app.",
+          "start": 0
+        }
+      ],
+      "signal_ids": [
+        "S36c8d39e182f",
+        "S57a5149d2a98",
+        "S5de91cee209d",
+        "S602b4617cdf1",
+        "S63b76d6a828e",
+        "S6639bcd7102d",
+        "S6b3cd73d6a51",
+        "S8a61d265cf32",
+        "S8d728f08602d",
+        "S9b4ec6f752e0",
+        "Sa59765c4f47e",
+        "Sc40f7b53cda0",
+        "Sdf90e8f73a88",
+        "See7e9848fd52",
+        "Sf75d133b1e60"
+      ]
+    },
+    "features": {
+      "agree": 0.75,
+      "cons": 0.75,
+      "div": 0.0,
+      "rec": 0.001102,
+      "selfc": 0.5,
+      "sent": 0.685778,
+      "vol": 0.910681
+    },
+    "id": "G85b13d26fcde",
+    "jtbd": "When using the product, users need to complete site reliably so they can finish their work without interruption.",
+    "kano_class": "basic",
+    "latent_need": "Reliable site",
+    "latent_similarity": 0.343398,
+    "matched_roadmap_id": "R423fd33b2df2",
+    "metadata": {
+      "adjudication": "deterministic",
+      "as_of": "2026-07-31T00:00:00+00:00",
+      "calibrator": null,
+      "confidence_fusion": "analytic-only",
+      "confidence_status": "uncalibrated_evidence_score_not_probability",
+      "evidence_score": 0.65941334906,
+      "priority_is_low": true,
+      "priority_reasons": [
+        "ingest priority metadata marks the item low",
+        "priority tier is low",
+        "priority score is at most 0.35",
+        "no committed release milestone",
+        "old open item has no explicit priority"
+      ],
+      "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+      "public_planning_state": "NO_PUBLIC_MATCH",
+      "rank_basis": "uncalibrated_evidence_score_not_probability",
+      "rationale": "best roadmap similarity is below the low threshold",
+      "raw_confidence": 0.65941334906,
+      "temporal_scope": {
+        "as_of": "2026-07-31T00:00:00+00:00",
+        "evidence_end": "2017-04-07T00:00:00+00:00",
+        "evidence_start": "2016-02-27T00:00:00+00:00"
+      },
+      "thresholds": {
+        "high": 0.62,
+        "low": 0.38,
+        "misunderstood_delta": 0.12
+      },
+      "verification": {
+        "issues": [],
+        "quote_count": 15,
+        "valid": true,
+        "valid_quote_count": 15
+      }
+    },
+    "need_id": "Nf832cf1b56bc",
+    "opportunity_score": 11.568837,
+    "rank": 4,
+    "rank_score": 7.628646,
+    "similarity": 0.343398,
+    "symptom_similarity": 0.194387,
+    "verdict": "IGNORED",
+    "why_rank": "priority proxy 11.57 × evidence score 0.659 = 7.629; not a probability"
+  },
+  {
+    "calibrated_confidence": null,
+    "critique": "DEFENSIBLE",
+    "evidence": {
+      "quotes": [
+        {
+          "end": 75,
+          "id": "S23f6d9335d83",
+          "span": "Not able to upload images its get stuck at 99% and keeps saying retry again",
+          "start": 0
+        },
+        {
+          "end": 106,
+          "id": "S2ffcb64d0265",
+          "span": "Images upload problem Its not letting me upload the images. Try again option is bothering me way too much.",
+          "start": 0
+        },
+        {
+          "end": 91,
+          "id": "S3172ceb043a1",
+          "span": "Unable to upload images I am unable to upload any images to use as a header background etc.",
+          "start": 0
+        },
+        {
+          "end": 86,
+          "id": "S42c2bd433b1e",
+          "span": "Not Able To Upload Images and Not Able to Add Website What The Hell This App Does ????",
+          "start": 0
+        },
+        {
+          "end": 95,
+          "id": "S4ca5fba768e4",
+          "span": "There is a problem not being able to make a text \"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"sticky\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"!!!!!!\"\"",
+          "start": 0
+        },
+        {
+          "end": 94,
+          "id": "S5d8c5e1085aa",
+          "span": "Image upload rarely works Uploading images to media library rarely works. Need solution quick!",
+          "start": 0
+        },
+        {
+          "end": 20,
+          "id": "S5ecf19a106e7",
+          "span": "Not uploading images",
+          "start": 0
+        },
+        {
+          "end": 132,
+          "id": "S5f95c964bf33",
+          "span": "Can't Upload Photos and Publish Edited Post This version failed to upload photos and publish edited post which i edited on my phone.",
+          "start": 0
+        },
+        {
+          "end": 192,
+          "id": "S5fe3a7b65fb7",
+          "span": "Unable to upload Other files Please fix to upload all type of files. Only images and video files can upload from this app. Please fix the problem. I will give 5 stars when my wish is fulfilled",
+          "start": 0
+        },
+        {
+          "end": 31,
+          "id": "S606f471d2c8a",
+          "span": "Need to be able to search media",
+          "start": 0
+        },
+        {
+          "end": 193,
+          "id": "S60edaa539af1",
+          "span": "Add featured image upload in writing post Add featured image upload in writing post means not to select from media i am saying to be upload from phone's gallery to direct post as featured image",
+          "start": 0
+        },
+        {
+          "end": 104,
+          "id": "S61fbc34ef2d6",
+          "span": "Cant upload images via mobile... Big disappointment since the major functionality fails to work.........",
+          "start": 0
+        },
+        {
+          "end": 114,
+          "id": "S704f8f43f036",
+          "span": "Uploading profile picture When selecting choose file it doesn't show anything. It's impossible to upload pictures.",
+          "start": 0
+        },
+        {
+          "end": 90,
+          "id": "S7338208ee21d",
+          "span": "after edit a page unbale to update the page. only local change. upload failed. please help",
+          "start": 0
+        },
+        {
+          "end": 104,
+          "id": "S75636482824d",
+          "span": "Problem on Image Upload Still need an update. Previous update didnt fix the issue about image uploading.",
+          "start": 0
+        },
+        {
+          "end": 54,
+          "id": "S75ec9c1642b5",
+          "span": "I am not being able to upload pictures. Did this asap.",
+          "start": 0
+        },
+        {
+          "end": 143,
+          "id": "S7b6e901e76f2",
+          "span": "Upload Issues Solved Go to app setting and disable show visible setting . We can upload images and many more .....thanks to WordPress team.....",
+          "start": 0
+        },
+        {
+          "end": 54,
+          "id": "S82dfb00eda5e",
+          "span": "Still takes 4-5 times to upload the pics. Pls fix it..",
+          "start": 0
+        },
+        {
+          "end": 106,
+          "id": "S8cfca23b9142",
+          "span": "After the latest update I am unable to upload pictures. Anyone else having this problem? Solutions please.",
+          "start": 0
+        },
+        {
+          "end": 62,
+          "id": "S93d02fb05b4a",
+          "span": "terrible app impossible to write with; could not upload photos",
+          "start": 0
+        },
+        {
+          "end": 235,
+          "id": "S9581388e97c9",
+          "span": "Sometimes cannot upload picture to post Sometimes it just cannot upload picture to new post. I tried many times. Its stuck at 90% uploaded. Freeze there. I really need this apps. Easy for me to update my post via mobile. Please fix it.",
+          "start": 0
+        },
+        {
+          "end": 69,
+          "id": "S98a593fd64ae",
+          "span": "After the latest update can't seem to upload pictures. Fix it please.",
+          "start": 0
+        },
+        {
+          "end": 61,
+          "id": "S9db46688a2d7",
+          "span": "Images don't upload! Images can't be uploaded! Please fix it!",
+          "start": 0
+        },
+        {
+          "end": 45,
+          "id": "Sa04b3c166848",
+          "span": "Not able to add image to post quit irrateting",
+          "start": 0
+        },
+        {
+          "end": 246,
+          "id": "Sa38d5c682395",
+          "span": "Edit page Too slow to upload photos and there's problems such as while editing it's keep getting to the top. Two three times the edited post was deleted altogether. Repair please. It would have been better if we could upload voice record as well.",
+          "start": 0
+        },
+        {
+          "end": 72,
+          "id": "Sae5112c68002",
+          "span": "Just unable to post/upload/update anything on my wp account and website.",
+          "start": 0
+        },
+        {
+          "end": 197,
+          "id": "Sb1aef7911fde",
+          "span": "Unable to upload image from the app I'll give 5 stars only if i can upload multiple images from the app. Even on mobile view i had to upload 1 image at time which is time consuming... fix please...",
+          "start": 0
+        },
+        {
+          "end": 280,
+          "id": "Sb303355e9968",
+          "span": "Fixed thru browser diversion.I add images to the \"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"MEDIA FUNCTION its easier.seems to work better.Adding media or images needs multi-add function Amazing progress programmers.Loads exceptionally speedy 😀 Publish button vanishes after back button used and page return",
+          "start": 0
+        },
+        {
+          "end": 17,
+          "id": "Sba22d9937cd1",
+          "span": "To be perfect :)👍",
+          "start": 0
+        },
+        {
+          "end": 280,
+          "id": "Sbf7dc327fbd8",
+          "span": "Only can Add one media file or images at a time needs multi-add function Amazing progress programmers.Loads exceptionally speedy 😀 Publish button vanishes after back button used and page returns to wp home.No biggy but a timing issue maybe.Nice to see publish button added to main",
+          "start": 0
+        },
+        {
+          "end": 244,
+          "id": "Sc56d7f2dac10",
+          "span": "Unable to upload pictures and shuts down. This application is not allowing me to upload pictures and some of my posting don't get uploaded. The application also shuts down erasing your work. I will use my internet browser then this application.",
+          "start": 0
+        },
+        {
+          "end": 268,
+          "id": "Sc8111d0b0067",
+          "span": "Unable to upload photos Would be great if I could upload a profile picture or gravatar. Its not working. Will give 5 star once this is fixed. P.S. I first commented this in Jan. And this issues is still not fixed in April. What's up. Really want to get things rolling.",
+          "start": 0
+        },
+        {
+          "end": 162,
+          "id": "Sd14173af2ee0",
+          "span": "Recent update has screwed up I am unable to upload any of my posts inspite of high data speed. Irritating! I have to switch down to older version. Fix it up ASAP!",
+          "start": 0
+        },
+        {
+          "end": 280,
+          "id": "Sd22b95eb4ddb",
+          "span": "Can't upload images I'm unable to update my self hosted WordPress website from mobile because Select Media button is not working same problem was in previous release after update I thought that it might be resolved but no improvement. When I install app for first time everything ",
+          "start": 0
+        },
+        {
+          "end": 117,
+          "id": "Sdbc1622f295e",
+          "span": "Aah It takes ages to load notifications also doesn't link Facebook comments on the post into blog too slow to load...",
+          "start": 0
+        },
+        {
+          "end": 32,
+          "id": "Se2e3a8715d94",
+          "span": "Cant upload images Fix it please",
+          "start": 0
+        },
+        {
+          "end": 202,
+          "id": "Se59e626ea40d",
+          "span": "One problem Please we liked it when if we wanted to up load a photo it just comes up now just to up upload a photo it now has to load which takes time. Pls we do not like the idea of our photos loading.",
+          "start": 0
+        },
+        {
+          "end": 237,
+          "id": "Sefda55997125",
+          "span": "LAGGY APP Lag so much when attached 20mb of photos in the post. To make it worse after lagging the phone 20min to upload it became connection error and the post cannot be uploaded! Worse of time and battery to upload. PLEASE FIX THIS BUG",
+          "start": 0
+        },
+        {
+          "end": 53,
+          "id": "Sf7142fddf561",
+          "span": "I'm unable to access my camera roll to upload images.",
+          "start": 0
+        },
+        {
+          "end": 91,
+          "id": "Sf7b7aade1874",
+          "span": "fail to update keep re-downloading on my galaxy note edge and then it said download failed.",
+          "start": 0
+        }
+      ],
+      "signal_ids": [
+        "S23f6d9335d83",
+        "S2ffcb64d0265",
+        "S3172ceb043a1",
+        "S42c2bd433b1e",
+        "S4ca5fba768e4",
+        "S5d8c5e1085aa",
+        "S5ecf19a106e7",
+        "S5f95c964bf33",
+        "S5fe3a7b65fb7",
+        "S606f471d2c8a",
+        "S60edaa539af1",
+        "S61fbc34ef2d6",
+        "S704f8f43f036",
+        "S7338208ee21d",
+        "S75636482824d",
+        "S75ec9c1642b5",
+        "S7b6e901e76f2",
+        "S82dfb00eda5e",
+        "S8cfca23b9142",
+        "S93d02fb05b4a",
+        "S9581388e97c9",
+        "S98a593fd64ae",
+        "S9db46688a2d7",
+        "Sa04b3c166848",
+        "Sa38d5c682395",
+        "Sae5112c68002",
+        "Sb1aef7911fde",
+        "Sb303355e9968",
+        "Sba22d9937cd1",
+        "Sbf7dc327fbd8",
+        "Sc56d7f2dac10",
+        "Sc8111d0b0067",
+        "Sd14173af2ee0",
+        "Sd22b95eb4ddb",
+        "Sdbc1622f295e",
+        "Se2e3a8715d94",
+        "Se59e626ea40d",
+        "Sefda55997125",
+        "Sf7142fddf561",
+        "Sf7b7aade1874"
+      ]
+    },
+    "features": {
+      "agree": 0.75,
+      "cons": 0.758621,
+      "div": 0.0,
+      "rec": 0.001078,
+      "selfc": 0.5,
+      "sent": 0.569771,
+      "vol": 1.0
+    },
+    "id": "Gfb7b3ab4a721",
+    "jtbd": "When using the product, users need to complete upload reliably so they can finish their work without interruption.",
+    "kano_class": "basic",
+    "latent_need": "Reliable upload",
+    "latent_similarity": 0.295639,
+    "matched_roadmap_id": "R10cf1bde0abc",
+    "metadata": {
+      "adjudication": "deterministic",
+      "as_of": "2026-07-31T00:00:00+00:00",
+      "calibrator": null,
+      "confidence_fusion": "analytic-only",
+      "confidence_status": "uncalibrated_evidence_score_not_probability",
+      "evidence_score": 0.681054263118,
+      "priority_is_low": true,
+      "priority_reasons": [
+        "ingest priority metadata marks the item low",
+        "priority tier is low",
+        "priority score is at most 0.35",
+        "no committed release milestone",
+        "old open item has no explicit priority"
+      ],
+      "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+      "public_planning_state": "NO_PUBLIC_MATCH",
+      "rank_basis": "uncalibrated_evidence_score_not_probability",
+      "rationale": "best roadmap similarity is below the low threshold",
+      "raw_confidence": 0.681054263118,
+      "temporal_scope": {
+        "as_of": "2026-07-31T00:00:00+00:00",
+        "evidence_end": "2017-04-30T00:00:00+00:00",
+        "evidence_start": "2016-02-23T00:00:00+00:00"
+      },
+      "thresholds": {
+        "high": 0.62,
+        "low": 0.38,
+        "misunderstood_delta": 0.12
+      },
+      "verification": {
+        "issues": [],
+        "quote_count": 40,
+        "valid": true,
+        "valid_quote_count": 40
+      }
+    },
+    "need_id": "N6f872eb31cbc",
+    "opportunity_score": 11.186271,
+    "rank": 5,
+    "rank_score": 7.618458,
+    "similarity": 0.295639,
+    "symptom_similarity": 0.141335,
+    "verdict": "IGNORED",
+    "why_rank": "priority proxy 11.19 × evidence score 0.681 = 7.618; not a probability"
+  }
+]
