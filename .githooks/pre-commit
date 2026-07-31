@@ -16,7 +16,8 @@ case "$branch" in
   block-a) allow='^(src/ingest\.py|config/apps\.json|scripts/)' ;;
   block-b) allow='^(src/(needs|embedding)\.py|tests/test_needs\.py)' ;;
   block-c) allow='^(src/(gaps|confidence)\.py|config/pipeline\.json|eval/|tests/test_(gaps|confidence)\.py)' ;;
-  block-d) allow='^(src/(verify|rank|run)\.py|app\.py|tests/test_(verify|rank|run)\.py)' ;;
+  block-d) allow='^(src/(verify|rank|run)\.py|app\.py|examples/demo/|tests/test_(verify|rank|run)\.py)' ;;
+  block-e) allow='^(docs/|eval/.*\.json$|README\.md$|PLAN\.md$)' ;;
   *)       exit 0 ;;   # main and any other branch: the lead, unrestricted
 esac
 
