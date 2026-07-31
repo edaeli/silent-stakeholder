@@ -215,6 +215,49 @@ def test_ticket_draft_never_files_and_never_leaks_unverified_text() -> None:
     assert "DRAFT — not filed" in body
 
 
+def test_no_artifact_content_reaches_raw_html_unescaped() -> None:
+    """Every unsafe_allow_html site must be a literal or an escaped value.
+
+    An f-string interpolating artifact content into markup is the one way
+    model- or user-authored text could execute in the page.
+    """
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    offenders: list[int] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if not any(
+            kw.arg == "unsafe_allow_html"
+            and isinstance(kw.value, ast.Constant)
+            and kw.value.value is True
+            for kw in node.keywords
+        ):
+            continue
+        for arg in node.args:
+            for piece in ast.walk(arg):
+                # A formatted value is only safe if it is html.escape(...) or a
+                # call into the fixed colour lookup.
+                if isinstance(piece, ast.FormattedValue):
+                    inner = piece.value
+                    escaped = (
+                        isinstance(inner, ast.Call)
+                        and isinstance(inner.func, ast.Attribute)
+                        and inner.func.attr == "escape"
+                    )
+                    from_lookup = (
+                        isinstance(inner, ast.Call)
+                        and isinstance(inner.func, ast.Name)
+                        and inner.func.id == "verdict_color"
+                    )
+                    if not (escaped or from_lookup):
+                        offenders.append(getattr(node, "lineno", -1))
+    assert not offenders, (
+        f"unescaped interpolation into unsafe_allow_html at line(s) {sorted(set(offenders))}"
+    )
+
+
 def test_demo_fixture_spans_all_verify() -> None:
     """The shipped fixture must not need the gate to hide anything."""
 

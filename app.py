@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -131,13 +132,10 @@ st.markdown(
                 font-size:.74rem; font-weight:700;}
       .hero {font-size:2.6rem; line-height:1.05; letter-spacing:-.04em; margin:.2rem 0 .5rem;}
       .subtle {color:#64748b; max-width:820px;}
-      .gap-card {border:1px solid rgba(100,116,139,.28); border-radius:16px;
-                 padding:1rem 1.1rem; margin:.7rem 0; background:rgba(15,23,42,.025);}
-      .quote {border-left:3px solid #94a3b8; padding:.45rem .8rem; color:#334155;
-              background:rgba(148,163,184,.09); border-radius:0 8px 8px 0;}
+      /* .gap-card/.quote/.mono were dropped with the raw-HTML evidence
+         rendering; quotes now use native Streamlit components. */
       .demo {background:#fff7ed; color:#9a3412; border:1px solid #fdba74;
              padding:.5rem .75rem; border-radius:10px; font-weight:650;}
-      .mono {font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -436,9 +434,13 @@ with overview_tab:
             left.markdown(f"### {rank}. {title}")
             if jtbd:
                 left.write(jtbd)
+            # `public_state` originates in the artifact, so it is escaped before
+            # reaching raw HTML. The colour comes from a fixed lookup. This is
+            # the only site where non-literal content is interpolated into
+            # markup anywhere in the app.
             middle.markdown(
                 f"<span style='color:{verdict_color(public_state)};font-weight:800'>"
-                f"{public_state.replace('_', ' ')}</span>",
+                f"{html.escape(public_state.replace('_', ' '))}</span>",
                 unsafe_allow_html=True,
             )
             middle.metric("Priority proxy", f"{opportunity:.1f}/20")

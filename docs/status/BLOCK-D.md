@@ -55,9 +55,30 @@ Both audit P0s in this lane are now **closed**; one smaller item remains.
    achieved. **Still lexical, not semantic** — filed as `REQ-D-05`, because the
    proper fix needs a shared retrieval helper so the UI never loads model
    weights.
-8. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
-   page chrome carrying no model or user content, so they are safe today, but
-   they are a standing invitation to interpolate untrusted text later.
+8. ~~Unaudited raw-HTML sites~~ — **closed.** One of the six
+   `unsafe_allow_html` sites did interpolate artifact content
+   (`public_planning_state`) into markup; it is now `html.escape`d. The other
+   five are static literals or the `<style>` block. Dead `.gap-card`/`.quote`/
+   `.mono` CSS removed — leftovers from the raw-HTML evidence rendering that
+   native components replaced. `tests/test_app_safety.py` walks the AST and
+   fails on any unescaped interpolation into an `unsafe_allow_html` call;
+   mutation-checked by removing the escape and confirming the test fails.
+9. **"Why this rank" tab** — rank score decomposes into `evidence × priority`,
+   both recorded per gap, so any ordering opens into arithmetic instead of an
+   assertion. Detects and warns when the two factors *disagree*: on the
+   sentence-transformers run, #3 carries a higher evidence score than #2 and
+   ranks lower purely on the priority proxy. Test pins that `rank_score` really
+   equals that product on the shipped fixture.
+10. **Issue-draft export (loop closure, backlog P2.1)** — every gap exports as a
+    reviewable markdown draft with verification-gated quotes, acceptance
+    criteria, weakest assumption, counterevidence and provenance to the commit
+    SHA. **Files nothing** — pinned by a test that greps the draft path for
+    network and issue-creation calls. Dedupe keys on a hash of the cited-signal
+    ID set, not the title, so rewording cannot file a duplicate — the exact
+    failure `review/TECHNIQUES.md` records against nshany. Excerpts capped at 8
+    signals × 220 chars: the strongest real gap cites 398 signals (72k chars
+    unrendered), and a downloadable file of verbatim reviews is a
+    redistribution vector the corpus licence does not permit.
 9. **Still open, not block-d's:** source diversity `div` is structurally 0.0 on
    a single-source corpus (`REQ-D-05` §2 — lead for weighting, block-a for a
    lawful second source).
