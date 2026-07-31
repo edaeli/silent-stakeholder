@@ -53,6 +53,19 @@ class GapThresholds:
     framing_coverage: float = 0.5
     min_probe_terms: int = 3
     candidate_pool: int = 10
+    # REQ-E-03: two independent reviewers (block-d, block-e), neither aware of
+    # the other's review, rejected 3 of 5 real MISUNDERSTOOD verdicts for the
+    # same reason -- the symptom probe cleared 50% on vocabulary generic to
+    # complaints ("cannot", "find", "sign"), not specific to the roadmap
+    # item's subject, with both coverage sides sitting a few points from the
+    # cutoff. The two verdicts that survived review sat 31 and 39 points
+    # apart; the three rejected sat within 5. A round, disclosed-as-unfitted
+    # margin floor -- not picked to land between those exact figures --
+    # rejects a one-sided "majority" decided inside the noise of a lexical
+    # measure without requiring a second, harder-to-justify mechanism (a
+    # generic-vocabulary stoplist, or a document-frequency ceiling over the
+    # signal corpus).
+    min_coverage_margin: float = 0.10
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.low < self.high <= 1.0:
@@ -67,6 +80,8 @@ class GapThresholds:
             raise ValueError("min_probe_terms must be positive")
         if self.candidate_pool < 1:
             raise ValueError("candidate_pool must be positive")
+        if not 0.0 <= self.min_coverage_margin <= 1.0:
+            raise ValueError("min_coverage_margin must be in [0, 1]")
 
 
 class GeminiGapAdjudicator:
@@ -402,7 +417,12 @@ def evaluate_framing(
 
     MISUNDERSTOOD fires only when a majority of the *symptom's* distinctive
     vocabulary is covered by some candidate while no candidate covers a
-    majority of the *job's* -- same measure, same cutoff, both sides.
+    majority of the *job's* -- same measure, same cutoff, both sides -- AND
+    the two coverage numbers are separated by at least ``min_coverage_margin``
+    (REQ-E-03). Without the margin, a symptom probe carried past 50% by
+    complaint-generic vocabulary ("cannot", "find", "sign") against a job
+    probe sitting just under it reads as a one-sided majority when it is
+    really two numbers a few points apart on either side of the same cutoff.
     """
 
     symptom_probe, job_probe = framing_probes(need, df=df, total=total)
@@ -423,6 +443,8 @@ def evaluate_framing(
         "job_item_id": None,
         "job_item_index": None,
         "coverage_threshold": thresholds.framing_coverage,
+        "coverage_margin": 0.0,
+        "margin_floor": thresholds.min_coverage_margin,
         "candidate_pool": len(candidate_indices),
         "misunderstood": False,
         "rationale": "",
@@ -455,7 +477,11 @@ def evaluate_framing(
     tau = thresholds.framing_coverage
     symptom_hit = result["symptom_coverage"] >= tau
     job_hit = result["job_coverage"] >= tau
-    result["misunderstood"] = bool(symptom_hit and not job_hit)
+    margin = result["symptom_coverage"] - result["job_coverage"]
+    result["coverage_margin"] = round(margin, 6)
+    result["margin_floor"] = thresholds.min_coverage_margin
+    decisive = margin >= thresholds.min_coverage_margin
+    result["misunderstood"] = bool(symptom_hit and not job_hit and decisive)
     matched_n = len(result["symptom_matched_terms"])
     job_n = len(result["job_matched_terms"])
     if result["misunderstood"]:
@@ -465,7 +491,19 @@ def evaluate_framing(
             f"({result['symptom_coverage']:.0%} of IDF mass), while no candidate "
             f"covers a majority of the job's {probe_size} distinctive terms "
             f"(best {result['job_coverage']:.0%}); same measure, same "
-            f"{tau:.0%} cutoff, both sides"
+            f"{tau:.0%} cutoff, both sides, margin {margin:.0%} clears the "
+            f"{thresholds.min_coverage_margin:.0%} floor (REQ-E-03)"
+        )
+    elif symptom_hit and not job_hit:
+        # REQ-E-03: a one-sided majority that is decided inside the noise of
+        # the lexical measure -- both reviewers rejected exactly this shape.
+        result["rationale"] = (
+            f"symptom coverage {result['symptom_coverage']:.0%} clears the "
+            f"{tau:.0%} cutoff and job coverage {result['job_coverage']:.0%} "
+            f"does not, but the {margin:.0%} margin between them is below the "
+            f"{thresholds.min_coverage_margin:.0%} floor (REQ-E-03): a majority "
+            "decided this close to the cutoff is not distinguishable from "
+            "generic complaint vocabulary rather than genuine subject overlap"
         )
     else:
         result["rationale"] = (

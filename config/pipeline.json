@@ -20,7 +20,8 @@
     "framing_coverage": 0.5,
     "min_probe_terms": 3,
     "candidate_pool": 10,
-    "note": "framing_coverage=0.5 is a majority, not a tuned constant. symptom_delta is VESTIGIAL: the similarity-difference verdict path it fed was removed (it was unreachable by construction), and it now affects no decision anywhere; it is retained only so cached artifacts and existing constructors keep parsing. low=0.38/high=0.62 are UNFITTED defaults - no adjudicated labels exist to tune them on. `low` is load-bearing and its sensitivity is documented in docs/status/BLOCK-C.md; `high` is unreachable on the current corpus (max observed similarity 0.458)."
+    "min_coverage_margin": 0.10,
+    "note": "framing_coverage=0.5 is a majority, not a tuned constant. symptom_delta is VESTIGIAL: the similarity-difference verdict path it fed was removed (it was unreachable by construction), and it now affects no decision anywhere; it is retained only so cached artifacts and existing constructors keep parsing. low=0.38/high=0.62 are UNFITTED defaults - no adjudicated labels exist to tune them on. `low` is load-bearing and its sensitivity is documented in docs/status/BLOCK-C.md; `high` is unreachable on the current corpus (max observed similarity 0.458). min_coverage_margin=0.10 (REQ-E-03) rejects a one-sided coverage majority decided within 10 points of the cutoff: two independent reviewers (block-d, block-e) rejected 3 of 5 real MISUNDERSTOOD verdicts where the symptom probe cleared 50% on complaint-generic vocabulary (`cannot`, `find`, `sign`) rather than genuine subject overlap, with both sides a few points from the cutoff; the two verdicts that survived review sat 31 and 39 points apart. Round and disclosed as unfitted, not selected to land between those exact figures."
   },
   "confidence": {
     "calibrator": "auto",

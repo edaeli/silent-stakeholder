@@ -134,6 +134,13 @@ class ThresholdSettings:
                           separable, so the need is ineligible for
                           MISUNDERSTOOD rather than being guessed at.
     ``candidate_pool``    retrieval depth, not a decision threshold.
+    ``min_coverage_margin`` the two coverage numbers must be separated by at
+                          least this much (REQ-E-03): two independent
+                          reviewers rejected verdicts where a one-sided
+                          "majority" was decided a few points from the cutoff
+                          on complaint-generic vocabulary rather than genuine
+                          subject overlap. Round, disclosed as unfitted -- not
+                          picked to land between the specific figures found.
 
     This is the *loader* type only.  :mod:`src.gaps` owns the runtime
     ``GapThresholds`` dataclass that the verdict gate consumes; use
@@ -148,6 +155,7 @@ class ThresholdSettings:
     framing_coverage: float = 0.5
     min_probe_terms: int = 3
     candidate_pool: int = 10
+    min_coverage_margin: float = 0.10
 
     def to_gap_thresholds(self) -> Any:
         """Build the runtime threshold object used by :func:`src.gaps.detect_gaps`."""
@@ -161,6 +169,7 @@ class ThresholdSettings:
             framing_coverage=self.framing_coverage,
             min_probe_terms=self.min_probe_terms,
             candidate_pool=self.candidate_pool,
+            min_coverage_margin=self.min_coverage_margin,
         )
 
 
@@ -215,6 +224,7 @@ class PipelineConfig:
                 framing_coverage=float(thresholds.get("framing_coverage", 0.5)),
                 min_probe_terms=int(thresholds.get("min_probe_terms", 3)),
                 candidate_pool=int(thresholds.get("candidate_pool", 10)),
+                min_coverage_margin=float(thresholds.get("min_coverage_margin", 0.10)),
             ),
             confidence_weights=dict(confidence.get("default_weights", {})),
             min_isotonic_labels=int(confidence.get("min_isotonic_labels", 1000)),
