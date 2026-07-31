@@ -5,6 +5,19 @@
 **Owner:** lead (`src/gaps.py`)
 **Severity:** produces false MISUNDERSTOOD verdicts on the real corpus
 
+## Reproduced across two independent runs
+
+| run | model | `SC_SAMPLES` | MISUNDERSTOOD | `G4208b45c1d4e` |
+|---|---|---|---|---|
+| first | `gemini-3.5-flash-lite` | 1 | 3 | present, gate `false`, source `llm` |
+| second | `gemini-3.5-flash-lite` | 3 | 2 | **still present, identical** |
+
+Raising self-consistency removed the *other* false positive (`G4be04c00c022`, the
+generic-vocabulary one) but had no effect on this one — because it does not come
+from the sampled extraction path at all. It comes from the adjudicator overriding
+a negative deterministic result, so no amount of sampling will remove it. The fix
+has to be structural.
+
 ## Observed
 
 `out/wordpress-llm/gaps.json`, gap `G4208b45c1d4e`, verdict **MISUNDERSTOOD**.

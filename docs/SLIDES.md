@@ -109,18 +109,32 @@ job-term coverage, both measured the same way). Hand-checked and agreed with in
 > changes materially: **26 needs → 20 IGNORED / 3 UNDER-PRIORITIZED / 3 MISUNDERSTOOD**, one of them
 > at rank 5. So the zero is a property of the *offline need text*, not of WordPress.
 >
-> **Do not present the 3 as a finding.** A block-d pre-review (`docs/MISUNDERSTOOD_REVIEW.md`)
-> **rejects 2 of the 3**: one was produced by the LLM adjudicator *after the deterministic framing
-> gate declined it* (`"misunderstood": false`), and the other fired on generic UI vocabulary
-> (`cannot / find / option / button`) against an unrelated roadmap item about profile photos. Only
-> the media-upload one survives, and weakly. The run also used `gemini-3.5-flash-lite` with
-> `SC_SAMPLES=1`. Say **"one weak candidate, two rejected on review, none adjudicated"** — and note
-> that catching them is the evidence trace working as designed.
+> **Current count is 2, and one of them is a known false positive.** A block-d pre-review
+> (`docs/MISUNDERSTOOD_REVIEW.md`) rejects `G4208b45c1d4e`: the deterministic framing gate declined
+> it (`"misunderstood": false`, symptom coverage 18%) and the verdict came from the LLM adjudicator
+> (`metadata.adjudication: "llm"`). It pairs a need about mobile formatting controls with an issue
+> about restoring a previous profile photo — unrelated subjects, which is IGNORED by definition.
+> **It reproduces identically across two independent runs**, filed as `REQ-D-03`.
+>
+> Only `G21f9ee01d91b` (media integration vs a Jetpack media-upload bug) survives review, and its
+> symptom coverage rests on generic negation words (`cannot`, `fail`), so present it with that
+> caveat. Say **"one weak candidate, one rejected on review, none adjudicated"** — catching it is
+> the evidence trace working as designed.
 
-**The #6 gap ("gap you missed" material):** a 6th need, "Reliable more," ranked below the cut —
-lowest opportunity score (7.83), and its symptom/job text shares too much vocabulary to even attempt
-the MISUNDERSTOOD framing test (ineligible by construction, not a bug). Ready-made answer for "here's
-a gap you missed."
+> ### ⚠️ STALE — re-measured 2026-07-31 at commit `fd0b699`
+>
+> The "#6 gap you missed" answer below **no longer exists**. Block-b's junk-cluster filter
+> (`824853e`) removed the "Reliable more" need, so the offline run now produces **5 needs, all 5 of
+> which are in the top-5**: 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD. There is nothing
+> below the cut to show.
+>
+> **Use the `--llm` run for that question instead.** It produces **25 needs** on the same corpus —
+> 21 IGNORED / 2 UNDER-PRIORITIZED / 2 MISUNDERSTOOD — so there are 20 ranked candidates below the
+> top-5 to walk a judge through, each with its own similarity, evidence score and flip margin.
+
+**The #6 gap ("gap you missed" material) — superseded:** a 6th need, "Reliable more," used to rank
+below the cut with the lowest opportunity score (7.83), ineligible for the MISUNDERSTOOD framing test
+because its symptom/job text shared too much vocabulary. That need is no longer generated.
 
 Per-gap walkthrough shape, live on screen:
 
@@ -166,10 +180,15 @@ table **supersedes** the "1 of 34" prototype number that appeared in an earlier 
 **c) Need-text source — the largest single lever, and the one to disclose first**
 (same 2,974-signal corpus, same thresholds, same pool of 10; only the need text differs):
 
-| Need text written by | Needs | MISUNDERSTOOD |
-|---|---|---|
-| Offline `_OFFLINE_DOMAINS` keyword table | 6 | **0** |
-| `gemini-3.5-flash-lite`, `SC_SAMPLES=1` | 26 | **3** |
+| Need text written by | Needs | MISUNDERSTOOD | verdict split |
+|---|---|---|---|
+| Offline `_OFFLINE_DOMAINS` keyword table | 5 | **0** | 2 IGN / 3 U-P |
+| `gemini-3.5-flash-lite`, `SC_SAMPLES=3` | 25 | **2** | 21 IGN / 2 U-P / 2 MIS |
+
+*(Re-measured at `fd0b699` with self-consistency restored to 3 samples. An earlier
+`SC_SAMPLES=1` run produced 26 needs and 3 MISUNDERSTOOD; raising self-consistency removed one of
+the two false positives identified in `docs/MISUNDERSTOOD_REVIEW.md` — evidence that the extra
+samples are doing real work, not decoration.)*
 
 The offline frames reuse the same words in `symptom` and `jtbd`, so the disjoint probes come out
 small and the gate has almost nothing to separate. Model-written JTBD text separates cleanly. The

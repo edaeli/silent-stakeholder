@@ -35,14 +35,23 @@ committed, license-restricted).
 > slide, and to hand the human reviewers a much shorter job.
 
 Source: `out/wordpress-llm/gaps.json` (2,974 signals / 774 roadmap items,
-`gemini-3.5-flash-lite`, `SC_SAMPLES=1`, pool 10). Not committed —
-license-restricted.
+`gemini-3.5-flash-lite`, pool 10). Not committed — license-restricted.
 
-| gap | framing gate | symptom cov | job cov | verdict source | review |
-|---|---|---|---|---|---|
-| `G21f9ee01d91b` | fired | 0.540 | 0.230 | deterministic | **weakly agree** |
-| `G4be04c00c022` | fired | 0.603 | 0.141 | deterministic | **reject** |
-| `G4208b45c1d4e` | **did not fire** | 0.182 | 0.000 | **LLM adjudicator** | **reject** |
+**Re-measured at `fd0b699` with `SC_SAMPLES=3`** (self-consistency restored from
+1). The count fell from 3 to 2:
+
+| gap | framing gate | symptom cov | job cov | verdict source | review | `SC=3` |
+|---|---|---|---|---|---|---|
+| `G21f9ee01d91b` | fired | 0.540 | 0.230 | deterministic | **weakly agree** | still present |
+| `G4be04c00c022` | fired | 0.603 | 0.141 | deterministic | **reject** | **gone** |
+| `G4208b45c1d4e` | **did not fire** | 0.182 | 0.000 | **LLM adjudicator** | **reject** | **still present, identical** |
+
+Two things that tells us. Raising self-consistency removed the
+generic-vocabulary false positive, so the extra samples are doing real work.
+It did **not** touch the adjudicator one — that verdict never came from the
+sampled extraction path, so sampling cannot fix it (`REQ-D-03`).
+
+**Current honest count: 2 MISUNDERSTOOD, 1 defensible, 1 known false positive.**
 
 ### `G4208b45c1d4e` — reject. The deterministic gate said no.
 
