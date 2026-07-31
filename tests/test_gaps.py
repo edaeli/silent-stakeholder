@@ -608,16 +608,52 @@ def test_framing_backed_verdicts_are_immune_to_the_similarity_gate():
 
     from src.gaps import verdict_stability
 
-    report = verdict_stability(
+    thresholds = GapThresholds(low=0.38, high=0.62)
+    # Comfortably one-sided: neither coverage number is near the 0.5 cutoff.
+    comfortable = verdict_stability(
         similarity=0.01,
         low_priority=False,
         verdict="MISUNDERSTOOD",
-        framing={"misunderstood": True},
-        thresholds=GapThresholds(low=0.38, high=0.62),
+        framing={"misunderstood": True, "symptom_coverage": 0.9, "job_coverage": 0.05},
+        thresholds=thresholds,
     )
-    assert report["borderline"] is False
-    assert report["margin_to_flip"] is None
+    assert comfortable["governing_gate"] == "framing_coverage"
+    assert comfortable["borderline"] is False
+    assert comfortable["flips_to"] is None
+    assert comfortable["margin_to_flip"] == pytest.approx(0.4)  # min(0.4, 0.45)
+
+    # `similarity` plays no part in either case -- only the coverage numbers do.
+    assert (
+        verdict_stability(
+            similarity=0.99,
+            low_priority=False,
+            verdict="MISUNDERSTOOD",
+            framing={"misunderstood": True, "symptom_coverage": 0.9, "job_coverage": 0.05},
+            thresholds=thresholds,
+        )["margin_to_flip"]
+        == comfortable["margin_to_flip"]
+    )
+
+
+def test_framing_backed_verdict_reports_the_real_coverage_margin():
+    """REQ-D-04: a MISUNDERSTOOD one term from flipping must say so, not `borderline: false`."""
+
+    from src.gaps import verdict_stability
+
+    thresholds = GapThresholds(low=0.38, high=0.62)
+    # symptom_coverage 0.517 vs job_coverage 0.469 at tau=0.5: the tighter side
+    # is symptom (0.017 above the cutoff), closer than job (0.031 below it).
+    report = verdict_stability(
+        similarity=0.20,  # below `low` -- proves similarity is irrelevant here
+        low_priority=False,
+        verdict="MISUNDERSTOOD",
+        framing={"misunderstood": True, "symptom_coverage": 0.517, "job_coverage": 0.469},
+        thresholds=thresholds,
+    )
     assert report["governing_gate"] == "framing_coverage"
+    assert report["margin_to_flip"] == pytest.approx(0.017)
+    assert report["borderline"] is True
+    assert report["flips_to"] == "IGNORED"  # similarity=0.20 < low=0.38
 
 
 def test_detect_gaps_publishes_verdict_stability():
