@@ -599,6 +599,73 @@ def priority_is_low(
     return bool(reasons), reasons
 
 
+def priority_reason_diagnostics(
+    roadmap: Sequence[Mapping[str, Any]],
+    *,
+    as_of: datetime | None = None,
+    thresholds: GapThresholds | None = None,
+) -> dict[str, Any]:
+    """How much each low-priority reason actually discriminates on this corpus.
+
+    ``UNDER-PRIORITIZED`` is only as strong as the rule behind it, and the rule
+    is a disjunction: any one reason marks an item low.  On the WordPress
+    roadmap that turns out to be nearly vacuous -- 763 of 774 open items
+    qualify -- and the cause is not the priority labels (those are now read
+    correctly) but the milestone proxy: only 18 of 774 items carry a milestone
+    at all, so "no committed release milestone" fires on 98.2% of the corpus
+    and separates almost nothing.
+
+    Rather than quietly dropping the weak reason -- which would be choosing a
+    rule after seeing which one produced a nicer split -- we publish the firing
+    rate of every reason next to the gap that used it, so a reader can discount
+    the vacuous ones themselves.  A reason firing on ~99% of candidates is a
+    property of how this repository uses milestones, not evidence about any
+    individual issue, and the artifact should say so.
+    """
+
+    settings = thresholds or GapThresholds()
+    rows = [_mapping(item) for item in roadmap]
+    total = len(rows)
+    counts: dict[str, int] = {}
+    low_total = 0
+    for row in rows:
+        try:
+            is_low, reasons = priority_is_low(row, as_of=as_of, thresholds=settings)
+        except ValueError:
+            continue
+        if not is_low:
+            continue
+        low_total += 1
+        for reason in reasons:
+            counts[reason] = counts.get(reason, 0) + 1
+
+    denominator = max(1, total)
+    firing_rates = {
+        reason: round(count / denominator, 6)
+        for reason, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    }
+    # A reason that fires on most of the corpus cannot distinguish a parked
+    # item from a typical one.  0.9 is a disclosure threshold for the reader,
+    # not a decision threshold -- nothing in the verdict tree consults it.
+    non_discriminating = [
+        reason for reason, rate in firing_rates.items() if rate >= 0.9
+    ]
+    return {
+        "roadmap_items": total,
+        "low_priority_items": low_total,
+        "low_priority_share": round(low_total / denominator, 6),
+        "reason_firing_rate": firing_rates,
+        "non_discriminating_reasons": non_discriminating,
+        "note": (
+            f"{low_total} of {total} roadmap items satisfy at least one low-priority "
+            "reason, so UNDER-PRIORITIZED is a weak signal on this corpus. Reasons "
+            "listed in `non_discriminating_reasons` fire on 90%+ of candidates and "
+            "describe how this repository is run, not this issue. Weigh the explicit "
+            "priority label and the tier above them."
+        ),
+    }
+
+
 def deterministic_verdict(
     *,
     similarity: float,
@@ -841,6 +908,11 @@ def detect_gaps(
         str(row["id"]): row for row in (_mapping(signal) for signal in (signals or []))
     }
     reference = _parse_datetime(as_of) if as_of is not None else _snapshot_time(roadmap_rows)
+    # Computed once over the whole roadmap so each gap can show how much its
+    # own low-priority reasons actually separate anything.
+    priority_diagnostics = priority_reason_diagnostics(
+        roadmap_rows, as_of=reference, thresholds=settings
+    )
     gaps: list[dict[str, Any]] = []
     for index, need in enumerate(need_rows):
         ranking = np.argsort(-overall[index], kind="stable")
@@ -972,6 +1044,7 @@ def detect_gaps(
                     "rationale": rationale,
                     "priority_is_low": is_low,
                     "priority_reasons": low_reasons,
+                    "priority_reason_diagnostics": priority_diagnostics,
                     "thresholds": {
                         "low": settings.low,
                         "high": settings.high,

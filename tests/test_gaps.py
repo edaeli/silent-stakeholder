@@ -617,6 +617,71 @@ def test_explicit_high_priority_outranks_every_structural_proxy():
     assert low_again is True
 
 
+def test_priority_reason_diagnostics_expose_a_non_discriminating_rule():
+    """A reason that fires on nearly every item is not evidence about one item.
+
+    On the real WordPress roadmap only 18 of 774 open issues carry a milestone,
+    so "no committed release milestone" marks 98% of the corpus low and
+    separates almost nothing. We publish the firing rate rather than dropping
+    the reason, because dropping it after seeing which split it produced would
+    be choosing the rule by its outcome.
+    """
+
+    from src.gaps import priority_reason_diagnostics
+
+    committed = dict(_COMMITTED)
+    # Nine items with no milestone (the vacuous reason) and one committed item.
+    roadmap = [
+        {
+            "id": f"R{i:04d}",
+            "type": "issue",
+            "title": f"item {i}",
+            "body": "b",
+            "state": "open",
+            "labels": [],
+            "milestone": None,
+            "created_at": "2025-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+            "priority": {
+                "tier": "unspecified",
+                "score": 0.5,
+                "is_low_priority": False,
+                "has_explicit_priority": False,
+            },
+        }
+        for i in range(9)
+    ]
+    roadmap.append({
+        "id": "R0009",
+        "type": "issue",
+        "title": "committed",
+        "body": "b",
+        "state": "open",
+        "labels": ["[Pri] High"],
+        "milestone": "7.0",
+        "created_at": "2025-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "priority": dict(committed),
+    })
+
+    diagnostics = priority_reason_diagnostics(
+        roadmap, as_of=datetime(2026, 1, 2, tzinfo=UTC)
+    )
+
+    assert diagnostics["roadmap_items"] == 10
+    assert diagnostics["low_priority_items"] == 9
+    assert diagnostics["reason_firing_rate"]["no committed release milestone"] == 0.9
+    assert "no committed release milestone" in diagnostics["non_discriminating_reasons"]
+    assert "weak signal" in diagnostics["note"]
+
+
+def test_detect_gaps_publishes_priority_reason_diagnostics():
+    gaps = _detect([_framed_need()], [_symptom_item(), _filler_item()])
+    diagnostics = gaps[0]["metadata"]["priority_reason_diagnostics"]
+    assert diagnostics["roadmap_items"] == 2
+    assert "reason_firing_rate" in diagnostics
+
+
 def test_thresholds_are_tunable_from_labeled_examples():
     examples = [
         {"similarity": 0.1, "label": "IGNORED"},
