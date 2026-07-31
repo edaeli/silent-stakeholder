@@ -2,8 +2,9 @@
 
 > ## CODEX RECONCILIATION — 2026-07-31
 >
-> Fetch `origin/main` before launching repair blocks. Commit `a625923` is the
-> current integration tip. The deterministic WordPress run now yields five
+> Fetch `origin/main` before launching repair blocks. Commit `a625923` established
+> the sanitized-data boundary and deterministic WordPress baseline; the current
+> integration tip may be newer. That run yields five
 > distinct framed needs and both `IGNORED` and `UNDER-PRIORITIZED` verdicts; the
 > stale `out/wordpress-open` snapshot is not the current quality baseline.
 > Forty-eight tests, Ruff, compilation, demo regeneration, UI QA, and a repeated

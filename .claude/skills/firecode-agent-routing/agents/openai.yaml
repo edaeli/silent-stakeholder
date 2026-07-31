@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firecode Agent Routing"
+  short_description: "Route work with compact, collision-safe context"
+  default_prompt: "Use $firecode-agent-routing to assign this Firecode task to the smallest safe specialist."
