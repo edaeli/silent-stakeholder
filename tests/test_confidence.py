@@ -284,3 +284,59 @@ def test_score_gaps_publishes_the_breakdown_for_the_ui():
     breakdown = scored[0]["metadata"]["score_breakdown"]
     assert breakdown["evidence_score"] == scored[0]["metadata"]["evidence_score"]
     assert {t["feature"] for t in breakdown["terms"]} == set(FEATURE_NAMES) - {"selfc"}
+
+
+def test_counterevidence_names_the_signals_that_argue_against_the_gap():
+    """Counting dissent is not the same as showing it.
+
+    A reader cannot verify we did not cherry-pick unless the contradicting
+    signals are named, and the list must agree with what `cons` scored.
+    """
+
+    from src.confidence import counterevidence
+
+    signals = [
+        {"id": "S0001", "source": "review", "rating": 1},  # supports (negative)
+        {"id": "S0002", "source": "review", "rating": 1},  # supports
+        {"id": "S0003", "source": "review", "rating": 5},  # contradicts (positive)
+    ]
+    gap = {
+        "id": "G0001",
+        "need_id": "N0001",
+        "evidence": {"signal_ids": ["S0001", "S0002", "S0003"], "quotes": []},
+        "metadata": {},
+    }
+    report = counterevidence(gap, signals)
+
+    assert report["signal_ids"] == ["S0003"]
+    assert report["count"] == 1
+    assert report["share_of_evidence"] == pytest.approx(1 / 3)
+    # Dissent lowers consistency, so the surfaced list and the score agree.
+    with_dissent = confidence_features(gap, signals=signals)["cons"]
+    no_dissent = confidence_features(
+        {**gap, "evidence": {"signal_ids": ["S0001", "S0002"], "quotes": []}},
+        signals=signals,
+    )["cons"]
+    assert with_dissent < no_dissent
+
+
+def test_counterevidence_is_empty_and_honest_when_evidence_is_unanimous():
+    from src.confidence import counterevidence
+
+    signals = [{"id": "S0001", "source": "review", "rating": 1}]
+    gap = {
+        "id": "G0001",
+        "need_id": "N0001",
+        "evidence": {"signal_ids": ["S0001"], "quotes": []},
+        "metadata": {},
+    }
+    report = counterevidence(gap, signals)
+    assert report["signal_ids"] == []
+    assert report["count"] == 0
+    assert report["share_of_evidence"] == 0.0
+
+
+def test_default_weights_cover_every_declared_feature():
+    """A feature in FEATURE_NAMES but missing from the defaults scores at 0 silently."""
+
+    assert set(ConfidenceConfig().weights) == set(FEATURE_NAMES)

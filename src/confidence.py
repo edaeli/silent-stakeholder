@@ -96,6 +96,10 @@ class ConfidenceConfig:
             "cons": 1.0,
             "selfc": 1.2,
             "agree": 1.1,
+            # Evidence cohesion. Kept in step with config/pipeline.json: a
+            # feature present in FEATURE_NAMES but absent here would silently
+            # score at weight 0 for any caller using the dataclass defaults.
+            "coh": 1.0,
         }
     )
     intercept: float | None = None
@@ -255,6 +259,59 @@ def _sigmoid(value: float) -> float:
         return 1.0 / (1.0 + z)
     z = math.exp(value)
     return z / (1.0 + z)
+
+
+def counterevidence(
+    gap: Mapping[str, Any] | Any,
+    signals: Sequence[Mapping[str, Any] | Any] = (),
+    *,
+    positive_threshold: float = 0.35,
+) -> dict[str, Any]:
+    """Signals the gap cites that argue *against* it.
+
+    The `cons` feature already counts these and folds them into the score, but
+    counting them is not the same as showing them.  A reader cannot check that
+    we did not cherry-pick unless the dissenting evidence is named.
+
+    Concretely: a gap about a broken workflow whose own cited evidence includes
+    clearly positive signals about that workflow is weaker than one where every
+    signal points the same way -- and for an audience that has watched
+    dashboards assert priorities with no provenance, volunteering the dissent is
+    worth more than hiding it.
+
+    Sentiment above ``positive_threshold`` marks a signal as contradicting; the
+    threshold is the same one `cons` uses, so the surfaced list and the scored
+    number can never disagree.
+    """
+
+    row = _mapping(gap)
+    evidence = _nested_mapping(row.get("evidence"))
+    cited = list(dict.fromkeys(map(str, evidence.get("signal_ids") or [])))
+    lookup = {
+        str(_mapping(signal).get("id")): _mapping(signal) for signal in signals
+    }
+    against: list[dict[str, Any]] = []
+    for signal_id in cited:
+        signal = lookup.get(signal_id)
+        if signal is None:
+            continue
+        sentiment = _signal_sentiment(signal)
+        if sentiment is not None and sentiment > positive_threshold:
+            against.append({"id": signal_id, "sentiment": round(float(sentiment), 6)})
+
+    resolved = sum(1 for signal_id in cited if signal_id in lookup)
+    return {
+        "signal_ids": [item["id"] for item in against],
+        "count": len(against),
+        "share_of_evidence": round(len(against) / resolved, 6) if resolved else 0.0,
+        "detail": against,
+        "basis": f"cited signal sentiment > {positive_threshold}",
+        "note": (
+            "Signals this gap cites that read as positive about the same area. "
+            "They are already reflected in the `cons` feature; they are listed "
+            "here so the dissent can be checked, not just counted."
+        ),
+    }
 
 
 def score_breakdown(
@@ -724,6 +781,7 @@ def score_gaps(
         metadata["score_breakdown"] = score_breakdown(
             features, config=settings, generative_observed=generative_observed
         )
+        metadata["counterevidence"] = counterevidence(row, signals)
         row["metadata"] = metadata
         results.append(row)
         raw_scores.append(raw)
