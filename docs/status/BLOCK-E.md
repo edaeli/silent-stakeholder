@@ -411,6 +411,33 @@ here is the split"* rather than defending all 398 equally.
 Verdict untouched — the 398 quotes all verify exactly, and MISUNDERSTOOD rests on
 roadmap coverage, not cluster size.
 
+## 📣 Told the team about the centroid false alarm
+
+A number in an audit doc is not a defence — someone has to be able to answer it
+live. So the prepared answer now sits in the **trap table** of
+`docs/DEFENSE_DRILL_RESULTS.md`, alongside the other hostile questions, rather
+than only inside `docs/CLUSTER_COHESION_AUDIT.md`.
+
+Two new trap-table rows:
+
+- **"Your need centroids are 0.95 similar — these are the same need twice."**
+  Flagged red, because this attack **quotes our own documentation against us**:
+  the challenger needs no clustering knowledge, only to read `cluster-quality`'s
+  *"anything >0.9 is the same concept wearing two names"* and compute one number.
+  Answer is three rows — real pairs 0.928–0.957, random **disjoint** subsets
+  **0.993** (min 0.979), individual reviews 0.573 — plus the point that averaging
+  100+ short embeddings makes the absolute figure meaningless, so every real pair
+  being *below* the random floor means more-separated-than-chance.
+- **"Your top need cites 13% of the corpus — it's a catch-all."** Concede the
+  precise part: cohesion mid-range, no clean split, merge defensible — but the
+  core vocabulary sits in ~237 of 398, so don't defend all 398 equally.
+
+Also appended a block-d section to `REQ-E-09`: `docs/DEFENSE_PLAYBOOK.md` is
+theirs and doesn't mention this, and whoever answers on stage will be reading that
+rather than my audit. The fix to the skill text (lead) and the answer in the
+playbook (block-d) are separate needs — the skill could stay wrong and we would
+still survive the question, but not the other way round.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
