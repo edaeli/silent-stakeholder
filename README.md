@@ -125,20 +125,27 @@ OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false KMP_DUPLICATE_LIB_OK=TRUE \
 
 Always check the exit code; a silent 139 is easy to mistake for success.
 
-### Verified run (2026-07-31, commit `33b3e1e`)
+### Sensitivity run — sentence-transformers, superseded (2026-07-31, commit `33b3e1e`)
+
+> **This is not the shipped result.** The canonical release packet is the **hashing/offline** run
+> pinned in `docs/status/BLOCK-C.md`: 5 gaps · 2 `IGNORED` / 3 `UNDER-PRIORITIZED` /
+> **0 `MISUNDERSTOOD`**. The table below is the sentence-transformers *sensitivity* measurement,
+> and it is also **pre-`824853e`** — taken before the junk-need filter, which is why it shows six
+> needs where the current code produces five. Quote it only to show that the backend moves verdicts
+> (see the section above), never as the result.
 
 Two independent runs of the command above produced byte-identical `needs/gaps/top_gaps/verification`
 artifacts, and `run_manifest.json` pins `pipeline_config_sha256` matching the working tree.
 
-| | |
-|---|---|
-| signals / roadmap records | 2,974 / 774 (17 pull requests dropped) |
-| needs / distinct titles | 6 / 6 |
-| top gaps | 5 — two `MISUNDERSTOOD`, three `UNDER-PRIORITIZED` |
-| quote spans verified | 875 / 875 exact against immutable source text |
-| praise signals filtered pre-clustering | 1,407 |
-| clusters dropped as unnameable | 3 |
-| calibration | none — `calibrated: false`, `label_count: 0` |
+| | at `33b3e1e`, sentence-transformers | canonical packet, hashing |
+|---|---|---|
+| signals / roadmap records | 2,974 / 774 (17 pull requests dropped) | 2,974 / 774 |
+| needs / distinct titles | 6 / 6 | 5 / 5 |
+| top gaps | 5 — two `MISUNDERSTOOD`, three `UNDER-PRIORITIZED` | 5 — two `IGNORED`, three `UNDER-PRIORITIZED` |
+| quote spans verified | 875 / 875 exact against immutable source text | — |
+| praise signals filtered pre-clustering | 1,407 | 1,407 |
+| clusters dropped as unnameable | 3 | 1 |
+| calibration | none — `calibrated: false`, `label_count: 0` | none — `calibrated: false`, `label_count: 0` |
 
 For the defensible full path:
 
@@ -282,31 +289,57 @@ Standing constraints:
 - Recent user signals are needed for a present-day market claim; the bundled corpus validates the
   method on historical reviews.
 
-Open findings from the 2026-07-31 audits (`release-evidence` returned BLOCKED,
-`artifact-red-team` returned NO-GO). Evidence integrity, calibration language, UI visibility,
-reproducibility and data protection all passed; these did not:
+Findings from the 2026-07-31 audits (`release-evidence` returned BLOCKED, `artifact-red-team`
+returned NO-GO). Evidence integrity, calibration language, UI visibility, reproducibility and data
+protection all passed.
 
-1. **`docs/SLIDES.md` describes a different run.** It reports "0 MISUNDERSTOOD" and a formatting
-   need at rank 4; the shipped artifacts have two `MISUNDERSTOOD` at ranks 1–2 and no formatting
-   need. It also claims "one LLM call per cluster" while the manifest records
-   `llm.backend: disabled`. Highest-priority contradiction.
-2. **The filters are not disclosed where a judge looks.** `praise_signals_dropped: 1407` (47% of
-   signals) and `unnameable_clusters_dropped: 3` appear only in `out/needs.json` metadata — not in
-   `run_manifest.json` limitations and not in `app.py`. Only 30.6% of signals are cited by any need.
-3. **JTBD statements are templates, not inferences.** They come from a fixed eight-domain table in
-   `src/needs.py`. On their own cited evidence: "complete time-sensitive work without waiting"
-   matches 0/40 signals; "manage the correct site" matches 0/160. Defend the symptom category, not
-   the invented job.
-4. **`UNDER-PRIORITIZED` carries little information at present.** 770 of 774 roadmap items (99.5%)
-   qualify as low priority, because only `--github-state open` was ingested, so closed and shipped
-   work is invisible by construction. A token and `--github-state all` are needed to make this
-   verdict discriminating.
-5. **The roadmap post-dates the evidence.** Reviews end 2017-05-02; 98.6% of roadmap items were
-   created afterwards. Present verdicts as 2026-snapshot coverage checks, not historical judgments.
-6. **`n` overstates topical support.** Rank 2 cites 389 signals; 42 (11%) mention anything being
-   lost. Quote the clean subset.
-7. **An undisclosed filter** at `src/run.py:313-317` drops any need whose title begins `Reliable `.
-   Inert on the current run, but it belongs in config with the other filters.
-8. **Ruff is unverified** — not installed in this environment. No lint defect is claimed either way.
+Every item below was **re-checked individually on 2026-08-01** against the canonical packet
+(`run_manifest.generated_at 2026-07-31T22:59:51Z`; 5 gaps, 2 IGNORED / 3 UNDER-PRIORITIZED /
+0 MISUNDERSTOOD). Neither gate has been re-run since the audit, so this is a set of point checks,
+not a fresh PASS — treat the gates as still BLOCKED / NO-GO until they are actually re-run.
 
-None of these blockers prevents the deterministic tests or synthetic demo from running.
+### Still open
+
+1. **The filters are not disclosed where a judge looks.** `praise_signals_dropped: 1407` (47.3% of
+   2,974 signals) and `unnameable_clusters_dropped: 1` appear only in `out/needs.json` metadata —
+   not in `run_manifest.json` limitations (which lists three entries, none about filtering) and not
+   in `app.py`. **795 of 2,974 signals (26.7%) are cited by any need**; the rest are dropped or
+   uncited. This is the largest undisclosed number in the pipeline.
+2. **`UNDER-PRIORITIZED` currently carries no information — and this got worse, not better.**
+   **774 of 774 roadmap items (100%)** now qualify as low priority, and five separate reasons each
+   fire on ≥90% of the corpus (`non_discriminating_reasons` in the artifact). Two compounding
+   causes: only `--github-state open` was ingested, so every item is open and closed/shipped work is
+   invisible by construction; and the priority parser reads an explicit priority on **1 of 774**
+   items because it does not understand bracketed `[Pri] …` labels
+   (`docs/contracts/REQ-main-6-bracketed-priority-labels.md`). A token plus `--github-state all`
+   plus the label fix are all needed before this verdict discriminates anything.
+3. **JTBD statements are templates, not inferences.** All five ship the frame "When using the
+   product, users need to …" from the fixed domain table in `src/needs.py`, because the canonical
+   run is offline (`llm.backend: disabled`). Defend the symptom category and the evidence, never the
+   invented job.
+4. **The roadmap post-dates the evidence.** Reviews end 2017-05-02; **763 of 774 (98.6%)** roadmap
+   items were created afterwards. Present verdicts as 2026-snapshot coverage checks, not historical
+   judgments.
+5. **`n` overstates topical support.** Rank 2 ("Lossless drafting and publishing") cites **484**
+   signals; **44 (9%)** mention anything being lost. Quote the clean subset, not `n`.
+
+### Closed since the audit
+
+- **`docs/SLIDES.md` described a different run.** Reconciled to the canonical packet in `50831e2`:
+  ranks 2–3 were inverted with their verdicts, the split read "6 needs / 3 IGNORED", and §3 claimed
+  "one LLM call per cluster" against a manifest recording `llm.backend: disabled`. The deck's table
+  now cross-checks row-for-row against `out/top_gaps.json`. *(The audit described the
+  sentence-transformers artifacts that were in `out/` at the time, which did carry two
+  `MISUNDERSTOOD`. Under the hashing packet later pinned as canonical, both become `IGNORED` — the
+  backend sensitivity documented above. The contradiction was real either way; only its direction
+  changed.)*
+- **The undisclosed `Reliable ` title filter is gone** from `src/run.py`. The junk-title problem it
+  papered over is now handled at the source: `_offline_need_frame` can only build a title from a
+  recognized domain keyword, and `tests/test_needs_naming.py` pins that. Replaced rather than
+  deleted.
+- **Ruff is verified.** `ruff 0.16.1` reports `All checks passed!` across every tracked `.py` file.
+  It is not installed in the default conda environment here, so it was run from an isolated venv —
+  `python -m ruff check .` will still fail for anyone who has not installed the `dev` extra.
+
+None of these blockers prevents the deterministic tests (185 passing, offline) or the synthetic demo
+from running.
