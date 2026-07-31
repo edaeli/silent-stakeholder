@@ -228,6 +228,35 @@ pre-reviews — excluding those is what makes it blind), that it writes outside 
 repo, and that the ingest side must refuse a run-identity mismatch loudly rather
 than match zero rows. Also: the command must never set `adjudicated: true` itself.
 
+## ✅ REQ-E-03 verified fixed — and it changed the headline number
+
+Re-ran the real WordPress corpus against current `main` before letting anyone
+label, because the lead's coverage-margin fix (`367771d`) landed *after* I built
+the blind sheet.
+
+| | before fix | after |
+|---|---|---|
+| MISUNDERSTOOD | 2 | **1** |
+| UNDER-PRIORITIZED | 4 | 5 |
+
+`G3775ca1ab59e` — the one my pre-review called weak (4.8-point margin, generic
+login vocabulary, recommended downgrade) — is now **UNDER-PRIORITIZED**. The
+strong one (`Ge8ce84f342e3`, the "perceived / mistakenly" gap) is untouched. So
+the fix removed exactly the verdict review said was undefendable and left the
+defensible one alone. **This is the review loop visibly changing the output**,
+which is a better defense story than two unexamined verdicts.
+
+**Blind sheet updated rather than trimmed.** The reclassified row stays as an
+unlabelled **control** — which row is withheld, same as the worklist's
+distractors. A human answering "neither" on it independently validates the fix;
+a human answering "symptom_only" would be real evidence the gate is now too
+strict. Removing it would have left only rows the code already agrees with,
+which tests nothing.
+
+`REQ-E-02` updated: the deck and `docs/MISUNDERSTOOD_REVIEW.md` (block-d's lane)
+still say 2. The honest line is now *"one MISUNDERSTOOD, and here is why the
+second was removed by a rule we tightened after review found it weak."*
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question

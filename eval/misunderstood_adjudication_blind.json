@@ -1,15 +1,16 @@
 {
   "schema_version": "1.0",
-  "purpose": "Blind human adjudication of every MISUNDERSTOOD verdict the project has produced. This is the must-ship in docs/blocks/BLOCK-E.md. Existing reviews of these verdicts (docs/MISUNDERSTOOD_REVIEW.md by block-d, eval/wordpress_misunderstood_review.json by block-e) are AI pre-reviews and do NOT satisfy the two-reviewer protocol. This file is the blank sheet that does.",
+  "purpose": "Blind human adjudication of the MISUNDERSTOOD verdicts, plus control rows. This is the must-ship in docs/blocks/BLOCK-E.md. Existing reviews of these verdicts (docs/MISUNDERSTOOD_REVIEW.md by block-d, eval/wordpress_misunderstood_review.json by block-e) are AI pre-reviews and do NOT satisfy the two-reviewer protocol. This file is the blank sheet that does.",
   "the_question": "For each row: does this roadmap item address what the user is trying to DO, or only what they reported happening?  ->  job | symptom_only | neither",
   "how_to_use": [
     "1. Do NOT read docs/MISUNDERSTOOD_REVIEW.md or eval/wordpress_misunderstood_review.json first. Both contain conclusions that will anchor you. Answer from the text in this file alone, then compare afterwards.",
     "2. Two people fill reviewer1 and reviewer2 independently. Do not discuss while labelling. Both do every row -- do not split the sheet.",
     "3. Deliberately withheld from these rows: the coverage percentages, whether the deterministic gate or the LLM adjudicator produced the verdict, similarity scores, and both pre-reviews' conclusions. Those are exactly what anchors a reviewer. You have the need and the roadmap item, which is what the question actually needs.",
     "4. You already know every row is a MISUNDERSTOOD candidate -- that is unavoidable, since adjudicating them is the task. The judgement being tested is the job-vs-symptom one, not 'guess the verdict'.",
-    "5. Freeze raw agreement (count of rows where reviewer1 and reviewer2 match) BEFORE any discussion. Then adjudicate disagreements together into adjudicated_answer.",
-    "6. Never overwrite reviewer1/reviewer2 -- the independent answers must stay visible.",
-    "7. Write notes on anything not obvious. Those notes become the live-defense answer for that row."
+    "5. Section A contains CONTROL ROWS: at least one row is a pairing the current pipeline does NOT classify as MISUNDERSTOOD. Which one is withheld -- answer every row identically and do not go looking. A control answered 'neither' or 'job' is the sheet working: it means a human independently reached the same conclusion the code did. A control answered 'symptom_only' is a real signal that the gate is now too strict, which is worth more than a clean sheet.",
+    "6. Freeze raw agreement (count of rows where reviewer1 and reviewer2 match) BEFORE any discussion. Then adjudicate disagreements together into adjudicated_answer.",
+    "7. Never overwrite reviewer1/reviewer2 -- the independent answers must stay visible.",
+    "8. Write notes on anything not obvious. Those notes become the live-defense answer for that row."
   ],
   "reading_the_answers": {
     "job": "The item addresses the underlying job. Then this is NOT a MISUNDERSTOOD -- it is closer to COVERED or UNDER-PRIORITIZED.",
@@ -140,5 +141,11 @@
       "examples/demo synthetic ExamplePress fixture (committed)"
     ],
     "deliberately_not_mapped_to_rows": "Which row came from which run is withheld on purpose -- knowing a row is from the engineered fixture would anchor a reviewer toward accepting it. Whoever ingests the filled sheet can recover the mapping from the gap_ids in the artifacts."
+  },
+  "current_verdict_state": {
+    "verified": "2026-08-01, re-run against current main after the lead's REQ-E-03 coverage-margin fix",
+    "real_wordpress_corpus": "1 MISUNDERSTOOD (was 2 before the fix; the second is now UNDER-PRIORITIZED)",
+    "why_the_sheet_still_has_3_rows": "One row is retained as a control precisely because the pipeline reclassified it. Adjudicating it costs a reviewer two minutes and independently validates -- or challenges -- the fix. Removing it would leave only rows the code already agrees with, which tests nothing.",
+    "note_for_the_deck": "The deck and docs/MISUNDERSTOOD_REVIEW.md (block-d's lane) still say 2 -- see REQ-E-02."
   }
 }
