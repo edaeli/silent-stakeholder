@@ -10,21 +10,24 @@ find out what you did, because nobody sees your branch until a merge train.
 and an external audit caught it. Three P0 items in this lane remain open, and one
 of the earlier "fixes" was a regression. Corrected below.
 
-Open in this lane:
+Both audit P0s in this lane are now **closed**; one smaller item remains.
 
-1. **`src.run demo` still only copies** (`src/run.py:159`, `_copy_demo` is
-   `shutil.copyfile`). `examples/regenerate_demo.py` exists and does run the real
-   pipeline, but the release command does not, so two runs are byte-identical and
-   reproducibility checks pass **vacuously** while stale code/config hashes
-   survive.
-2. **Manifest records intent, not outcome** (`src/run.py`). It stores which LLM
-   backend was *configured*, not what happened. A run whose every Gemini call
-   fails still reads as model-backed. This is not hypothetical — it is exactly
-   the failure mode hit on 2026-07-31 (see REQ-D-01). Needs observed calls,
-   cache hits, retries, failures, and a Gemini-vs-offline need split.
-3. Six `unsafe_allow_html=True` uses remain in `app.py`. All are static page
-   chrome with no model or user content, so they are safe today, but they are a
-   standing invitation to interpolate untrusted text later.
+1. ~~`src.run demo` only copies~~ — **fixed.** `demo` now runs `analyze` over the
+   committed synthetic inputs. Two genuine regenerations are byte-identical apart
+   from `generated_at`, and the manifest's `pipeline_config_sha256` /
+   `inference_contract_sha256` now match the checked-out code (verified).
+   `--copy-only` retains the old behaviour, labelled as meaningless for
+   reproducibility. `examples/demo/` regenerated at `bfb5613`.
+2. ~~Manifest records intent, not outcome~~ — **fixed.** New `llm_observed`
+   block reports measured `calls / cache_hits / retries / failures / tokens` plus
+   a `status`: `not_requested`, `requested_but_no_calls`, `partial`, or `ok`.
+   `requested_but_no_calls` is the silent-fallback case — Gemini configured,
+   nothing succeeded, need text actually from offline frames. Manifest also
+   records `code_version` (git SHA) and `embedding.requested_backend` alongside
+   the actual class.
+3. **Still open:** six `unsafe_allow_html=True` uses in `app.py`. All are static
+   page chrome carrying no model or user content, so they are safe today, but
+   they are a standing invitation to interpolate untrusted text later.
 
 ## Done
 

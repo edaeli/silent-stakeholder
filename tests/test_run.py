@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,6 +12,7 @@ from src.run import (
     PipelineError,
     _artifact_scope,
     _calibration_labels,
+    _observed_llm,
     _rank_uncalibrated,
     doctor,
     main,
@@ -24,6 +26,61 @@ def test_demo_copies_self_describing_artifacts(tmp_path: Path) -> None:
     gaps = json.loads((tmp_path / "top_gaps.json").read_text(encoding="utf-8"))
     assert manifest["mode"] == "demo_fixture"
     assert gaps["mode"] == "demo_fixture"
+
+
+def test_demo_regenerates_through_the_pipeline_not_a_copy(tmp_path: Path) -> None:
+    """`demo` must run the pipeline, or reproducibility passes vacuously.
+
+    When the command only copied the fixture, two "runs" were byte-identical
+    because neither ran anything, so stale code and config hashes survived every
+    check. The manifest's hashes must describe the checked-out code.
+    """
+
+    assert main(["demo", "--out-dir", str(tmp_path)]) == 0
+    manifest = json.loads((tmp_path / "run_manifest.json").read_text(encoding="utf-8"))
+
+    repro = manifest["reproducibility"]
+    expected_config = hashlib.sha256((ROOT / "config" / "pipeline.json").read_bytes()).hexdigest()
+    assert repro["pipeline_config_sha256"] == expected_config
+
+    digest = hashlib.sha256()
+    for name in sorted(repro["inference_contract_files"]):
+        # _combined_sha256 hashes the ROOT-relative path, not the absolute one.
+        digest.update(name.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update((ROOT / name).read_bytes())
+        digest.update(b"\0")
+    assert repro["inference_contract_sha256"] == digest.hexdigest()
+
+    # Derived artifacts only exist if a pipeline actually ran.
+    assert (tmp_path / "needs.json").exists()
+    assert (tmp_path / "verification.json").exists()
+
+
+def test_manifest_records_observed_llm_outcome_not_just_intent() -> None:
+    """A configured run whose every call fails must not read as model-backed."""
+
+    class _Stats:
+        def __init__(self, **counts: int) -> None:
+            self._counts = counts
+
+        def as_dict(self) -> dict[str, int]:
+            return dict(self._counts)
+
+    class _Client:
+        def __init__(self, **counts: int) -> None:
+            self.stats = _Stats(**counts)
+
+    assert _observed_llm(None, use_llm=False)["status"] == "not_requested"
+    # The silent-fallback case: Gemini requested, nothing succeeded, needs came
+    # from the offline frames instead.
+    assert _observed_llm(_Client(calls=0, failures=0), use_llm=True)["status"] == (
+        "requested_but_no_calls"
+    )
+    assert _observed_llm(_Client(calls=9, failures=2), use_llm=True)["status"] == "partial"
+    observed = _observed_llm(_Client(calls=9, failures=0, cache_hits=3), use_llm=True)
+    assert observed["status"] == "ok"
+    assert observed["cache_hits"] == 3
 
 
 def test_shipped_demo_fixture_validates_against_the_gap_model() -> None:
