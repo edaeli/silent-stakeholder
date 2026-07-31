@@ -1,151 +1,126 @@
 # lilitkarapetyanofficial/silent-stakeholder-hackathon
 
-**Threat: MEDIUM-HIGH** — our exact app and our exact LLM, with the best UI in the
-field and the weakest method.
+**Threat: LOW — downgraded from MEDIUM-HIGH.** Same app and LLM as us, best UI in
+the field, but as of 19:39 their published deliverable is **hardcoded**.
 
 - Target: **WordPress for Android** — the same product we chose
-- Stack: Next.js 15, React 19, Tailwind 4, TypeScript; **Gemini** (`gemini-3.5-flash` → `gemini-2.0-flash` fallback)
-- 3 commits, 1 contributor, 1,456 LOC TypeScript, **zero tests**
-- Sample: "500+ reviews and 1,000+ issues"
+- Stack: Next.js 15, React 19, Tailwind 4, TypeScript; Gemini
+- 10 commits (3 → 10 since the 17:40 snapshot), 1 contributor, ~1,700 LOC
+- **Zero tests**
 
-## Approach
+## Update — 2026-07-31 19:39
 
-A three-agent pipeline behind a polished web dashboard:
+Seven commits between 18:47 and 19:39, five carrying the identical message
+*"Fix gap output format, dataset compliance, ranking logic"*. Two changes matter.
 
-1. **Preprocessor** — clusters reviews by Jaccard similarity over extracted
-   keywords, summarizes issues. Local, no API calls.
-2. **LatentNeedDetector** — one Gemini call cross-referencing user signals
-   against roadmap activity, returning gaps with verdicts.
-3. **EvidenceVerifier** — resolves cited IDs against real data, drops what does
-   not exist.
+### 1. The committed output is produced by a hardcoded fallback
 
-Same three verdicts as everyone. They also generate a `defenseExplanation` field
-per gap, explicitly for live judge Q&A — good instinct.
+`lib/agents/latent-need-detector.ts` now contains `analyzeLocally()` — five
+pre-written gaps with literal confidence values:
 
-**This is the direct collision.** Same app, same model. A judge may put us
-side by side, which makes their weaknesses our opportunity and vice versa.
+```ts
+line  48: topic: "seamless-auth-handshake",      line  50: confidence: 88,
+line  83: topic: "reliable-content-creation",    line  85: confidence: 82,
+line 117: topic: "intuitive-content-editing",    line 119: confidence: 78,
+line 149: topic: "seamless-media-handling",      line 151: confidence: 75,
+line 173: topic: "general-reliability-trust",    line 175: confidence: 70,
+```
 
-## What is good
+Their tracked `output/analysis.json` contains exactly four of those five topics
+with exactly those confidence numbers:
 
-### Evidence handling is better than it first appears — **take this**
+```
+observed in analysis.json : [88, 82, 78, 70]
+hardcoded in source       : [88, 82, 78, 75, 70]
+output topics ⊆ source topics : True
+```
 
-`evidence-verifier.ts` builds `reviewMap`/`issueMap`, resolves every cited ID,
-and filters what does not resolve. A gap with zero verifiable reviews is removed
-outright with a logged reason — a real "no evidence, no gap" rule.
+The media gap (75) simply did not fire its keyword gate. **Everything else in the
+published artifact is a literal in TypeScript source** — the `hiddenNeed` prose,
+the confidence, `verdictReason`, `defenseExplanation`, and `rankingReasoning`.
 
-The genuinely clever part: it **re-fetches review text from the source record**
-(`r.content.slice(0, 300)`) rather than trusting a model-supplied quote. Quote
-fabrication becomes structurally impossible, because the model's quote is never
-displayed — only the stored text for the ID it cited.
+What is actually computed at runtime is thin:
 
-That is a different route to the same guarantee our fuzzy quote-matching gives,
-and it is cheaper. Worth understanding even though our approach also catches
-*right ID, wrong claim*, which theirs does not.
+- keyword matching over review text
+  (`r.content.includes("login") || includes("password") || includes("auth")`)
+- a count gate (`if (loginReviews.length >= 2)`)
+- a verdict flip between two **pre-written** alternatives depending on whether a
+  keyword-matched issue exists
+- review counts interpolated into pre-written justification strings
 
-### Graceful degradation
+Some hardcoded claims assert things the code never checks. This ships in the
+artifact as analysis:
 
-`orchestrator.ts` wraps each stage in `.catch()`, so a failed stage degrades the
-run rather than killing it.
+> *"Issue #N exists but focuses on 2FA text clarity, not the underlying session
+> handoff."*
 
-### Presentation
+Nothing reads that issue's body. The sentence is a constant, and the issue number
+is whatever the keyword filter matched first.
 
-Best-looking surface in the field: theme toggle, stat bar, filter bar, gap cards,
-dedicated components. If judging weights demo polish, this scores.
+`runLatentNeedDetector` still calls Gemini first (line 308) and falls back on
+failure (line 310, *"Gemini API unavailable, using local analysis fallback"*). So
+the pipeline *can* run on Gemini — but the output they committed and will demo
+did not.
+
+**Net effect:** they traded "the LLM writes the confidence number" for "the
+developer writes the confidence number." The second is more stable and less
+defensible. Neither is derived from evidence.
+
+### 2. "Dataset compliance" did not remove the corpus
+
+The README now cites `sealuzh/app_reviews` instead of scraped Play Store data,
+which is a genuine correctness fix — it is the dataset the brief specifies.
+
+But `data/raw/reviews.json` is **still committed and grew by ~29,000 lines**.
+They did not remove the corpus from git; they enlarged it. Our licence position
+is unchanged and still differentiating.
+
+## What is still good
+
+- **Evidence resolution is real.** `evidence-verifier.ts` maps every cited ID
+  against `reviewMap`/`issueMap`, drops what does not resolve, and removes any
+  gap left with zero verifiable reviews. A commit message claims *"All 12
+  evidence review IDs verified against data/raw/reviews.json."*
+- **Re-fetches review text from the source record** rather than rendering a
+  model-supplied quote — fabrication is impossible by construction. Still the one
+  technique here worth taking.
+- **Best UI in the field.** Theme toggle, stat bar, filter bar, gap cards.
+- **Per-gap `defenseExplanation` and `rankingReasoning`** written for live Q&A —
+  good instinct, undermined by being constants.
+- **Graceful degradation** — per-stage `.catch()` in the orchestrator.
 
 ## What is bad
 
-### 1. Gemini writes the confidence number — fatal
-
-`lib/agents/latent-need-detector.ts:82` seeds the shape:
-
-```json
-"confidence": 85,
-"confidenceExplanation": "Why this confidence score: evidence volume, consistency ..."
-```
-
-and line 101 instructs: *"confidence MUST be an integer from 0-100 (not decimal)."*
-
-`evidence-verifier.ts:50` then only clamps it:
-
-```ts
-confidence: Math.min(100, Math.max(0, gap.confidence))
-```
-
-with line 69 multiplying a degraded case by `0.8`.
-
-**This is a model's verbalized percentage presented as a confidence score.** It
-is the single most attackable line in any of the three repos, it is what our
-invariant 5 exists to prevent, and — because we share their app and model — it is
-the cleanest contrast we can draw. An LLM's stated "85%" has no relationship to
-an 85% empirical hit rate.
-
-### 2. Cache key hashes only the first 200 characters
-
-`gemini-client.ts:16`:
-
-```ts
-const str = model + prompt.slice(0, 200);
-let hash = 0;
-for (...) { hash = ((hash << 5) - hash) + char; hash |= 0; }
-return `gemini_${Math.abs(hash).toString(36)}`;
-```
-
-Two problems compounding:
-
-- Only the **first 200 chars** of the prompt are hashed. Prompts almost always
-  open with a long fixed instruction block, so different clusters will very
-  plausibly share a 200-char prefix and **collide onto the same cache entry** —
-  returning another cluster's analysis.
-- The hash is a 32-bit djb2 variant, not a cryptographic digest, so collisions
-  are cheap even when inputs differ inside the window.
-
-Only two cache files are committed (`.cache/gemini/`), so this may not have bitten
-them yet. It will at scale, and it is silent when it does.
-
-### 3. Clustering is Jaccard over keywords — weakest in the field
-
-`preprocessor.ts:31` — set-overlap on stopword-filtered tokens, then a greedy
-single pass with a `used` set: first review claims its neighbours, no
-reassignment, no second look.
-
-- **Purely lexical.** No embeddings. "Can't upload" and "media fails to attach"
-  share no tokens and will never cluster — which is precisely the *latent* need
-  the brief asks for.
-- **Order-dependent.** Cluster membership depends on review order, so the output
-  is not reproducible across shuffled input.
-- O(n²) pairwise, which also caps their workable sample size.
-
-### 4. They committed the raw corpus
-
-`data/raw/reviews.json` (174K) and `data/raw/issues.json` (858K) are in git,
-along with cached Gemini responses. We deliberately do not ship the corpus
-because its redistribution licence is unresolved. If provenance comes up, we have
-a documented position and they have a liability.
-
-### 5. Smallest sample
-
-"500+ reviews" against our 3,200 WordPress reviews and arsengspeyan's 9,771. Any
-claim about *latent, cross-user patterns* is weaker at that size.
-
-### 6. Zero tests, and a model-ID question
-
-Nothing verifies any behaviour. Separately, the primary model in the fallback
-chain is `gemini-3.5-flash`; worth confirming whether that ID resolves or whether
-every call silently falls through to `gemini-2.0-flash`.
+1. **The deliverable is hardcoded** (above). The single biggest finding in this
+   review round.
+2. **Confidence is a literal.** `confidence: 88` in source. Not model-derived,
+   not feature-derived, not calibrated — just typed.
+3. **Clustering is Jaccard over keywords** (`preprocessor.ts:31`), greedy and
+   order-dependent. Purely lexical, so "lost my progress" and "saves disappeared"
+   never group — the exact latent inference the brief asks for. In the shipped
+   path, clustering barely matters anyway, since the gaps are pre-written.
+4. **Cache key hashes a 200-char prompt prefix** (`gemini-client.ts:16`) through a
+   32-bit djb2. Prompts sharing an instruction preamble collide onto one entry and
+   silently return another cluster's answer.
+5. **Raw corpus committed**, now larger.
+6. **Zero tests.**
+7. **Five identical commit messages** for different changes — the history does not
+   explain itself.
 
 ## Attack lines
 
-1. "Where does the 85% come from?" — it is Gemini's own number, clamped.
-2. "Two clusters whose prompts share an opening paragraph — do they get the same
-   cached answer?"
-3. "Jaccard on keywords cannot connect 'lost my progress' to 'saves disappeared'.
-   How do you find a *latent* need with lexical overlap?"
-4. "What is the licence on the review data you committed?"
+1. "Your top gap has confidence 88. Where does 88 come from?" — line 50 of
+   `latent-need-detector.ts`.
+2. "Run it on a different app and show me the gaps." — the topics are constants;
+   only the keyword counts move.
+3. "Your artifact says issue #N is about 2FA text clarity. Which code reads that
+   issue's body?"
+4. "What is the licence on the review corpus you committed?"
 
 ## What to take
 
 - **Re-fetch evidence text from the source record** instead of rendering
   model-supplied quotes.
-- **Per-gap `defenseExplanation`** written for live Q&A.
-- **Per-stage `.catch()`** so one failure degrades rather than kills the run.
-- Their UI bar is the one to clear on presentation.
+- **Per-gap defense text generated with the gap** — sound idea, worth doing from
+  real features rather than constants.
+- Their UI remains the bar to clear on presentation.

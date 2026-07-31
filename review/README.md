@@ -3,15 +3,25 @@
 Per-repo teardowns of the other Silent Stakeholder hackathon entries — approach,
 techniques, skill level, and what is worth taking or avoiding.
 
-**Snapshot:** 2026-07-31 ~17:40 +04
+**Snapshot:** 2026-07-31 ~19:45 +04 (second pass)
 **Hackathon window:** 2026-07-31 11:40 → 2026-08-01 12:00
 
 | File | Repo | Target | Threat |
 |---|---|---|---|
 | [arsengspeyan.md](arsengspeyan.md) | `arsengspeyan/Silent-Stakeholder` | PPSSPP | **High** |
-| [lilit.md](lilit.md) | `lilitkarapetyanofficial/silent-stakeholder-hackathon` | **WordPress Android** | **Medium-high** |
+| [lilit.md](lilit.md) | `lilitkarapetyanofficial/silent-stakeholder-hackathon` | **WordPress Android** | Low ↓ |
 | [nshany.md](nshany.md) | `nshany/silent-stakeholder` | any repo | Low |
 | [TECHNIQUES.md](TECHNIQUES.md) | — | cross-cutting catalogue | — |
+
+## Movement since 17:40
+
+- **lilit: downgraded MEDIUM-HIGH → LOW.** 3 → 10 commits, but their tracked
+  `output/analysis.json` is produced by a hardcoded fallback: five pre-written
+  gaps with literal confidence values (88/82/78/75/70) in
+  `latent-need-detector.ts`. Output topics are a strict subset of the source
+  constants. Corpus still committed, and now ~29k lines larger.
+- **arsengspeyan: unchanged since 17:28** (~2h). Still the top threat.
+- **nshany: unchanged since 12:41** (~7h). Effectively stalled.
 
 The narrative comparison lives in [`../docs/COMPETITOR_REVIEW.md`](../docs/COMPETITOR_REVIEW.md).
 These files are the detailed backing.
