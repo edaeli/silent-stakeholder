@@ -3,85 +3,603 @@
   "mode": "demo_fixture",
   "gaps": [
     {
-      "rank": 1,
-      "need_id": "N000001",
-      "latent_need": "Trustworthy offline-first drafting",
-      "jtbd": "When connectivity is intermittent, preserve every edit so I can capture work now and publish later.",
-      "symptom": "Draft changes disappear across network transitions.",
-      "kano_class": "basic",
-      "verdict": "MISUNDERSTOOD",
-      "matched_roadmap_id": "R000001",
-      "opportunity_score": 17.4,
-      "confidence": 0.82,
-      "confidence_kind": "uncalibrated_score",
-      "rank_score": 14.268,
-      "supporting_signal_ids": ["S000001", "S000002", "S000003"],
+      "calibrated_confidence": null,
+      "critique": "DEFENSIBLE",
       "evidence": {
-        "signal_ids": ["S000001", "S000002", "S000003"],
         "quotes": [
-          {"id": "S000001", "span": "Drafts disappear when I lose signal on the train"},
-          {"id": "S000002", "span": "start posts offline at a customer site and safely publish later"}
+          {
+            "end": 76,
+            "id": "S000009",
+            "span": "My draft disappeared after the editor tried to sync a page I had just saved.",
+            "start": 0
+          },
+          {
+            "end": 75,
+            "id": "S000010",
+            "span": "Edits to a long post do not save and the draft reverts to an older version.",
+            "start": 0
+          },
+          {
+            "end": 72,
+            "id": "S000011",
+            "span": "The editor lost a page when it tried to publish and then failed to sync.",
+            "start": 0
+          },
+          {
+            "end": 81,
+            "id": "S000012",
+            "span": "Drafts saved on the train never sync, so the post is gone when I open the editor.",
+            "start": 0
+          },
+          {
+            "end": 74,
+            "id": "S000013",
+            "span": "I publish a post and the editor silently drops the last paragraph I saved.",
+            "start": 0
+          },
+          {
+            "end": 72,
+            "id": "S000014",
+            "span": "Every long draft I edit fails to save and I retype the whole page again.",
+            "start": 0
+          },
+          {
+            "end": 78,
+            "id": "S000015",
+            "span": "I run multiple blogs and the dashboard constantly forgets which site I picked.",
+            "start": 0
+          },
+          {
+            "end": 75,
+            "id": "S000017",
+            "span": "The site switcher resets to the wrong blog every time I open the dashboard.",
+            "start": 0
+          }
+        ],
+        "signal_ids": [
+          "S000009",
+          "S000010",
+          "S000011",
+          "S000012",
+          "S000013",
+          "S000014",
+          "S000015",
+          "S000017"
         ]
       },
-      "confidence_features": {
-        "volume": 0.78,
-        "sentiment_intensity": 0.9,
-        "consistency": 0.86,
-        "method_agreement": 0.75
+      "features": {
+        "agree": 0.75,
+        "cons": 0.9,
+        "div": 0.0,
+        "rec": 0.916134,
+        "selfc": 0.5,
+        "sent": 0.557604,
+        "vol": 0.721698
       },
-      "critique": "DEFENSIBLE"
-    },
-    {
-      "rank": 2,
-      "need_id": "N000002",
-      "latent_need": "Unambiguous multi-site workspace identity",
-      "jtbd": "When managing several customer sites, make the active site unmistakable before I change or publish content.",
-      "symptom": "Users act in the wrong site after switching.",
+      "id": "G46ba0d497835",
+      "jtbd": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.",
       "kano_class": "basic",
-      "verdict": "UNDER_PRIORITIZED",
+      "latent_need": "Lossless drafting and publishing",
+      "latent_similarity": 0.572854,
       "matched_roadmap_id": "R000002",
-      "opportunity_score": 15.8,
-      "confidence": 0.74,
-      "confidence_kind": "uncalibrated_score",
-      "rank_score": 11.692,
-      "supporting_signal_ids": ["S000004", "S000005"],
-      "evidence": {
-        "signal_ids": ["S000004", "S000005"],
-        "quotes": [{"id": "S000004", "span": "too easy to publish to the wrong account"}]
+      "metadata": {
+        "adjudication": "deterministic",
+        "as_of": "2026-07-31T12:00:00+00:00",
+        "calibrator": null,
+        "confidence_fusion": "analytic-only",
+        "confidence_status": "uncalibrated_evidence_score_not_probability",
+        "evidence_score": 0.650604633592,
+        "framing": {
+          "candidate_pool": 5,
+          "coverage_threshold": 0.5,
+          "eligible": true,
+          "job_coverage": 1.0,
+          "job_item_id": "R000002",
+          "job_item_index": 1,
+          "job_matched_terms": [
+            "edit",
+            "preserve",
+            "transition",
+            "acros"
+          ],
+          "job_missing_terms": [],
+          "job_probe": [
+            "edit",
+            "preserve",
+            "transition",
+            "acros"
+          ],
+          "misunderstood": false,
+          "probe_size": 4,
+          "rationale": "symptom coverage 21% (1/4 terms), job coverage 100% (4/4); no one-sided majority at the 50% cutoff",
+          "symptom_coverage": 0.214566,
+          "symptom_item_id": "R000002",
+          "symptom_item_index": 1,
+          "symptom_matched_terms": [
+            "page"
+          ],
+          "symptom_missing_terms": [
+            "chang",
+            "save",
+            "fail"
+          ],
+          "symptom_probe": [
+            "chang",
+            "save",
+            "fail",
+            "page"
+          ]
+        },
+        "priority_is_low": true,
+        "priority_reasons": [
+          "ingest priority metadata marks the item low",
+          "priority tier is backlog",
+          "priority score is at most 0.35",
+          "no committed release milestone"
+        ],
+        "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+        "public_planning_state": "ACKNOWLEDGED_UNSCHEDULED",
+        "rank_basis": "uncalibrated_evidence_score_not_probability",
+        "rationale": "best roadmap match is explicitly or implicitly low priority",
+        "raw_confidence": 0.650604633592,
+        "temporal_scope": {
+          "as_of": "2026-07-31T12:00:00+00:00",
+          "evidence_end": "2026-06-15T09:00:00+00:00",
+          "evidence_start": "2026-06-15T09:00:00+00:00"
+        },
+        "thresholds": {
+          "candidate_pool": 10,
+          "framing_coverage": 0.5,
+          "high": 0.62,
+          "low": 0.38,
+          "min_probe_terms": 3
+        },
+        "verification": {
+          "issues": [],
+          "quote_count": 8,
+          "valid": true,
+          "valid_quote_count": 8
+        }
       },
-      "confidence_features": {
-        "volume": 0.61,
-        "sentiment_intensity": 0.72,
-        "consistency": 0.9,
-        "method_agreement": 0.75
-      },
-      "critique": "DEFENSIBLE"
+      "need_id": "N47542cc7e2b9",
+      "opportunity_score": 14.090103,
+      "rank": 1,
+      "rank_score": 9.167086,
+      "similarity": 0.689827,
+      "symptom_similarity": 0.166458,
+      "verdict": "UNDER-PRIORITIZED",
+      "why_rank": "priority proxy 14.09 \u00d7 evidence score 0.651 = 9.167; not a probability"
     },
     {
-      "rank": 3,
-      "need_id": "N000003",
-      "latent_need": "Recoverable background media workflows",
-      "jtbd": "When uploading a batch of field photos, continue writing and recover individual failures without restarting.",
-      "symptom": "Batch uploads block editing and restart after failure.",
-      "kano_class": "performance",
-      "verdict": "MISUNDERSTOOD",
-      "matched_roadmap_id": "R000003",
-      "opportunity_score": 14.9,
-      "confidence": 0.77,
-      "confidence_kind": "uncalibrated_score",
-      "rank_score": 11.473,
-      "supporting_signal_ids": ["S000006", "S000007", "S000008"],
+      "calibrated_confidence": null,
+      "critique": "DEFENSIBLE",
       "evidence": {
-        "signal_ids": ["S000006", "S000007", "S000008"],
-        "quotes": [{"id": "S000007", "span": "restart the whole upload after a long wait"}]
+        "quotes": [
+          {
+            "end": 82,
+            "id": "S000001",
+            "span": "Every photo upload stalls halfway and I must start the whole gallery upload again.",
+            "start": 0
+          },
+          {
+            "end": 74,
+            "id": "S000003",
+            "span": "The media upload queue freezes and I cannot upload any more photos at all.",
+            "start": 0
+          },
+          {
+            "end": 77,
+            "id": "S000004",
+            "span": "If one picture in a gallery upload fails, the entire batch of images is lost.",
+            "start": 0
+          },
+          {
+            "end": 73,
+            "id": "S000005",
+            "span": "Photo uploads stall on hotel wifi with no way to resume the media upload.",
+            "start": 0
+          },
+          {
+            "end": 74,
+            "id": "S000006",
+            "span": "Large image uploads freeze the whole app while the gallery uploads photos.",
+            "start": 0
+          },
+          {
+            "end": 75,
+            "id": "S000007",
+            "span": "The upload queue for photos and images stalls at ninety percent every time.",
+            "start": 0
+          }
+        ],
+        "roadmap_quote": {
+          "id": "R000001",
+          "span": "Show an error banner when uploads fail or stall and block the publishing workflow."
+        },
+        "signal_ids": [
+          "S000001",
+          "S000003",
+          "S000004",
+          "S000005",
+          "S000006",
+          "S000007"
+        ]
       },
-      "confidence_features": {
-        "volume": 0.78,
-        "sentiment_intensity": 0.76,
-        "consistency": 0.81,
-        "method_agreement": 0.75
+      "features": {
+        "agree": 0.75,
+        "cons": 0.875,
+        "div": 0.0,
+        "rec": 0.916134,
+        "selfc": 0.5,
+        "sent": 0.499028,
+        "vol": 0.639151
       },
-      "critique": "DEFENSIBLE"
+      "id": "Ga2525612f63f",
+      "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
+      "kano_class": "basic",
+      "latent_need": "Recoverable media uploads",
+      "latent_similarity": 0.329581,
+      "matched_roadmap_id": "R000001",
+      "metadata": {
+        "adjudication": "deterministic",
+        "as_of": "2026-07-31T12:00:00+00:00",
+        "calibrator": null,
+        "confidence_fusion": "analytic-only",
+        "confidence_status": "uncalibrated_evidence_score_not_probability",
+        "evidence_score": 0.625779060503,
+        "framing": {
+          "candidate_pool": 5,
+          "coverage_threshold": 0.5,
+          "eligible": true,
+          "job_coverage": 0.0,
+          "job_item_id": null,
+          "job_item_index": null,
+          "job_matched_terms": [],
+          "job_missing_terms": [
+            "background",
+            "failur",
+            "individual",
+            "recov",
+            "restart"
+          ],
+          "job_probe": [
+            "background",
+            "failur",
+            "individual",
+            "recov",
+            "restart"
+          ],
+          "misunderstood": true,
+          "probe_size": 5,
+          "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides",
+          "symptom_coverage": 1.0,
+          "symptom_item_id": "R000001",
+          "symptom_item_index": 0,
+          "symptom_matched_terms": [
+            "block",
+            "fail",
+            "stall",
+            "workflow",
+            "publish"
+          ],
+          "symptom_missing_terms": [],
+          "symptom_probe": [
+            "block",
+            "fail",
+            "stall",
+            "workflow",
+            "publish"
+          ]
+        },
+        "priority_is_low": false,
+        "priority_reasons": [],
+        "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+        "public_planning_state": "PARTIAL_COVERAGE_HYPOTHESIS",
+        "rank_basis": "uncalibrated_evidence_score_not_probability",
+        "rationale": "roadmap item R000001 covers 5 of 5 terms distinctive to the reported symptom (100% of IDF mass), while no candidate covers a majority of the job's 5 distinctive terms (best 0%); same measure, same 50% cutoff, both sides",
+        "raw_confidence": 0.625779060503,
+        "temporal_scope": {
+          "as_of": "2026-07-31T12:00:00+00:00",
+          "evidence_end": "2026-06-15T09:00:00+00:00",
+          "evidence_start": "2026-06-15T09:00:00+00:00"
+        },
+        "thresholds": {
+          "candidate_pool": 10,
+          "framing_coverage": 0.5,
+          "high": 0.62,
+          "low": 0.38,
+          "min_probe_terms": 3
+        },
+        "verification": {
+          "issues": [],
+          "quote_count": 6,
+          "valid": true,
+          "valid_quote_count": 6
+        }
+      },
+      "need_id": "N7f915d83a416",
+      "opportunity_score": 12.843455,
+      "rank": 2,
+      "rank_score": 8.037165,
+      "similarity": 0.375372,
+      "symptom_similarity": 0.642014,
+      "verdict": "MISUNDERSTOOD",
+      "why_rank": "priority proxy 12.84 \u00d7 evidence score 0.626 = 8.037; not a probability"
+    },
+    {
+      "calibrated_confidence": null,
+      "critique": "DEFENSIBLE",
+      "evidence": {
+        "quotes": [
+          {
+            "end": 73,
+            "id": "S000022",
+            "span": "A notification for a deleted comment appears with no reply option at all.",
+            "start": 0
+          },
+          {
+            "end": 76,
+            "id": "S000023",
+            "span": "Notifications for new comments never open the right comment thread on reply.",
+            "start": 0
+          },
+          {
+            "end": 79,
+            "id": "S000025",
+            "span": "A reply notification opens the wrong comment and I lose the whole conversation.",
+            "start": 0
+          },
+          {
+            "end": 75,
+            "id": "S000026",
+            "span": "Comment replies I send from a notification silently vanish without warning.",
+            "start": 0
+          }
+        ],
+        "signal_ids": [
+          "S000022",
+          "S000023",
+          "S000025",
+          "S000026"
+        ]
+      },
+      "features": {
+        "agree": 0.75,
+        "cons": 0.833333,
+        "div": 0.0,
+        "rec": 0.916134,
+        "selfc": 0.5,
+        "sent": 0.565208,
+        "vol": 0.528634
+      },
+      "id": "G7ace1f8ec566",
+      "jtbd": "When using the product, users need to review and respond to audience activity without losing context.",
+      "kano_class": "basic",
+      "latent_need": "Actionable engagement notifications",
+      "latent_similarity": 0.136214,
+      "matched_roadmap_id": "R000003",
+      "metadata": {
+        "adjudication": "deterministic",
+        "as_of": "2026-07-31T12:00:00+00:00",
+        "calibrator": null,
+        "confidence_fusion": "analytic-only",
+        "confidence_status": "uncalibrated_evidence_score_not_probability",
+        "evidence_score": 0.589516505758,
+        "framing": {
+          "candidate_pool": 5,
+          "coverage_threshold": 0.5,
+          "eligible": true,
+          "job_coverage": 0.0,
+          "job_item_id": null,
+          "job_item_index": null,
+          "job_matched_terms": [],
+          "job_missing_terms": [
+            "activity",
+            "audience",
+            "context",
+            "losing",
+            "respond",
+            "review"
+          ],
+          "job_probe": [
+            "activity",
+            "audience",
+            "context",
+            "losing",
+            "respond",
+            "review"
+          ],
+          "misunderstood": false,
+          "probe_size": 6,
+          "rationale": "symptom coverage 13% (1/6 terms), job coverage 0% (0/6); no one-sided majority at the 50% cutoff",
+          "symptom_coverage": 0.130694,
+          "symptom_item_id": "R000001",
+          "symptom_item_index": 0,
+          "symptom_matched_terms": [
+            "workflow"
+          ],
+          "symptom_missing_terms": [
+            "act",
+            "comment",
+            "hard",
+            "incomplete",
+            "notification"
+          ],
+          "symptom_probe": [
+            "act",
+            "comment",
+            "hard",
+            "incomplete",
+            "notification",
+            "workflow"
+          ]
+        },
+        "priority_is_low": true,
+        "priority_reasons": [
+          "ingest priority metadata marks the item low",
+          "priority tier is backlog",
+          "priority score is at most 0.35",
+          "no committed release milestone"
+        ],
+        "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+        "public_planning_state": "NO_PUBLIC_MATCH",
+        "rank_basis": "uncalibrated_evidence_score_not_probability",
+        "rationale": "best roadmap similarity is below the low threshold",
+        "raw_confidence": 0.589516505758,
+        "temporal_scope": {
+          "as_of": "2026-07-31T12:00:00+00:00",
+          "evidence_end": "2026-06-15T09:00:00+00:00",
+          "evidence_start": "2026-06-15T09:00:00+00:00"
+        },
+        "thresholds": {
+          "candidate_pool": 10,
+          "framing_coverage": 0.5,
+          "high": 0.62,
+          "low": 0.38,
+          "min_probe_terms": 3
+        },
+        "verification": {
+          "issues": [],
+          "quote_count": 4,
+          "valid": true,
+          "valid_quote_count": 4
+        }
+      },
+      "need_id": "N90693415adda",
+      "opportunity_score": 12.920137,
+      "rank": 3,
+      "rank_score": 7.616634,
+      "similarity": 0.133456,
+      "symptom_similarity": 0.110942,
+      "verdict": "IGNORED",
+      "why_rank": "priority proxy 12.92 \u00d7 evidence score 0.590 = 7.617; not a probability"
+    },
+    {
+      "calibrated_confidence": null,
+      "critique": "DEFENSIBLE",
+      "evidence": {
+        "quotes": [
+          {
+            "end": 77,
+            "id": "S000016",
+            "span": "Switching between sites is confusing; the stats shown belong to another blog.",
+            "start": 0
+          },
+          {
+            "end": 75,
+            "id": "S000018",
+            "span": "Managing multiple sites is painful because the dashboard stats never match.",
+            "start": 0
+          },
+          {
+            "end": 73,
+            "id": "S000020",
+            "span": "The dashboard for multiple sites mixes up which blog the stats belong to.",
+            "start": 0
+          }
+        ],
+        "signal_ids": [
+          "S000016",
+          "S000018",
+          "S000020"
+        ]
+      },
+      "features": {
+        "agree": 0.75,
+        "cons": 0.8,
+        "div": 0.0,
+        "rec": 0.916134,
+        "selfc": 0.5,
+        "sent": 0.461111,
+        "vol": 0.45534
+      },
+      "id": "G79bd7e6a3020",
+      "jtbd": "When using the product, users need to identify and manage the correct site before changing content.",
+      "kano_class": "basic",
+      "latent_need": "Unambiguous multi-site management",
+      "latent_similarity": 0.224142,
+      "matched_roadmap_id": "R000001",
+      "metadata": {
+        "adjudication": "deterministic",
+        "as_of": "2026-07-31T12:00:00+00:00",
+        "calibrator": null,
+        "confidence_fusion": "analytic-only",
+        "confidence_status": "uncalibrated_evidence_score_not_probability",
+        "evidence_score": 0.563490417515,
+        "framing": {
+          "candidate_pool": 5,
+          "coverage_threshold": 0.5,
+          "eligible": true,
+          "job_coverage": 0.0,
+          "job_item_id": null,
+          "job_item_index": null,
+          "job_matched_terms": [],
+          "job_missing_terms": [
+            "chang",
+            "content",
+            "correct",
+            "identify"
+          ],
+          "job_probe": [
+            "chang",
+            "content",
+            "correct",
+            "identify"
+          ],
+          "misunderstood": false,
+          "probe_size": 4,
+          "rationale": "symptom coverage 0% (0/4 terms), job coverage 0% (0/4); no one-sided majority at the 50% cutoff",
+          "symptom_coverage": 0.0,
+          "symptom_item_id": null,
+          "symptom_item_index": null,
+          "symptom_matched_terms": [],
+          "symptom_missing_terms": [
+            "ambiguou",
+            "management",
+            "selection",
+            "unreliable"
+          ],
+          "symptom_probe": [
+            "ambiguou",
+            "management",
+            "selection",
+            "unreliable"
+          ]
+        },
+        "priority_is_low": false,
+        "priority_reasons": [],
+        "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
+        "public_planning_state": "NO_PUBLIC_MATCH",
+        "rank_basis": "uncalibrated_evidence_score_not_probability",
+        "rationale": "best roadmap similarity is below the low threshold",
+        "raw_confidence": 0.563490417515,
+        "temporal_scope": {
+          "as_of": "2026-07-31T12:00:00+00:00",
+          "evidence_end": "2026-06-15T09:00:00+00:00",
+          "evidence_start": "2026-06-15T09:00:00+00:00"
+        },
+        "thresholds": {
+          "candidate_pool": 10,
+          "framing_coverage": 0.5,
+          "high": 0.62,
+          "low": 0.38,
+          "min_probe_terms": 3
+        },
+        "verification": {
+          "issues": [],
+          "quote_count": 3,
+          "valid": true,
+          "valid_quote_count": 3
+        }
+      },
+      "need_id": "N58f567a6f118",
+      "opportunity_score": 11.003847,
+      "rank": 4,
+      "rank_score": 6.200562,
+      "similarity": 0.192721,
+      "symptom_similarity": 0.088728,
+      "verdict": "IGNORED",
+      "why_rank": "priority proxy 11.00 \u00d7 evidence score 0.563 = 6.201; not a probability"
     }
   ]
 }

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from src.run import (
+    ROOT,
     PipelineError,
     _artifact_scope,
     _calibration_labels,
@@ -14,6 +15,7 @@ from src.run import (
     doctor,
     main,
 )
+from src.schema import Gap, GapVerdict
 
 
 def test_demo_copies_self_describing_artifacts(tmp_path: Path) -> None:
@@ -22,6 +24,38 @@ def test_demo_copies_self_describing_artifacts(tmp_path: Path) -> None:
     gaps = json.loads((tmp_path / "top_gaps.json").read_text(encoding="utf-8"))
     assert manifest["mode"] == "demo_fixture"
     assert gaps["mode"] == "demo_fixture"
+
+
+def test_shipped_demo_fixture_validates_against_the_gap_model() -> None:
+    """The fixture must be something the pipeline could actually emit.
+
+    A hand-edited fixture once shipped claiming a MISUNDERSTOOD verdict with an
+    obsolete field set, and the whole suite stayed green because nothing
+    validated it. Regenerate with ``python -m examples.regenerate_demo``; never
+    hand-edit it back into passing.
+    """
+
+    fixture = ROOT / "examples" / "demo" / "top_gaps.json"
+    payload = json.loads(fixture.read_text(encoding="utf-8"))
+    rows = payload["gaps"] if isinstance(payload, dict) else payload
+    assert rows, "demo fixture has no ranked gaps"
+    for row in rows:
+        Gap.model_validate(row)
+        assert row["verdict"] in {v.value for v in GapVerdict}
+
+
+def test_demo_fixture_evidence_ids_resolve_to_shipped_signals() -> None:
+    """Every cited ID must exist in the fixture's own signals.json."""
+
+    demo = ROOT / "examples" / "demo"
+    signals = json.loads((demo / "signals.json").read_text(encoding="utf-8"))
+    known = {row["id"] for row in signals["signals"]}
+    payload = json.loads((demo / "top_gaps.json").read_text(encoding="utf-8"))
+    rows = payload["gaps"] if isinstance(payload, dict) else payload
+    for row in rows:
+        cited = set(row.get("evidence", {}).get("signal_ids", []))
+        assert cited, f"gap {row['id']} cites no signals"
+        assert cited <= known, f"gap {row['id']} cites unknown signals: {sorted(cited - known)}"
 
 
 def test_uncalibrated_ranking_is_explicit() -> None:

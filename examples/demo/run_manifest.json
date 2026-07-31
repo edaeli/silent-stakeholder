@@ -1,22 +1,58 @@
 {
-  "schema_version": "1.0",
-  "mode": "demo_fixture",
-  "generated_at": "2026-07-31T00:00:00Z",
-  "scope": {
-    "product": "ExamplePress for Android (synthetic)",
-    "signal_window": "synthetic fixture",
-    "roadmap_snapshot": "synthetic fixture"
-  },
   "calibration": {
     "calibrated": false,
     "label_count": 0,
-    "note": "Scores are uncalibrated and must not be displayed as probabilities."
+    "status": "uncalibrated_evidence_score_not_probability"
   },
-  "sources": [
-    {
-      "name": "Synthetic test fixture",
-      "records": 8
-    }
-  ]
+  "counts": {
+    "candidate_gaps": 4,
+    "needs": 4,
+    "roadmap": 5,
+    "signals": 26,
+    "top_gaps": 4,
+    "verified_gaps": 4
+  },
+  "embedding": {
+    "backend": "HashingEmbedder",
+    "model": null
+  },
+  "generated_at": "2026-07-31T12:34:12.307231+00:00",
+  "inputs": {
+    "roadmap_sha256": "2abcf10304e11f74c848c1efe14687aff2c506664fbf2cb24d168a74ccdc365f",
+    "signals_sha256": "d2579b4667dbbae187fce33c5ed52688929ffbd4f2b3cdd3e0dd601a924a62f1"
+  },
+  "limitations": [
+    "Public GitHub artifacts are not a complete internal roadmap.",
+    "Historical reviews require an explicit temporal interpretation.",
+    "Evidence score is uncalibrated and is not a probability."
+  ],
+  "llm": {
+    "backend": "disabled"
+  },
+  "mode": "demo_fixture",
+  "reproducibility": {
+    "inference_contract_files": [
+      "src/needs.py",
+      "src/gaps.py",
+      "src/verify.py"
+    ],
+    "inference_contract_sha256": "bdeec182eb5d29f71bd453ac46b4e818f2fc82c4b2e51ce37641d1a2672418b2",
+    "pipeline_config_sha256": "e93d3a9dd77cb7d66513cc7434727c3f1d941069e360e826f39e5015888c990f",
+    "random_seed": 42
+  },
+  "schema_version": "1.0",
+  "scope": {
+    "analysis_as_of": "2026-07-31T12:00:00+00:00",
+    "analysis_mode": "exploratory_snapshot",
+    "claim": {
+      "absence_means": "no matching artifact in the inspected public scope",
+      "private_roadmap_observed": false
+    },
+    "evidence_window": {
+      "end": "2026-06-15T09:00:00+00:00",
+      "start": "2026-06-15T09:00:00+00:00"
+    },
+    "public_planning_proxy": true,
+    "product": "ExamplePress for Android (synthetic)"
+  }
 }
-
