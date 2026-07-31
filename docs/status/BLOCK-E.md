@@ -257,6 +257,46 @@ which tests nothing.
 still say 2. The honest line is now *"one MISUNDERSTOOD, and here is why the
 second was removed by a rule we tightened after review found it weak."*
 
+## 🔴 Closed-issue red-team: the headline verdict SURVIVED, and got stronger
+
+Attacked the one MISUNDERSTOOD verdict the pitch now rests on
+(`Ge8ce84f342e3`) at its weakest point: every run used `--github-state open`, so
+closed history was a total blind spot — verified, `roadmap.json` is
+`{'open': 774}`, zero closed. If a closed issue addressed the *job*, the verdict
+was wrong. Full audit: `docs/CLOSED_ISSUE_AUDIT.md`.
+
+**It didn't. The three closest closed issues were all closed WITHOUT being fixed,
+and all three report `state_reason: completed`:**
+
+| issue | `state_reason` | what actually happened |
+|---|---|---|
+| #10187 | `completed` | **"❌ Failed to reproduce"** (recorded in Groundskeeping master #10217) |
+| #5561 | `completed` | labeled **`[Status] Stale`**; body describes the exact unsolved cross-device edit loss |
+| #20166 | `completed` | task checkbox **unticked**; policy is *"discard the local changes"* — opposite of the job |
+
+**And the smoking gun now has a timeline.** #10187 ("Content loss after using the
+web to edit and publish a draft created with the app") was closed as
+unreproducible on **2019-07-26** — and **#10292, our matched open item, was filed
+the same day**, same reproduction steps, re-titled *"**Perceived** content loss
+when users **mistakenly** overwrite."* The misframing is no longer inferred from a
+title; we can show the day the cause was relocated from the system to the user.
+
+Defense upgrade: from *"no matching artifact in the open scope"* (attackable) to
+*"we searched closed history too; the closest three were closed unreproducible,
+stale, and unticked — all flagged `completed` by GitHub."* Every number is a
+public issue a judge can open on their phone.
+
+**Reusable finding → `REQ-E-07`:** `completed` is GitHub's *default* close reason
+and means almost nothing. If ingestion ever moves to `--github-state all` and
+reads it as coverage, these three produce **three false COVERED verdicts on this
+one need**, the gap gets dropped, and the project silently loses its best
+finding — with no trace in the output. Recommended interim: ingest closed issues
+but never let them create COVERED; use them as disclosure only.
+
+Audit limits stated in the doc, not buried: five targeted search queries rather
+than an exhaustive pull, and no release verification (core rate limit was spent).
+So "no closed issue addresses the job" is supported by that search, not proven.
+
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:
   100% adjudication of both real-corpus MISUNDERSTOOD verdicts, blind question
