@@ -594,18 +594,36 @@ class GitHubClient:
         return milestones, issues
 
 
+# `pri <tier>` covers the bracketed `[Pri] High` convention that
+# wordpress-mobile/WordPress-Android actually uses.  Without it we read 234 of
+# 774 open issues as having no stated priority when the maintainers had stated
+# one, and reported issues they marked High as low priority -- a false claim
+# about the reader's own board, which is the worst kind this project can make.
 _LABEL_RULES: tuple[tuple[PriorityTier, tuple[str, ...]], ...] = (
     (
         PriorityTier.CRITICAL,
-        ("p0", "critical", "blocker", "priority: critical", "severity: critical"),
+        (
+            "p0",
+            "critical",
+            "blocker",
+            "priority: critical",
+            "severity: critical",
+            "pri critical",
+        ),
     ),
     (
         PriorityTier.HIGH,
-        ("p1", "high priority", "priority: high", "severity: high"),
+        ("p1", "high priority", "priority: high", "severity: high", "pri high"),
     ),
     (
         PriorityTier.MEDIUM,
-        ("p2", "medium priority", "priority: medium", "severity: medium"),
+        (
+            "p2",
+            "medium priority",
+            "priority: medium",
+            "severity: medium",
+            "pri medium",
+        ),
     ),
     (
         PriorityTier.LOW,
@@ -615,6 +633,7 @@ _LABEL_RULES: tuple[tuple[PriorityTier, tuple[str, ...]], ...] = (
             "low priority",
             "priority: low",
             "severity: low",
+            "pri low",
         ),
     ),
     (
@@ -634,9 +653,13 @@ _BACKLOG_MILESTONE_WORDS = ("future", "backlog", "icebox", "someday", "later")
 
 
 def _label_matches(label: str, rule: str) -> bool:
-    normalized = re.sub(r"[_\-/]+", " ", label.casefold())
+    # Brackets are separators, not characters.  GitHub label taxonomies
+    # routinely namespace with them (`[Pri] High`, `[Type] Bug`), and leaving
+    # them in defeats the `\b` boundary below: `\bpri high\b` cannot match
+    # `[pri] high` because the `]` sits between the two words.
+    normalized = re.sub(r"[_\-/\[\]]+", " ", label.casefold())
     normalized = " ".join(normalized.split())
-    rule_normalized = re.sub(r"[_\-/]+", " ", rule.casefold())
+    rule_normalized = re.sub(r"[_\-/\[\]]+", " ", rule.casefold())
     rule_normalized = " ".join(rule_normalized.split())
     if len(rule_normalized) <= 2:
         return normalized == rule_normalized

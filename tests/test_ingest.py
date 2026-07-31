@@ -208,6 +208,56 @@ def test_priority_old_unmilestoned_issue_is_auditable() -> None:
     assert "open for more than one year" in priority.reasons
 
 
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("[Pri] Critical", PriorityTier.CRITICAL),
+        ("[Pri] High", PriorityTier.HIGH),
+        ("[Pri] Medium", PriorityTier.MEDIUM),
+        ("[Pri] Low", PriorityTier.LOW),
+    ],
+)
+def test_bracketed_priority_labels_are_read(label, expected) -> None:
+    """`[Pri] High` is the convention the target repository actually uses.
+
+    The rules matched `high priority` and `priority: high` but nothing
+    bracketed, and `_label_matches` did not treat `[`/`]` as separators -- so
+    `\\bpri high\\b` could not match `[pri] high`. Measured on the real
+    roadmap, 234 of 774 open issues carry one of these labels and every one
+    was recorded as having no stated priority.
+    """
+
+    priority = derive_priority_metadata(
+        labels=[label, "[Type] Bug"],
+        milestone_title=None,
+        milestone_due=None,
+        created_at=None,
+        state="open",
+        as_of=None,
+    )
+
+    assert priority.tier == expected
+    assert priority.has_explicit_priority
+    assert priority.matched_labels == [label]
+
+
+def test_non_priority_bracketed_labels_stay_unmatched() -> None:
+    """Stripping brackets must not turn every namespaced label into a priority."""
+
+    priority = derive_priority_metadata(
+        labels=["[Type] Bug", "[Feature] Editor", "Accessibility"],
+        milestone_title="7.0",
+        milestone_due=None,
+        created_at=None,
+        state="open",
+        as_of=None,
+    )
+
+    assert priority.tier == PriorityTier.UNSPECIFIED
+    assert not priority.has_explicit_priority
+    assert priority.matched_labels == []
+
+
 def test_offline_run_writes_complete_artifacts(tmp_path) -> None:
     result = run_ingestion(
         reviews_csv=FIXTURES / "reviews.csv",

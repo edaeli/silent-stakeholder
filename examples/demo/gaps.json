@@ -159,6 +159,19 @@
           ]
         },
         "priority_is_low": true,
+        "priority_reason_diagnostics": {
+          "low_priority_items": 2,
+          "low_priority_share": 0.4,
+          "non_discriminating_reasons": [],
+          "note": "2 of 5 roadmap items satisfy at least one low-priority reason, so UNDER-PRIORITIZED is a weak signal on this corpus. Reasons listed in `non_discriminating_reasons` fire on 90%+ of candidates and describe how this repository is run, not this issue. Weigh the explicit priority label and the tier above them.",
+          "reason_firing_rate": {
+            "ingest priority metadata marks the item low": 0.4,
+            "no committed release milestone": 0.4,
+            "priority score is at most 0.35": 0.4,
+            "priority tier is backlog": 0.4
+          },
+          "roadmap_items": 5
+        },
         "priority_reasons": [
           "ingest priority metadata marks the item low",
           "priority tier is backlog",
@@ -405,6 +418,19 @@
           ]
         },
         "priority_is_low": true,
+        "priority_reason_diagnostics": {
+          "low_priority_items": 2,
+          "low_priority_share": 0.4,
+          "non_discriminating_reasons": [],
+          "note": "2 of 5 roadmap items satisfy at least one low-priority reason, so UNDER-PRIORITIZED is a weak signal on this corpus. Reasons listed in `non_discriminating_reasons` fire on 90%+ of candidates and describe how this repository is run, not this issue. Weigh the explicit priority label and the tier above them.",
+          "reason_firing_rate": {
+            "ingest priority metadata marks the item low": 0.4,
+            "no committed release milestone": 0.4,
+            "priority score is at most 0.35": 0.4,
+            "priority tier is backlog": 0.4
+          },
+          "roadmap_items": 5
+        },
         "priority_reasons": [
           "ingest priority metadata marks the item low",
           "priority tier is backlog",
@@ -664,6 +690,19 @@
           ]
         },
         "priority_is_low": false,
+        "priority_reason_diagnostics": {
+          "low_priority_items": 2,
+          "low_priority_share": 0.4,
+          "non_discriminating_reasons": [],
+          "note": "2 of 5 roadmap items satisfy at least one low-priority reason, so UNDER-PRIORITIZED is a weak signal on this corpus. Reasons listed in `non_discriminating_reasons` fire on 90%+ of candidates and describe how this repository is run, not this issue. Weigh the explicit priority label and the tier above them.",
+          "reason_firing_rate": {
+            "ingest priority metadata marks the item low": 0.4,
+            "no committed release milestone": 0.4,
+            "priority score is at most 0.35": 0.4,
+            "priority tier is backlog": 0.4
+          },
+          "roadmap_items": 5
+        },
         "priority_reasons": [],
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "PARTIAL_COVERAGE_HYPOTHESIS",
@@ -889,6 +928,19 @@
           ]
         },
         "priority_is_low": false,
+        "priority_reason_diagnostics": {
+          "low_priority_items": 2,
+          "low_priority_share": 0.4,
+          "non_discriminating_reasons": [],
+          "note": "2 of 5 roadmap items satisfy at least one low-priority reason, so UNDER-PRIORITIZED is a weak signal on this corpus. Reasons listed in `non_discriminating_reasons` fire on 90%+ of candidates and describe how this repository is run, not this issue. Weigh the explicit priority label and the tier above them.",
+          "reason_firing_rate": {
+            "ingest priority metadata marks the item low": 0.4,
+            "no committed release milestone": 0.4,
+            "priority score is at most 0.35": 0.4,
+            "priority tier is backlog": 0.4
+          },
+          "roadmap_items": 5
+        },
         "priority_reasons": [],
         "priority_score_semantics": "review-derived priority proxy; not survey-validated ODI",
         "public_planning_state": "NO_PUBLIC_MATCH",
