@@ -109,11 +109,13 @@ job-term coverage, both measured the same way). Hand-checked and agreed with in
 > changes materially: **26 needs → 20 IGNORED / 3 UNDER-PRIORITIZED / 3 MISUNDERSTOOD**, one of them
 > at rank 5. So the zero is a property of the *offline need text*, not of WordPress.
 >
-> **Do not present the 3 as a finding yet.** That run used `gemini-3.5-flash-lite` (not the pinned
-> `gemini-3.5-flash`, whose free-tier daily quota was exhausted) with `FIRECODE_SC_SAMPLES=1`, so
-> self-consistency was off and the confidence features are weaker than the method intends. None of
-> the three has had the blind two-reviewer hand-check that the demo-corpus one received. Say
-> "measured, not yet adjudicated."
+> **Do not present the 3 as a finding.** A block-d pre-review (`docs/MISUNDERSTOOD_REVIEW.md`)
+> **rejects 2 of the 3**: one was produced by the LLM adjudicator *after the deterministic framing
+> gate declined it* (`"misunderstood": false`), and the other fired on generic UI vocabulary
+> (`cannot / find / option / button`) against an unrelated roadmap item about profile photos. Only
+> the media-upload one survives, and weakly. The run also used `gemini-3.5-flash-lite` with
+> `SC_SAMPLES=1`. Say **"one weak candidate, two rejected on review, none adjudicated"** — and note
+> that catching them is the evidence trace working as designed.
 
 **The #6 gap ("gap you missed" material):** a 6th need, "Reliable more," ranked below the cut —
 lowest opportunity score (7.83), and its symptom/job text shares too much vocabulary to even attempt
