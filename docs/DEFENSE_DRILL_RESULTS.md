@@ -18,6 +18,45 @@ review quotes.
 
 ---
 
+## 🔴 THIRD PASS — the embedder changes the verdicts. Read this first.
+
+After `f24bbfa`/`82fd9fd` made real embeddings actually load, I re-ran the same
+WordPress corpus with `--embedding sentence-transformers`. **Same data, same
+code, same thresholds — only the embedder changed:**
+
+| | `hashing` (what §1–4 below describe) | `sentence-transformers` |
+|---|---|---|
+| needs | 6 (1 junk title) | 6 (0 junk) |
+| IGNORED | 3 | **0** |
+| UNDER-PRIORITIZED | 3 | 4 |
+| **MISUNDERSTOOD** | **0** | **2** |
+
+Two consequences, both load-bearing:
+
+1. **"Zero MISUNDERSTOOD on the real corpus" is only true of the hashing
+   backend.** With the real embedder the real WordPress corpus fires **two**.
+   Every doc that says the must-ship is "satisfied vacuously" is describing one
+   backend, not the corpus. Both are hand-adjudicated in
+   `eval/wordpress_misunderstood_review.json` — one is strong and should be the
+   headline gap, one is knife-edge and should be reported as IGNORED
+   (details in that file; summary in §3 below).
+2. **`REQ-main-4` is confirmed independently, from the opposite direction.**
+   The red-team found demo-corpus MISUNDERSTOOD verdicts *collapsing* to IGNORED
+   when the embedder was swapped; I found real-corpus verdicts *appearing* under
+   the same swap. Two directions, same conclusion: **the verdict is not
+   backend-invariant**, because `candidate_pool` pre-filters by embedding before
+   the lexical framing rule ever runs. Do not let the deck or the demo claim
+   backend invariance.
+
+**Which backend we present is now a decision the lead has to make explicitly,
+and we have to say which one we ran.** Presenting the hashing numbers is
+defensible (reproducible, credential-free) but understates the method;
+presenting the sentence-transformers numbers is stronger but must be labelled as
+requiring the model download. Presenting either *without naming the backend* is
+the overclaim a red-team will find.
+
+---
+
 ## The four core questions
 
 ### 1. "Why is this #1?"
@@ -111,31 +150,42 @@ and its output is inspectable by whoever holds the run.
 - **"What does the demo actually show?"** → Fixed: block-d regenerated it
   from real pipeline code (commit `3830175`), regression-tested so it can't
   drift back.
-- **"Did you run this on PPSSPP?"** → Yes, and be ready for the honest
-  follow-up: 14 of 15 needs came back as "Reliable `<word>`" junk (93%),
-  the exact praise-cluster bug block-b fixed on WordPress, not generalized.
-  **Don't present PPSSPP as a scale win.** The correct answer is "we ran it,
-  found a real generalization gap, and we're not hiding it" —
-  `docs/SLIDES.md` §7.
+- **"Did you run this on PPSSPP?"** → Yes, both backends, and the honest answer
+  changed with the third pass. **Hashing:** 14 of 15 needs were `Reliable
+  <word>` junk (93%). **Real embedder + `79b2bdf`:** 2 needs, 0 junk, 28
+  clusters dropped as unnameable — but one of the two survivors is titled
+  *"Lossless drafting and publishing"* on a **PlayStation Portable emulator**,
+  with a WordPress publishing JTBD asserted over 40 verified reviews about game
+  files failing to load. **Do not present PPSSPP at all until that is fixed**
+  (`REQ-E-01`). If asked, the answer is: *"we ran it, the offline naming path
+  carries a WordPress vocabulary prior, and off-target it produces a fluent
+  need its own evidence does not support — we found that ourselves and filed
+  it."* That is survivable. Being shown it by a judge is not.
 
 ---
 
 ## Unanswered questions still open
 
-Much shorter list now:
-
-1. **The 30-pair worklist isn't labeled yet.** Data exists; the two-human
-   independent-labeling step (`docs/LABELING_INSTRUCTIONS.md`) still needs
-   doing before the demo.
-2. **PPSSPP's junk-need regression needs an owner.** Run, and it surfaced a
-   real bug (14/15 needs junk) rather than validating scale. Someone
-   (block-b, or the lead) needs to decide: fix it before the demo, or drop
-   the PPSSPP appendix from the deck entirely rather than present a broken
-   result.
-3. **No live fabrication-test walkthrough has been rehearsed on stage** —
-   the mechanism and a real `out/verification.json` both exist now, but
-   nobody has practiced opening one and reading it live under time pressure.
-4. **This run used the deterministic/no-LLM path** (`--embedding hashing`,
-   no `--llm`). The Gemini-adjudicated ambiguous-band path and self-consistency
-   feature haven't been exercised on real data by block-e — worth confirming
-   whoever runs the credentialed version gets a consistent verdict split.
+1. **Which embedder do we present?** Now a required, explicit decision (see the
+   third-pass block at the top) — it changes the verdict distribution and
+   therefore the headline result. Lead's call; whatever we pick must be named
+   out loud.
+2. **`REQ-E-01` needs an owner before PPSSPP can be shown at all.** The
+   junk-title fix is correct on WordPress and fabricates needs off-target. This
+   is a higher-severity item than the original junk titles, because the output
+   now looks authoritative.
+3. **The two real MISUNDERSTOOD verdicts need a second reviewer.** I've
+   hand-adjudicated both (`eval/wordpress_misunderstood_review.json`) — one
+   strong, one that I recommend downgrading to IGNORED — but the protocol wants
+   two independent reviewers and I am one.
+4. **The 30-pair worklist isn't labeled yet**, and it was generated from the
+   *hashing* run, so its pairs no longer match the sentence-transformers need
+   set. Regenerate it against whichever backend we ship before anyone labels.
+5. **No live fabrication-test walkthrough has been rehearsed** — mechanism and
+   a real `out/verification.json` exist; nobody has practiced reading one aloud
+   under time pressure.
+6. **Nobody has run the `--llm` path on the real corpus from this session.**
+   REQ-C-02's central defence ("the model path has no WordPress prior") is
+   currently an argument from code reading, not a measurement. It is the claim
+   most worth verifying before stage, because it is what makes the offline
+   path's product-tuning survivable.
