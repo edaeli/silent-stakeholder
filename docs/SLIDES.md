@@ -68,11 +68,14 @@ live re-run here:
   UNDER-PRIORITIZED / 0 MISUNDERSTOOD.** MISUNDERSTOOD was unreachable *by construction*: `symptom`
   and `jtbd_statement` were embedding to nearly the same vector, so `symptom_sim − latent_sim` was
   never positive — a representation bug, not a threshold to tune.
-- **Shipped fix** (`docs/blocks/BLOCK-E.md` ablation, §5 below): reformulating the comparison as
-  framing word-coverage with a majority threshold gets MISUNDERSTOOD to fire **1 of 34**,
-  hand-confirmed. That specific gap's need/roadmap pair isn't in a file this deck can read (real-run
-  output, not committed) — **its 100%-required blind adjudication is still open**, tracked in
-  `docs/MISUNDERSTOOD_REVIEW.md`.
+- **Shipped fix** (`docs/status/BLOCK-C.md`, superseding an earlier "1 of 34" design-phase prototype
+  number): reformulating the comparison as disjoint, IDF-weighted framing probes + one-sided majority
+  coverage. Measured on the *current* corpus (2,974 signals / 774 roadmap items, 6-need output) at the
+  **pre-registered, shipping retrieval pool of 10: MISUNDERSTOOD fires 0 times.** The runner-up
+  ("Dependable account…") sits at symptom similarity 0.46 vs. job similarity 0.22 — close, but under
+  the majority. Full pool-sensitivity table in §5. The 100%-adjudication must-ship is therefore
+  satisfied vacuously (nothing ships as MISUNDERSTOOD); the runner-up is adjudicated as a "why it
+  missed" exhibit instead — tracked in `docs/MISUNDERSTOOD_REVIEW.md`.
 
 Shape of the per-gap walkthrough once the live data is on screen:
 
@@ -90,26 +93,43 @@ python -m src.run analyze --input-dir data/processed/wordpress-open --out-dir ou
 
 ## 5. Ablation table — the MISUNDERSTOOD fix, measured
 
-This is the table `docs/blocks/BLOCK-E.md` specifies as the must-ship answer to *"did you just tune
-it until it looked good?"* — every row is a real method variant tested against the same 34-gap run,
-counting how often MISUNDERSTOOD actually fired:
+Two ablations, both real, both openly reported. The first is the representation fix (why the branch
+is reachable at all); the second is retrieval-pool sensitivity on the *current* corpus (why nothing
+ships as MISUNDERSTOOD today, and exactly how close it comes).
+
+**a) Representation — why MISUNDERSTOOD was unreachable, and what fixed it**
+(design-phase measurement, old 34-gap corpus, `docs/blocks/BLOCK-E.md`):
 
 | Method | Times MISUNDERSTOOD fired | Why |
 |---|---|---|
 | Original (`symptom_sim − latent_sim`) | 0 of 34 | Structurally impossible — `symptom` and `jtbd_statement` embed to nearly the same vector, so the delta is never positive. |
 | Fix the argmax bug, raw cosine | 0 of 34 | Argmax bug fixed, but probe-length bias survives — longer roadmap text still wins the comparison regardless of fit. |
 | Row z-normalized cosine | 34 of 34 | Over-corrects — degenerates into firing on *every* gap, which is exactly as useless as never firing. |
-| **Framing word-coverage, majority threshold** | **1 of 34 — hand-confirmed** | **Shipped.** Compares which side's framing words the matched roadmap item's text actually covers, not raw embedding distance. |
+| Framing word-coverage, majority threshold | shipped (see table b) | Compares which side's framing words the matched roadmap item's text actually covers, not raw embedding distance. |
 
-Rows 1–3 are the direct rebuttal to "you tuned a knob until MISUNDERSTOOD lit up" — they show two
-plausible fixes that were tried and rejected because they were still degenerate, and the shipped
-approach changed the *representation*, not a threshold. Row 4 is the one gap whose blind adjudication
-is still open (§4, `docs/MISUNDERSTOOD_REVIEW.md`).
+**b) Retrieval-pool sensitivity — current measured truth**
+(current corpus: 2,974 signals / 774 roadmap items, 6-need output, `docs/status/BLOCK-C.md`; this
+table **supersedes** the "1 of 34" prototype number that appeared in an earlier draft of this deck):
 
-**Source:** `docs/blocks/BLOCK-E.md`, written by the integration lead alongside the `src/gaps.py`
-fix (`docs/blocks/BLOCK-C.md`). Not independently re-derived on this machine — re-verify against a
-live run before the actual defense if time allows (`python -m src.run analyze ...` as in §4, then
-inspect `symptom_similarity`/`latent_similarity` per gap in the output).
+| Retrieval pool | MISUNDERSTOOD fires |
+|---|---|
+| 5 | 0 |
+| **10 — pre-registered default, SHIPPING** | **0** — runner-up "Dependable account…" symptom 0.46 vs. job 0.22 |
+| 25 | 1 ("Lossless drafting…" symptom 0.536) |
+| 50 | 2 |
+
+Table (a) is the direct rebuttal to "you tuned a knob until MISUNDERSTOOD lit up" — two plausible
+fixes were tried and rejected because they were still degenerate, and the shipped approach changed
+the *representation*, not a threshold. Table (b) is the direct rebuttal to "did you just widen the
+pool until it fired" — the pool size was pre-registered *before* these measurements, and moving it
+now would be exactly that. Line to use on stage: *"implemented, proven reachable and discriminating
+by tests; at the pre-registered retrieval depth nothing crosses the majority yet — here is the
+runner-up at 0.46 and exactly which terms are missing."*
+
+**Source:** `docs/status/BLOCK-C.md` (integration lead), correcting `docs/blocks/BLOCK-E.md`'s
+earlier design-phase number. Not independently re-derived on this machine — re-verify against a live
+run before the actual defense if time allows (`python -m src.run analyze ...` as in §4, then inspect
+`symptom_similarity`/`latent_similarity` per gap in the output).
 
 ---
 
@@ -119,10 +139,11 @@ inspect `symptom_similarity`/`latent_similarity` per gap in the output).
   costs more time than this sprint has. We ship an honest **uncalibrated evidence score** everywhere
   — artifact and UI both say so — and put the effort into 100%-adjudicating MISUNDERSTOOD instead.
   That is a genuine rigor position, not a shortcut: "we did not claim calibration we did not earn."
-- **The must-ship has one open item.** Two MISUNDERSTOOD rows are hand-checked
-  (`docs/MISUNDERSTOOD_REVIEW.md`), but both are from the synthetic demo fixture, not the real run.
-  The real run's 1-of-34 MISUNDERSTOOD gap is still blocked on getting its need/roadmap pair handed
-  to block-e — say this plainly if asked "have you adjudicated every MISUNDERSTOOD verdict."
+- **Nothing ships as MISUNDERSTOOD at the current retrieval depth.** At the pre-registered pool of
+  10, MISUNDERSTOOD fires 0 times — the 100%-adjudication must-ship is satisfied vacuously. Don't
+  overstate this as "the branch doesn't work": tests prove it fires and discriminates (flip/swap
+  cases), and the runner-up sits at 0.46 vs. 0.22, one clear step from the majority. Adjudicated as
+  a "why it missed" exhibit instead of a real verdict — `docs/MISUNDERSTOOD_REVIEW.md`.
 - **Demo fixture bug (in progress, block-d):** `examples/demo/gaps.json` currently asserts a
   MISUNDERSTOOD verdict on rows whose fields don't even match the real `Gap` schema
   (`src/schema.py`) — independently confirmed while hand-checking (`docs/MISUNDERSTOOD_REVIEW.md`).
@@ -144,10 +165,11 @@ Confidence on this run stays explicitly uncalibrated, same as WordPress.
 ## Sources for every number on this deck
 
 - Review/signal counts, priority-label sparsity: `README.md`, `docs/blocks/BLOCK-C.md`.
-- Diagnosed-baseline and ablation numbers (34 gaps, 21/13/0 split, the 4-row MISUNDERSTOOD ablation):
-  `docs/blocks/BLOCK-C.md`, `docs/blocks/BLOCK-E.md` — team's written record, not re-run here.
+- Design-phase representation ablation (34 gaps, 21/13/0 split, table 5a): `docs/blocks/BLOCK-E.md`.
+- Current retrieval-pool-sensitivity table (5b, 2,974 signals / 774 roadmap items, supersedes the
+  "1 of 34" prototype figure): `docs/status/BLOCK-C.md`, dated 2026-07-31.
 - Ablation/evaluation metric definitions: `docs/EVALUATION_PROTOCOL.md`.
-- MISUNDERSTOOD hand-check + open blocker: `docs/MISUNDERSTOOD_REVIEW.md`,
+- MISUNDERSTOOD hand-check + runner-up exhibit: `docs/MISUNDERSTOOD_REVIEW.md`,
   `eval/demo_fixture_misunderstood_review.json`.
 - Calibration policy: `docs/blocks/BLOCK-C.md` ("Calibration policy — fixed, do not change it"),
   `docs/blocks/BLOCK-E.md` mission.

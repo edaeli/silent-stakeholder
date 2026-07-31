@@ -5,10 +5,13 @@ Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
 ## Now
-Waiting on the real MISUNDERSTOOD gap's need/roadmap pair (1 of 34, per
-`docs/blocks/BLOCK-C.md`/`BLOCK-E.md`'s ablation) to finish the must-ship
-100% adjudication. Also waiting on a real `out/gaps.json` +
-`out/roadmap.json` + `out/needs.json` to grow the 30-pair worklist past 9.
+Applied the lead's 2026-07-31 correction (`docs/status/BLOCK-C.md`): the
+"1 of 34" MISUNDERSTOOD number was a design-phase prototype figure, now
+superseded. Current truth: 0 fires at the shipping retrieval pool of 10;
+must-ship is satisfied vacuously. Deck/review updated accordingly. Waiting on
+the runner-up exhibit's full need/roadmap text, and on real
+`out/{gaps,roadmap,needs}.json` (file-transfer, not git — verbatim review
+text) to grow the worklist past 9 pairs.
 
 ## Done
 - `eval/labeling_worklist.json` — blind labeling worklist (JSON, per the
@@ -21,36 +24,41 @@ Waiting on the real MISUNDERSTOOD gap's need/roadmap pair (1 of 34, per
 - `docs/LABELING_INSTRUCTIONS.md` — process for the two reviewers + the
   100%-MISUNDERSTOOD-adjudication rule.
 - `docs/MISUNDERSTOOD_REVIEW.md` + `eval/demo_fixture_misunderstood_review.json`
-  — hand-checked both MISUNDERSTOOD rows that exist anywhere on disk
+  — hand-checked both MISUNDERSTOOD rows that exist in a readable file
   (fixture only: `N000001`/`R000001`, `N000003`/`R000003`), each answered
   against the required blind question (job/symptom_only/neither).
   **Disagree with N000001's verdict** (answer: neither — more defensible as
   IGNORED). Tentatively agree with N000003 (answer: symptom_only). Also
   found: both rows carry fields absent from the real `Gap` model in
   `src/schema.py` — independent confirmation of the demo-fixture bug
-  block-d is already fixing.
-- `docs/SLIDES.md` — judge deck: problem, scope, method, top-gap walkthrough
-  (sourced from `docs/blocks/BLOCK-C.md`'s diagnostic numbers, not
-  independently re-run here), **§5 ablation table** with the real 0/34,
-  0/34, 34/34, 1/34 MISUNDERSTOOD-fire-rate numbers from
-  `docs/blocks/BLOCK-E.md`, limitations, PPSSPP appendix.
+  block-d is already fixing. Updated after the lead's correction: must-ship
+  is now "0 MISUNDERSTOOD ship, adjudicate the runner-up as an exhibit
+  instead," not "find the real 1-of-34 gap."
+- `docs/SLIDES.md` — judge deck: problem, scope, method, top-gap walkthrough,
+  **§5 ablation table**, now split into (a) the design-phase representation
+  ablation (0/34, 0/34, 34/34, still true and still the "you tuned a knob"
+  rebuttal) and (b) the current retrieval-pool-sensitivity table (0/0/1/2
+  fires at pool 5/10/25/50, source `docs/status/BLOCK-C.md`), limitations,
+  PPSSPP appendix.
 
 ## Blocked / need from others
-- **Need the real 1-of-34 MISUNDERSTOOD gap's need_id/roadmap_id/quotes**
-  handed over (from whoever ran the pipeline / holds `out/gaps.json`) so its
-  blind adjudication question can actually be answered. This is the
-  must-ship per `docs/blocks/BLOCK-E.md` — everything else in this block is
-  the nice-to-have by comparison.
-- Need a real `out/gaps.json` + `out/roadmap.json` + `out/needs.json` to
-  grow the worklist from 9 pairs to the 30-pair target.
+- **Need the runner-up gap's full need statement + matched roadmap item text
+  + quotes** ("Dependable account...", symptom 0.46 vs. job 0.22, per
+  `docs/status/BLOCK-C.md`) to actually answer the blind adjudication
+  question for it, not just cite the two similarity numbers.
+- **Repo owner**: per the lead's note, block-e needs the real
+  `out/{gaps,needs,roadmap}.json` **file-transferred directly, never
+  committed** (verbatim review text) — needed to grow the worklist from 9
+  pairs to the 30-pair target.
 - Flagging for block-d: `docs/MISUNDERSTOOD_REVIEW.md` names the exact
   schema-mismatch fields in `examples/demo/gaps.json` worth checking when
   regenerating the demo file.
 
 ## Numbers others depend on
 - Worklist: 9 of 30 target pairs — `eval/labeling_worklist.json`.
-- MISUNDERSTOOD adjudication: 2 of 3 known instances checked (both fixture,
-  both answered against the blind job/symptom_only/neither question); the
-  1 real instance is blocked on data access.
+- MISUNDERSTOOD: 0 fires at the shipping retrieval pool (10) on the current
+  corpus — must-ship adjudication is satisfied vacuously. 2 fixture rows
+  hand-checked as process exhibits (not real findings). 1 runner-up exhibit
+  blocked on getting its full text.
 - No calibration is being pursued this sprint (`docs/blocks/BLOCK-E.md`
   decision) — confidence stays uncalibrated by design, not by omission.

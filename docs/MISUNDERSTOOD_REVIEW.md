@@ -8,23 +8,35 @@ reasoning:
 > "Does this issue address what the user is trying to DO, or only what they
 > reported happening?" -> `job` / `symptom_only` / `neither`
 
-## Status: two rows checked, one still blocked
+## Status: must-ship satisfied vacuously, one exhibit still blocked
 
-**Checked (2 rows, demo fixture only):** every MISUNDERSTOOD row that exists
-anywhere on disk today is in `examples/demo/gaps.json`
-(`"mode": "demo_fixture"`, synthetic contract-testing data -- not a real
-WordPress run; see `docs/EVALUATION_PROTOCOL.md`). Both are checked below and
-recorded in `eval/demo_fixture_misunderstood_review.json`.
+**Correction (2026-07-31, from `docs/status/BLOCK-C.md`):** the earlier "1 of
+34" real MISUNDERSTOOD gap this review was blocked on was a design-phase
+prototype number on the old 34-need corpus. On the current corpus (2,974
+signals / 774 roadmap items, 6-need output) at the pre-registered shipping
+retrieval pool of 10, **MISUNDERSTOOD fires 0 times.** The 100%-adjudication
+must-ship is therefore satisfied vacuously -- there is nothing that ships as
+MISUNDERSTOOD to adjudicate.
 
-**Blocked (the real one):** `docs/blocks/BLOCK-C.md` / `docs/blocks/BLOCK-E.md`
-record that a real WordPress run produced **1 of 34** gaps as MISUNDERSTOOD,
-"hand-confirmed," under the shipped framing-word-coverage fix. That is the row
-that actually counts for the must-ship, and I cannot adjudicate it here: its
-`need_id`/`roadmap_id`/quotes live in `out/gaps.json`, which is real-run
-output containing WordPress evidence and is deliberately not committed
-(`CLAUDE.md` data-distribution boundary). **Whoever holds that file needs to
-hand this specific gap's need/roadmap pair to block-e for the blind question
-above** -- it is the single highest-priority open item in this review.
+**New exhibit, still blocked on data:** the runner-up gap, nicknamed
+"Dependable account..." in the lead's note, sits at symptom similarity 0.46
+vs. job similarity 0.22 -- one step short of the majority threshold. This is
+the "why it missed" exhibit for the defense (proves the branch discriminates,
+not just that it's silent). I don't have its full need statement, matched
+roadmap item text, or quotes -- only the truncated name and the two
+similarity numbers from `docs/status/BLOCK-C.md`. **Need the full
+need/roadmap pair handed to block-e** (file-transfer, not git commit --
+`out/gaps.json` contains verbatim WordPress review evidence) to actually
+answer the blind question below for it.
+
+**Checked (2 rows, demo fixture only, kept as process exhibits):** every
+MISUNDERSTOOD row that exists in a file this review can read is in
+`examples/demo/gaps.json` (`"mode": "demo_fixture"`, synthetic
+contract-testing data -- not a real WordPress run; see
+`docs/EVALUATION_PROTOCOL.md`). Both are checked below and recorded in
+`eval/demo_fixture_misunderstood_review.json`. Neither is the real run; keep
+using them as illustrative "here's what the pattern looks like," not as
+evidence.
 
 **This is not a substitute for hand-checking the real run.** Treat the two
 fixture rows below as the dry run of the process, plus one concrete bug found
@@ -88,13 +100,19 @@ the pattern should look like once we have real numbers."
 ## What this means for the live defense
 
 - Don't defend either fixture row as a real finding. If a judge asks "walk me
-  through a MISUNDERSTOOD gap," use N000003's *shape* as the illustrative
-  pattern and the real 1-of-34 result's existence as proof the branch fires at
-  all -- but say plainly that this specific fixture row isn't the real one and
-  its blind-question adjudication is still pending the actual gap data.
-- The must-ship is the **real** MISUNDERSTOOD row's adjudication, not these
-  two. Escalate the blocker above (need the real need/roadmap pair) before
-  claiming "100% of MISUNDERSTOOD verdicts adjudicated" anywhere.
-- The schema-mismatch finding is worth relaying to block-d directly -- it's a
-  second, independent confirmation that the demo file needs a real
-  regeneration, not a hand edit.
+  through a MISUNDERSTOOD gap," say plainly that at the shipping retrieval
+  depth nothing currently crosses the majority, use N000003's *shape* as the
+  illustrative pattern, and pivot to the runner-up ("Dependable account...",
+  symptom 0.46 vs. job 0.22) as proof the branch discriminates rather than
+  being silently broken.
+- The must-ship (100% MISUNDERSTOOD adjudication) is **satisfied vacuously**
+  today -- there is nothing shipping as MISUNDERSTOOD. Don't claim more than
+  that; don't claim less either (the branch is tested, reachable, and one
+  clear step from firing).
+- Remaining open item: get the runner-up's full need/roadmap text so its
+  "why it missed" exhibit can actually answer the blind question, not just
+  cite two similarity numbers.
+- The schema-mismatch finding (fixture rows use fields absent from the real
+  `Gap` model) is worth relaying to block-d directly -- it's a second,
+  independent confirmation that the demo file needs a real regeneration, not
+  a hand edit.
