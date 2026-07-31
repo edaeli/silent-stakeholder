@@ -619,14 +619,42 @@ def verdict_stability(
     """
 
     if framing is not None and framing.get("misunderstood"):
+        # MISUNDERSTOOD is decided by a one-sided coverage test, not by
+        # `similarity`: it needs symptom_coverage >= tau AND job_coverage < tau.
+        # The verdict is only as stable as whichever side sits closer to tau
+        # (REQ-D-04) -- a row can look "stable" against the similarity gate
+        # while one vocabulary term from flipping on the gate that actually
+        # governs it.
+        tau = float(framing.get("coverage_threshold", thresholds.framing_coverage))
+        symptom_margin = float(framing.get("symptom_coverage", 0.0)) - tau
+        job_margin = tau - float(framing.get("job_coverage", 0.0))
+        if symptom_margin <= job_margin:
+            flip_margin, flip_side = symptom_margin, "symptom_coverage"
+            flip_note = "symptom coverage dropping below the cutoff"
+        else:
+            flip_margin, flip_side = job_margin, "job_coverage"
+            flip_note = "job coverage rising to meet the cutoff"
+        # What the verdict tree would produce without the framing citation --
+        # the same fallback the code path takes once framing stops firing.
+        fallback_verdict, _ = deterministic_verdict(
+            similarity=similarity,
+            symptom_similarity=0.0,
+            latent_similarity=0.0,
+            low_priority=low_priority,
+            thresholds=thresholds,
+            framing=None,
+        )
         return {
-            "borderline": False,
-            "margin_to_flip": None,
-            "flips_to": None,
+            "borderline": flip_margin <= borderline_margin,
+            "margin_to_flip": round(flip_margin, 6),
+            "flips_to": fallback_verdict if flip_margin <= borderline_margin else None,
             "governing_gate": "framing_coverage",
             "note": (
-                "Decided by one-sided framing coverage, which does not depend on "
-                "the similarity gate. Robust to any `low` value."
+                f"Decided by one-sided framing coverage at cutoff {tau:.0%}, not by "
+                f"the similarity gate -- robust to any `low` value. Closer margin is "
+                f"{flip_side} ({flip_margin:.3f} from {flip_note}); the verdict falls "
+                f"back to {fallback_verdict} (from `similarity` alone) if that margin "
+                "closes."
             ),
         }
 

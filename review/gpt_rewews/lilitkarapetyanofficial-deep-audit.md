@@ -2,187 +2,243 @@
 
 ## Executive verdict
 
-Lilit has the best visual hierarchy of the audited competitors and a successful current Next.js
-production build. Its source/date cards, verdict filters, expandable proof cards, stable-looking IDs,
-roadmap links, theme support, and separate rationale panels are strong product-design ideas.
+At [`4f35c01`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/4f35c01f4732147eb20b35596b348bd5de860aa8),
+Lilit has the best competitor information hierarchy and a useful precomputed-demo concept. The
+latest commit removes the previous hard-coded local detector and adds an adversarial critic file.
+Removing the fallback is a genuine correction.
 
-The analytical pipeline is not safe to adopt. The audited commit still has a fabricated-evidence
-fallback, model-authored confidence and rank, shallow corpus coverage, weak cache identity, no
-runtime output schema, no tests/evaluation, and no verified deployment. Firecode should reproduce
-the information architecture independently on top of its own verification gate.
+The current product is still not trustworthy or release-ready. The new critic is disconnected, the
+production build fails, the fabricated-evidence fallback remains, IDs collide, ranks drift, and the
+committed output still contains the removed fallback's exact scores and prose. The live detector
+asks Gemini to author confidence, verdict, and rank. There are no tests, continuous integration,
+deployment proof, or software/data license.
 
-## Immutable scope and moving-tip handling
+Firecode should reproduce the presentation and licensed-fixture patterns independently. It should
+not copy source, prompts, components, styles, data, output, wording, scores, or critic logic.
+
+## Immutable scope and moving-tip history
 
 - Repository: [`lilitkarapetyanofficial/silent-stakeholder-hackathon`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon)
-- Final audited SHA: [`2d02964a744b35cf2547ca178fd63a5b2ebd0a04`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/2d02964a744b35cf2547ca178fd63a5b2ebd0a04)
-- History: four commits, one contributor, TypeScript/Next.js application.
-- Data in Git: exactly 500 reviews, 1,000 issues, and two cached Gemini responses.
-- Current `npm run build`: passed at `2d02964`; Next reported a static root plus dynamic
-  `/api/analyze` and `/api/gaps` routes.
-- No tests, test script, CI workflow, software license, run manifest, ingest script, or evaluation
-  labels. Dependency audit reported three high-severity findings.
+- Original audited SHA: [`2d02964`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/2d02964a744b35cf2547ca178fd63a5b2ebd0a04)
+- Intermediate SHA: [`ffceeca`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/ffceecaa03839ec9228fab7179760305caa58f1d)
+- Final audited SHA: [`4f35c01`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/commit/4f35c01f4732147eb20b35596b348bd5de860aa8)
+- Total delta: seven commits after the original snapshot; 35 tracked files and 11 commits at the
+  final tip
+- Missing at the final tip: tests/test script, lint script, workflow, release, deployment config,
+  runtime output schema, software license, and reusable Claude/Codex skills or subagents
 
-The branch advanced from `bf5ac5e` to `2d02964` during the audit. The new eight-file delta was
-included before freezing the report. It improves presentation and supplies IDs for ten low-rated
-review snippets, but it does **not** remove the fatal fallback or make ranking/confidence computed.
+Fresh final-SHA checks:
 
-## What it builds
+- `npm ci`: passed and reported three high-severity dependency findings
+- `npm run build`: **failed** during TypeScript checking
+- failure: the fabricated-evidence branch creates a `VerifiedGap` without the newly required
+  `counterArgument` property
+
+The earlier `ffceeca` build passed. The build failure is a regression introduced by the latest
+critic change, not a historical result.
+
+## Current pipeline
 
 ```text
-500 local reviews + 1,000 local issues
-  -> greedy lexical/Jaccard preprocessor
-  -> one Gemini call for latent need + verdict + confidence + rank order + defense prose
-  -> local ID-existence filter (with unsafe synthetic fallback)
-  -> filesystem cache and Next.js dashboard
+3,200 transformed reviews + 1,000 issue records
+  -> local keyword/Jaccard preprocessor
+  -> Gemini prompt over selected summaries
+  -> ID-existence lookup with a fabricated-evidence escape hatch
+  -> cached output JSON
+  -> Next.js dashboard and API routes
 ```
 
-The preprocessor forms seed-centered clusters from keyword Jaccard overlap. It summarizes state,
-labels, milestones, and highly commented issues. Gemini then sees 15 cluster representatives, ten
-low-rated reviews with IDs, 20 issue summaries, and up to 100 bare open-issue numbers
-([prompt inputs](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/latent-need-detector.ts#L10-L52)).
-The model writes three to five gaps. The verifier resolves cited IDs against source maps and the UI
-renders the result.
+The previous no-key detector used WordPress-specific keyword buckets and fixed scores/ranks. The
+latest commit deletes it, so detector failure now propagates to the orchestrator's failed state.
+That is safer than silently presenting a hard-coded result.
 
-## Strong ideas to adopt independently
+The README documents `sealuzh/app_reviews`, WordPress package scope, 3,200 records, and a review
+window from February 2016 to May 2017
+([source section](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/README.md#L30-L43)).
+The local file has 3,200 rows. Because transformed records omit `package_name` and source revision,
+the package filter cannot be independently reconstructed from the committed artifact alone.
+
+## Strong ideas to reproduce independently
 
 ### 1. First-screen scope clarity
 
-The product, review source, roadmap source, date range, review count, and issue count are visible
-before the user opens a result. Firecode should add the exact manifest SHA/snapshot, demo-versus-real
-badge, and public-scope limitation to this pattern.
+The dashboard communicates product, review count, issue count, date range, source, and verdict
+totals. Firecode should show the same categories plus dataset/version hash, retrieval time, roadmap
+as-of time, license decision, run mode, code/config hash, filters, cited-signal coverage, and whether
+the evidence is a licensed synthetic fixture or restricted real packet.
 
-### 2. Progressive evidence disclosure
+### 2. Progressive proof cards
 
-The latest gap card separates:
+Each card separates the need, confidence explanation, verdict reason, why-ranked prose, review
+evidence, issue evidence, and defense text. Firecode should preserve that hierarchy while rendering
+its own computed and verified fields. Filters must not change canonical rank.
 
-- verdict and fixed rank;
-- why ranked;
-- why that verdict applies;
-- why the statement is a latent need rather than a surface complaint;
-- review evidence with rating, date, and thumbs-up;
-- linked issues with state badges.
+### 3. Safe React text rendering
 
-The hierarchy is excellent for judges
-([GapCard](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/components/GapCard.tsx#L55-L137)).
-Firecode should populate these panels from verified structured fields and deterministic arithmetic,
-not model-written percentages or unverified prose.
+Most external evidence reaches React text nodes rather than raw HTML. Firecode's current Streamlit
+view now follows the same safety principle for verified evidence. Keep browser tests that prove
+malicious source text cannot become active markup.
 
-### 3. Safe rendering primitive
+### 4. Precomputed demo artifact
 
-Normal React text interpolation escapes source strings by default. That is safer than Firecode's
-current external-text `unsafe_allow_html` and Arsen's `innerHTML`. Firecode need not copy React or
-this code; it should copy the security property by using native Streamlit text/components or explicit
-escaping.
+A precomputed result makes the product inspectable without waiting for credentials. Firecode should
+continue to regenerate its licensed synthetic fixture through the real pipeline and bind it to an
+exact manifest. Restricted real evidence must stay private.
 
-### 4. Useful state and filter UX
+### 5. Adversarial counterevidence as a product field
 
-Theme toggle, verdict chips, concise loading/error state, and a one-page flow are strong demo
-patterns. Pipeline-stage progress from the earlier design is also useful if the final state cannot
-say complete after a required verification stage fails.
+The new `critic.ts` shows that counterarguments are useful in a judge-facing product. Firecode
+already has the stronger implementation pattern: verified counterevidence, weakest assumption,
+verdict flip margin, release gate, and independent artifact red team. Expose those fields instead of
+adding another unsupported model opinion.
 
-## Critical correctness weaknesses
+### 6. Rank and artifact drift tests
 
-### 1. The verifier can fabricate evidence
+During this audit, the artifact changed from five gaps to four, all evidence IDs changed, and current
+code stopped matching the committed output. Firecode should snapshot topics, canonical ranks,
+verdicts, evidence sets, model outcome, and top-k overlap whenever code or inputs change.
 
-The normal path resolves review IDs and displays stored source content rather than a model quote.
-That is good. But if no gap survives, the fallback recreates up to three gaps from model-provided
-quotes, substitutes missing IDs, fixes every rating to 3, every thumb count to 5, every date to
-`unknown`, and invents issue titles/state
-([fallback](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/evidence-verifier.ts#L64-L96)).
+## Critical correctness findings
 
-This directly defeats “no evidence, no gap.” Firecode must remain fail-closed: an unsupported item is
-rejected or marked `REVIEW_REQUIRED`; it is never made presentable.
+### 1. The latest production build is broken
 
-### 2. Normal verification proves existence, not support
+The type contract now requires `counterArgument`, but the verifier's fabricated-evidence branch does
+not populate it
+([contract](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/types.ts#L62-L78),
+[failing construction](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/evidence-verifier.ts#L65-L95)).
+A clean build stops at this error. The current `CLAUDE.md` still says the build should pass.
 
-The normal path checks that an ID maps to a real record, then substitutes that record's text
-([lookup](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/evidence-verifier.ts#L15-L43)).
-It does not verify the model's alleged quote, the span, or that the record supports the claimed latent
-need/verdict. A valid ID attached to the wrong claim still passes.
+### 2. The new critic is dead code
 
-### 3. Confidence and rank remain model opinions
+[`critic.ts`](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/critic.ts#L9-L77)
+defines `runCritic`, but the orchestrator does not import or call it
+([orchestrator](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/orchestrator.ts#L1-L69)).
+No UI component renders `counterArgument`, and the committed artifact has no such field. The normal
+verifier path sets an empty string.
 
-The prompt requires Gemini to write an integer 0-100 confidence, its justification, verdict, and
-ranking rationale ([prompt](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/latent-need-detector.ts#L74-L109)).
-The verifier only clamps the number; the UI displays it as a percentage
-([percentage UI](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/components/GapCard.tsx#L31-L46)).
-No code computes evidence strength or sorts by it, and filtering reassigns display rank from the
-filtered array index ([rank reset](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/app/page.tsx#L142-L150)).
+Even if wired, the critic sees only supporting complaint reviews and matched issues. It cannot find
+contradictory reviews that are absent from its prompt. Its failure message is prose rather than a
+typed status. Firecode should not copy this implementation.
 
-### 4. The model does not semantically inspect the claimed corpus
+### 3. The source fallback was removed, but its artifact remains
 
-Only a small digest reaches Gemini: 15 representatives, ten low-rated review snippets, 20
-high-comment issue summaries, and 100 issue numbers without titles or bodies. The `issues` argument
-is unused by the reasoning function. Therefore “500 reviews against 1,000 issues” describes local
-file size, not semantic coverage. The model cannot determine whether a bare issue number addresses a
-need.
+At `ffceeca`, the no-key fallback emitted fixed topics, values 88/82/78/75/70, and fixed rank
+sentences from 15 selected low-rated reviews
+([historical fallback](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/ffceecaa03839ec9228fab7179760305caa58f1d/lib/agents/latent-need-detector.ts#L5-L197)).
+At `4f35c01`, current generation requires Gemini
+([current detector](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/latent-need-detector.ts#L101-L114)).
 
-### 5. Clustering is lexical, greedy, and order-dependent
+`output/analysis.json` changed only timestamps. Its topics, fixed values, verdicts, explanations,
+evidence, and contradictory rank prose remain identical to the removed fallback. The committed
+artifact therefore does not prove the current pipeline produced those results.
 
-Keyword Jaccard with a hard-coded 0.3 threshold cannot reliably connect paraphrases such as lost
-progress and missing saves. The first unused review claims neighbors and there is no reassignment;
-singletons are dropped. Reordering inputs can change clusters
-([preprocessor](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/preprocessor.ts#L31-L87)).
+### 4. Live confidence, verdict, and rank remain model opinions
 
-### 6. Model output has no runtime schema gate
+The current Gemini prompt asks for an integer confidence, verdict, confidence justification, and
+ranking explanation. There are no independent labels, computed feature contract, held-out
+predictions, calibration metrics, or rank arithmetic. The UI displays percentage bars anyway.
+Firecode should continue to call unlabeled numbers uncalibrated evidence scores and keep narrative
+explanations separate from ranking.
 
-TypeScript generics do not validate runtime JSON. The client greedily extracts the first broad JSON
-object/array match and parses it without a schema library
-([parser](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/gemini-client.ts#L107-L114)).
-Wrong types, missing fields, extra structures, invalid enums, and unsafe cardinality can reach later
-stages.
+### 5. The verifier can still fabricate evidence
 
-### 7. Cache identity is unsafe
+If every gap lacks a resolvable review ID, the verifier rebuilds up to three gaps from model-provided
+quotes. It invents `score: 3`, `thumbsUp: 5`, `date: "unknown"`, generic issue titles, states, labels,
+and URLs
+([fallback](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/lib/agents/evidence-verifier.ts#L65-L95)).
 
-The cache key is a weak 32-bit accumulator over the model plus only the first 200 prompt characters
-([cache](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/gemini-client.ts#L16-L25)).
-Those characters are mostly fixed instructions, so different corpora can share a key for an hour.
-A fallback-model response is also stored under a key computed for the primary model.
+Missing evidence must remove the gap or fail the run. It must never create a more presentable
+substitute.
 
-### 8. Error and completion semantics are unsafe
+### 6. Normal verification proves existence, not support
 
-Detector failure fails the run, but verifier failure can leave pipeline status `completed` with no
-gaps ([orchestrator](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/lib/agents/orchestrator.ts#L36-L69)).
-The analyze endpoint serializes the full failed pipeline state; a local request without a key returned
-a large response containing preprocessed review content
-([route](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/app/api/analyze/route.ts#L12-L18)).
-The endpoint has no authentication or rate limiting, so a deployment could expose data and consume
-model quota.
+The normal path performs map lookup and republishes source records. It does not prove that a quote
+span supports the inferred need, that an issue addresses the claimed scope, or that state/time
+supports the verdict. The committed editing gap links unrelated SQLite/main-thread issues
+([artifact](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/output/analysis.json#L129-L186)).
 
-## Data, provenance, and licensing
+### 7. Review IDs do not identify unique records
 
-- The tracked reviews span 2025-06-05 through 2026-07-30; tracked issues include 180 open and 820
-  closed records.
-- There is no ingest/reproduction script, snapshot timestamp, data hash manifest, or redistribution
-  statement.
-- The latest UI labels reviews as `sealuzh/app_reviews`, but the repository does not include evidence
-  connecting that label to the committed recent files
-  ([source card](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/components/ProductDashboard.tsx#L29-L36)).
-- Raw reviews, issue bodies, and two model caches are committed. No credential-pattern hits were
-  found, but there is no software LICENSE or data-provenance license.
+The 3,200 rows produce 2,959 distinct IDs. Seventy-two duplicate-ID groups account for 241 extra
+rows, and every duplicate group differs in rating, date, or another field. Map construction keeps
+one record per ID, so a displayed ID does not uniquely identify immutable evidence. All engagement
+counts are zero, making engagement sorting tie/order-dependent.
 
-Useful future idea: independently obtain a lawful, reproducible recent-review source and analyze
-developer replies as an acknowledgment/satisfaction signal. Do not reuse the committed corpus.
+Firecode should retain content/provenance-aware stable IDs and collision-fail before analysis.
 
-## Build and deployment truth
+### 8. Rank is absent and changes in the UI
 
-- A clean production build succeeds at `2d02964`.
-- The output contains dynamic API routes; current `next.config.ts` has neither static export nor a
-  GitHub Pages base path ([config](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/2d02964a744b35cf2547ca178fd63a5b2ebd0a04/next.config.ts#L1-L9)).
-- No workflow exists on the audited `main` tree and no workflow run is associated with `2d02964`.
-- Historical Pages deployments belong to older commits; the expected GitHub Pages URL returned a
-  GitHub 404 during the audit. There is no verified live deployment of the current app.
+The artifact has four gaps and no canonical `rank`. Gap four says "Ranked #5"
+([artifact mismatch](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/output/analysis.json#L189-L239)).
+The UI passes `i + 1` from the filtered array
+([render loop](https://github.com/lilitkarapetyanofficial/silent-stakeholder-hackathon/blob/4f35c01f4732147eb20b35596b348bd5de860aa8/app/page.tsx#L142-L150)),
+so filtering renumbers it again. Rank must be computed once, serialized, and preserved.
+
+### 9. Reviews and roadmap lack a temporal contract
+
+Reviews span 2016-2017, while cited issues include 2025-2026 records. The model receives no full time
+distribution or review-to-issue-to-release ordering policy. A later issue cannot establish what the
+roadmap ignored or misunderstood during the review period. Current coverage, historical response,
+and persistence after release require different evidence.
+
+### 10. Gemini sees a shallow projection
+
+The model receives summaries of at most 15 greedy Jaccard clusters, ten selected low-rated reviews,
+20 discussed issues, and only the first 100 open issue numbers. Advertising 3,200 input rows does
+not mean Gemini semantically inspected every review or full roadmap.
+
+### 11. Cache and completion semantics remain unsafe
+
+The Gemini cache hashes only the first 200 prompt characters, which are effectively constant across
+datasets; a fallback-model response can live under the primary model key. The orchestrator can mark
+the run completed when evidence verification failed. Runtime analysis overwrites a tracked artifact,
+which is unsafe for concurrent or read-only deployments.
+
+### 12. Reuse rights and release evidence are missing
+
+The repository has no `LICENSE`. The referenced review dataset reports an unknown license; paper
+attribution is not a redistribution grant. The tree commits transformed reviews and verbatim output
+without a provenance/license manifest. There are no tests, workflows, releases, or deployment proof.
 
 ## Clean-room decision
 
-**Adopt independently:** source/scope summary, verdict filters, expandable proof cards, direct issue
-links, safe text rendering, fixed full-list rank, and separate verdict/rank/latent-need panels.
+**Adopt independently now:**
 
-**Adapt:** recent lawful data ingest; developer-reply diagnostics; issue state/label/milestone
-aggregates; computed independence/consistency/recency features; retry/cache UX with cryptographic
-full-content identities and atomic writes.
+- scope/source/filter cards
+- progressive proof-card hierarchy and verdict filters
+- native safe text rendering
+- an immediately visible, licensed synthetic demo artifact
+- rank/artifact/model-outcome drift tests
+- visible, cited counterevidence from Firecode's existing verification contract
 
-**Reject:** literal code/prompts/data/caches/styles; Jaccard clustering; prompt-only ranking;
-model-authored verdict/confidence; fabricated fallback evidence; regex-only JSON validation;
-same-model self-judging; unauthenticated analysis endpoint; filesystem persistence on serverless
-hosting; and the current GitHub Pages approach.
+**Adapt carefully:**
+
+- a typed gap contract populated from computed and verified fields
+- a deterministic offline baseline only if product-neutral, measured, and separately identified
+- identifier lookup strengthened with collision checks, exact spans, semantic support, issue state,
+  and temporal eligibility
+
+**Reject:**
+
+- model-written confidence, verdict, and rank
+- the removed hard-coded detector and its stale output
+- the disconnected critic implementation
+- fabricated evidence fallback
+- existence-only verification
+- filtered-array rank
+- prefix-only cache identity
+- committed competitor data/output and all literal unlicensed material
+
+## Firecode-specific acceptance tests for any adaptation
+
+1. Every source ID is unique or collision-fails before analysis.
+2. Every shown quote is an exact verified span from the correct frozen record.
+3. Every roadmap title/state/date comes from the frozen roadmap artifact.
+4. Temporal eligibility is explicit for every verdict.
+5. Canonical rank survives filters, reloads, and serialization.
+6. Critic output cites independently retrieved counterevidence and has a typed success/failure
+   status; failure cannot strengthen a gap.
+7. Offline and model paths have separate manifest identities and cannot silently substitute.
+8. Missing verifier output fails or enters `REVIEW_REQUIRED`.
+9. A committed demo artifact is licensed, synthetic, and bound to code/config/input hashes.
+10. Clean install, build, tests, dependency audit, and browser checks pass at the exact release SHA.
