@@ -28,7 +28,7 @@ relying on any claim here.
 | Confidence from | LLM severity | formula | **LLM (0–100)** | features + calibration |
 | Evidence IDs | **none** | review + issue | review + issue | enum-constrained + revalidated |
 | Quote verification | no | no | re-fetches source | fuzzy vs immutable text |
-| Calibration | no | **claims it, absent** | no | Platt/isotonic, ECE/Brier |
+| Calibration | no | **claims it, absent** | no | implemented, unrun; labelled uncalibrated |
 | Need dedup | n/a | **hardcoded constants** | none | algorithmic |
 
 **Threat order: arsengspeyan > lilit > nshany.**
@@ -136,11 +136,14 @@ sidesteps quote fabrication by construction. That is a legitimately clean idea.
 
 ## Where we stand
 
-**Our moat is the verification layer, and nobody else has one.** 82 passing
+**Our moat is the verification layer, and nobody else has one.** 122 passing
 offline tests, enum-constrained evidence IDs revalidated in code, quote
-verification against immutable source text, feature-derived confidence with
-Platt/isotonic and ECE/Brier, a tested verdict tree, and algorithmic need
-merging. Three rivals, two with zero tests, none with calibration.
+verification against immutable source text (875/875 spans exact on the real
+run), a tested verdict tree, and algorithmic need merging. Confidence is
+feature-derived and the run marks itself **uncalibrated** — the Platt/isotonic
+and ECE/Brier code in `src/confidence.py` exists but has never run on real
+labels, because `eval/dev_labels.json` does not exist yet. Three rivals, two
+with zero tests, and none that admits what its number is not.
 
 **Our exposure, honestly:**
 
@@ -157,9 +160,17 @@ merging. Three rivals, two with zero tests, none with calibration.
 4. **Velocity.** Both live competitors committed at ~17:25; our last was 16:14.
 
 **Two things to say out loud in the defense**, because they separate us from all
-three: *our confidence number is not a model's opinion, and here is the
-calibration that proves it* — and — *we do not redistribute the review corpus,
-because its licence is unresolved.*
+three: *our confidence number is not a model's opinion — it is feature-derived,
+and the run labels it uncalibrated rather than dressing it up as a probability*
+— and — *we do not redistribute the review corpus, because its licence is
+unresolved.*
+
+> **Corrected 2026-07-31.** This line previously read "and here is the
+> calibration that proves it". `artifact-red-team` flagged it as a scripted
+> false claim: the run reports `calibrated: false, label_count: 0`, there is no
+> `eval/dev_labels.json`, and no reliability plot exists. That is the same
+> defect this document attacks arsengspeyan for. The artifacts, `top_gaps.json`
+> and `app.py` were always honest — only this prose was not.
 
 ---
 

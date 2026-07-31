@@ -34,10 +34,16 @@ worth adopting, what to avoid, and where we already win. Attribution in brackets
 
 ## Where we already win
 
-1. **Confidence is feature-derived and calibrated.** Platt/isotonic with held-out
-   labels, ECE and Brier reported, and an explicit "uncalibrated" marking below
-   the label minimum. Two rivals let a model write the number; the third calls a
-   formula calibrated. **This is the sharpest differentiator in the field.**
+1. **Confidence is feature-derived, and honestly labelled as uncalibrated.** The
+   number comes from features, not from a model's opinion, and the shipped run
+   marks itself `uncalibrated_evidence_score_not_probability` because
+   `eval/dev_labels.json` does not exist yet (`calibrated: false`,
+   `label_count: 0`). The Platt/isotonic and ECE/Brier machinery is implemented
+   in `src/confidence.py` but **has never run on real labels**, so we must not
+   claim calibration — only the honesty of refusing to claim it. Two rivals let
+   a model write the number and the third calls a weighted formula "calibrated";
+   we are the only entry whose artifact admits what its number is not. **That
+   admission is the differentiator — not calibration we have not performed.**
 2. **Four stacked evidence defenses.** Enum-constrained decoding, code-side
    revalidation, quote verification against immutable source text, adversarial
    critique. lilit has one and a half; the others have none.
@@ -66,10 +72,19 @@ worth adopting, what to avoid, and where we already win. Attribution in brackets
 
 ## The two sentences for the defense
 
-> Our confidence number is not a model's opinion — it is feature-derived and
-> calibrated against held-out human labels, and here is the reliability curve.
+> Our confidence number is not a model's opinion — it is feature-derived, and
+> the run labels it **uncalibrated** rather than dressing it up as a
+> probability, because we have not adjudicated the labels that would justify one.
 
 > We do not redistribute the review corpus, because its licence is unresolved —
 > here is the synthetic fixture and the ingest recipe instead.
 
 No other entry can say either one.
+
+> **Corrected 2026-07-31.** The first version of this file scripted "here is the
+> calibration that proves it". `artifact-red-team` flagged it: the run reports
+> `calibrated: false, label_count: 0`, so that sentence claimed something we
+> cannot show — the same defect this file attacks arsengspeyan for two sections
+> above. The artifacts and `app.py` were always honest; only the script was not.
+> If calibration is wanted for real, it needs `eval/dev_labels.json` first, per
+> the `labeling-protocol` skill.
