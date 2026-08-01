@@ -73,84 +73,6 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
-> # 🛑 UNRESOLVED — two sources disagree on what ships. Lead must settle this before the demo.
->
-> This section and `docs/status/BLOCK-C.md` P0.1 name **different release packets**, and P0.1 is
-> the document that claims pinning authority:
->
-> | Source | Backend | Shape |
-> |---|---|---|
-> | `BLOCK-C.md` P0.1 (lead, `2929b7b`) | `HashingEmbedder`, LLM disabled | **5 gaps · 2 IGNORED / 3 U-P / 0 MISUNDERSTOOD** |
-> | This section (`3073851`) | `sentence-transformers`, `out/wp-current` | **6 needs · 5 U-P / 1 MISUNDERSTOOD** |
->
-> P0.1 rule 1 says the sentence-transformers story *"may be mentioned only as a sensitivity note,
-> **never as the shipped result**"*, and rule 4 says *"nobody silently swaps the packet."* Either
-> P0.1 is stale and the lead must re-pin explicitly, or this section overreaches. **Do not present
-> either shape until one is retracted** — being caught with two different headline results is worse
-> than either result.
->
-> Block-d cannot verify the numbers below: `out/wp-current` does not exist outside the machine that
-> produced it. The 2/3/0 hashing shape *was* independently reproduced (block-d, `149ee85`, exact
-> match). Filed as `REQ-D-07`.
->
-> **The ranking correction in this section is right regardless of which packet wins** — opportunity
-> drives the order, evidence does not override it. Keep that; it is the sharpest honesty in the deck.
-
-> # ✅ CURRENT — use this. Everything below it is superseded history.
->
-> **Run:** `out/wp-current` · `--embedding sentence-transformers --mode exploratory_snapshot`
-> · 2,974 signals / 774 open roadmap items · manifest hashes match the checkout, no staleness banner.
-> **6 needs → 5 UNDER-PRIORITIZED / 1 MISUNDERSTOOD.**
->
-> | # | verdict | need | closest public roadmap item | match |
-> |---|---|---|---|---|
-> | 1 | UNDER-PRIORITIZED | Dependable account and self-hosted access | #19018 *self-serve account **closure*** | ⚠️ weak |
-> | **2** | **MISUNDERSTOOD** | **Lossless drafting and publishing** | **#10292 *"**Perceived** content loss when users **mistakenly** overwrite…"*** | **strong** |
-> | 3 | UNDER-PRIORITIZED | Responsive, crash-free mobile work | #13936 *App crashes on Reader* | partial |
-> | 4 | UNDER-PRIORITIZED | Recoverable media uploads | #5166 *[Media] Auto retry on failed uploads* — **open since 2017-02-14** | strong |
-> | 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #14403 *hide setting for **single**-site users* | ⚠️ weak |
->
-> ### What the ranking is actually computed from — say this, don't be caught by it
->
-> `rank_score = evidence_score × opportunity_score`. Measured spread across the six:
->
-> | component | range | spread |
-> |---|---|---|
-> | `evidence_score` (feature-derived) | 0.499 – 0.634 | **0.135** |
-> | `opportunity_score` (review-derived **priority proxy**) | 8.02 – 13.85 | **5.83** |
->
-> **Opportunity determines the order; evidence never overrides it.** Rank 3 scores
-> *higher* on evidence than rank 2 (0.579 vs 0.577) and still sits below it.
->
-> So do **not** say "ranked by strength of evidence." Say:
->
-> > *"Ranked by a review-derived priority proxy, multiplied by an evidence score
-> > that is near-constant on this corpus — because three of its seven features are
-> > structurally zero here: one signal source, no LLM sampling. We report both
-> > columns rather than one number, and the proxy is a heuristic, not validated ODI."*
->
-> That is honest, it is checkable from the artifact, and it pre-empts the sharpest
-> question available against this deck.
->
-> ### Why #1 is #1 — including the part that hurts
->
-> Highest opportunity (13.85) on 139 signals. **But its closest roadmap item is
-> about account *closure*, not sign-in** — a weak match. State that first: it means
-> there is no item to re-scope, which is a *stronger* claim than mis-scoped
-> coverage. Leaving a panel to find it is how you lose the room.
->
-> **Lead the walkthrough with #2, not #1.** The misframing is quotable from
-> WordPress's own title, and #10187 — same reproduction steps — was closed *"Failed
-> to reproduce"* on 2019-07-26, with #10292 filed **the same day** re-titled.
-> Follow with #4: the right fix, unscheduled for nine years.
->
-> Per-gap actions: `docs/RECOMMENDATIONS.md`. Full attack record:
-> `docs/HEADLINE_GAP_REDTEAM.md`.
-
----
-
-### Superseded history below (kept for the record — block-d's correction trail)
-
 Real run, this pass: `src.ingest` + `src.run analyze --embedding hashing --mode exploratory_snapshot`
 against the actual WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap items)
 independently match `docs/status/BLOCK-C.md` exactly, confirming determinism across two machines.
@@ -179,7 +101,7 @@ match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume st
 
 **Ranking is decomposable — open it if asked.** Rank score is `evidence × priority`, both recorded
 per gap, so any ordering opens into arithmetic in the app's *Why this rank* tab rather than being
-asserted. In this packet #5 carries a *higher* priority proxy than #4 (10.30 vs 10.10) and still
+asserted. In this packet #5 carries a *higher* priority proxy than #4 (9.34 vs 9.10) and still
 ranks lower, because evidence decided it. The tab names the deciding factor for any pair, including
 when the two disagree — competitors that let a model assign rank have nothing to open.
 

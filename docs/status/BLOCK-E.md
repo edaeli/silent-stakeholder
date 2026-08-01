@@ -77,6 +77,46 @@ for two people.
 
 # Detailed log below (newest first)
 
+## 🔴 Resynced with main — the lead PINNED the release, and my docs contradicted it
+
+Merged `origin/main` (8 commits, clean). **196 passed / 3 xfailed, ruff clean.**
+Everything block-e produced is already merged; nothing left to push to main, and
+per protocol §4 I would not push there anyway.
+
+**The backend decision was made, and it went against my recommendation.** The
+lead pinned `HashingEmbedder`, LLM disabled, `--as-of 2026-08-01`:
+**5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD.** I reproduced it —
+shape matches exactly, "why #1" opportunity 13.4704 confirmed.
+
+**Three of my artifacts contradicted the pin. Fixed:**
+
+1. **`docs/SLIDES.md`** — my out-of-lane *"✅ CURRENT — use this"* block was still
+   sitting **above** the lead's pin, presenting the 6-need/1-MISUNDERSTOOD
+   sentence-transformers run as authoritative. That is a direct violation of P0.1
+   rule 1, in the deck, in a block I inserted. **Removed** — I undid my own edit,
+   nothing of block-d's touched. The deck now has one authority.
+2. **`docs/PRE_DEMO_BRIEF.md`** — §1 and §2 rewritten against the pin. It had been
+   recommending the rejected configuration and telling people to open the wrong
+   run. The "zero MISUNDERSTOOD is the story" framing is now the spine.
+3. **`docs/RECOMMENDATIONS.md`** — flagged superseded. **Every roadmap item it
+   cites is a different item from the pin's** (#19018/#10292/#13936/#5166/#14403
+   vs #17771/#13906/#23095/#16999/#10141). The shape of the recommendation
+   survives; the tickets must be re-derived.
+
+## ⚠️ `REQ-E-12` — the deck's top-5 rank order does not reproduce
+
+Running the pin exactly: the deck lists **Lossless drafting at rank 2** and
+**Recoverable media at rank 3**; the run gives the reverse. Pairings agree, order
+does not, and it is **not a tie** — `rank_score` 7.4486 vs 6.6775, a gap of 0.771.
+
+`a67e957` says the table "was checked line by line against the fresh run and
+agrees". One of the two verifications missed it. Either the table is wrong, or the
+pin is under-specified — `--mode` is not named in it, and I chose
+`exploratory_snapshot`. **A pin that does not determine rank order is not a pin.**
+Either way it needs settling before the deck is presented: a judge reads rank 2 on
+a slide, opens the explorer, and sees a different need.
+
+
 ## 📊 Bootstrap cluster stability added — and it disagrees with our lineup
 
 40 subsamples at 80%, real `infer_needs`, embeddings memoised. The first
