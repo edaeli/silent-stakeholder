@@ -56,9 +56,9 @@ Run the quality gate:
 
 ## Final judge-facing report
 
-`report.html` is the final public UI: one self-contained file, no build step and no
-network requests. It withholds verbatim real-review text by default while retaining
-the verified counts, evidence IDs, roadmap links, ranking arithmetic and provenance.
+`report.html` is the final judge-facing UI: one self-contained file with no build step
+or network requests. Its evidence panels include all 843 source-verified review
+excerpts, evidence IDs, roadmap links, ranking arithmetic and provenance.
 
 Live deployment: **https://gev44.github.io/silent-stakeholder-demo/**
 
@@ -69,11 +69,10 @@ Live deployment: **https://gev44.github.io/silent-stakeholder-demo/**
 Open **http://localhost:8080/report.html**. To rebuild it from another run:
 
 ```powershell
-.\.venv\Scripts\python report.py --artifacts out/wordpress-open --out report.html --profile public
+.\.venv\Scripts\python report.py --artifacts out/wordpress-open --out report.html --profile internal
 ```
 
-The interactive Streamlit explorer remains the internal analyst surface; do not expose
-it publicly while the review-corpus redistribution licence is unresolved.
+The interactive Streamlit explorer remains the internal analyst surface.
 
 ## Real WordPress run
 
