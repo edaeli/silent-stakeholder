@@ -169,3 +169,96 @@ def test_both_themes_define_the_same_tokens(page: str) -> None:
     dark = page.split(':root[data-theme="dark"] {')[1].split("}")[0]
     assert tokens(light) == tokens(dark), "the two themes define different tokens"
     assert "--accent" in tokens(light)
+
+
+# ---------------------------------------------------------------------------
+# REQ-A-08 hardening: injectable title, hostile URLs, licence-safe default
+# ---------------------------------------------------------------------------
+
+
+def test_title_is_data_not_markup() -> None:
+    """A CLI title like '</title><script>' must never become executable markup."""
+
+    payload = report.build_payload(DEMO)
+    hostile = '</title><script>alert(1)</script>'
+    page = report.render(payload, hostile)
+    assert "</title><script>" not in page
+    assert "&lt;/title&gt;" in page
+
+
+def test_roadmap_urls_admit_only_the_verified_repository() -> None:
+    """A `javascript:` or off-repo URL from an artifact renders as text, not a link.
+
+    Roadmap records are artifact data and an artifact can be malicious; an
+    unvalidated href is an active navigation on a page a judge trusts.
+    """
+
+    repo = "wordpress-mobile/WordPress-Android"
+    good = f"https://github.com/{repo}/issues/3913"
+    assert report.safe_repo_url(good, repo) == good
+    for bad in (
+        "javascript:alert(1)",
+        "data:text/html,x",
+        "https://evil.example/github.com/x",
+        "https://github.com/other-org/other-repo/issues/1",
+        "https://user:pw@github.com/wordpress-mobile/WordPress-Android/issues/1",
+        f"https://github.com/{repo}/issues/1\x01",
+        "",
+        None,
+    ):
+        assert report.safe_repo_url(bad, repo) == "", f"admitted: {bad!r}"
+
+
+def test_public_profile_withholds_real_run_quotes(tmp_path: Path) -> None:
+    """The default export of a REAL run contains no verbatim review text.
+
+    The corpus licence is unresolved; a single easy-to-attach HTML file holding
+    real review text is exactly the accident this prevents. IDs and counts stay.
+    """
+
+    secret = "VERBATIM-REVIEW-TEXT-THAT-MUST-NOT-LEAK"
+    (tmp_path / "top_gaps.json").write_text(
+        json.dumps([
+            {
+                "id": "G1", "rank": 1, "latent_need": "Need", "verdict": "IGNORED",
+                "opportunity_score": 9.0, "evidence": {"signal_ids": ["S000001"]},
+            }
+        ]),
+        encoding="utf-8",
+    )
+    (tmp_path / "verification.json").write_text(
+        json.dumps([
+            {
+                "gap_id": "G1", "valid": True,
+                "quote_reports": [
+                    {"id": "S000001", "valid": True, "matched_span": secret}
+                ],
+            }
+        ]),
+        encoding="utf-8",
+    )
+    (tmp_path / "run_manifest.json").write_text(
+        json.dumps({"mode": "production", "scope": {}}), encoding="utf-8"
+    )
+
+    public = report.build_payload(tmp_path, profile="public")
+    assert public["withheldQuotes"] == 1
+    assert public["findings"][0]["proof"][0]["span"] is None
+    assert secret not in report.render(public, "t")
+
+    internal = report.build_payload(tmp_path, profile="internal")
+    assert internal["withheldQuotes"] == 0
+    assert internal["findings"][0]["proof"][0]["span"] == secret
+
+    # The synthetic demo fixture stays viewable on the public profile: its
+    # spans are synthetic, and a blank demo would punish honesty.
+    demo = report.build_payload(DEMO, profile="public")
+    assert demo["withheldQuotes"] == 0
+
+
+def test_page_carries_a_deny_by_default_csp(page: str) -> None:
+    """Belt over suspenders: even a slipped bug cannot beacon out."""
+
+    assert 'http-equiv="Content-Security-Policy"' in page
+    assert "default-src 'none'" in page
+    assert "form-action 'none'" in page
