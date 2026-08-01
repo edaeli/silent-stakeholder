@@ -101,7 +101,7 @@ match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume st
 
 **Ranking is decomposable — open it if asked.** Rank score is `evidence × priority`, both recorded
 per gap, so any ordering opens into arithmetic in the app's *Why this rank* tab rather than being
-asserted. In this packet #5 carries a *higher* priority proxy than #4 (10.30 vs 10.10) and still
+asserted. In this packet #5 carries a *higher* priority proxy than #4 (9.34 vs 9.10) and still
 ranks lower, because evidence decided it. The tab names the deciding factor for any pair, including
 when the two disagree — competitors that let a model assign rank have nothing to open.
 
