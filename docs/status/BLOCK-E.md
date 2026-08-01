@@ -77,6 +77,109 @@ for two people.
 
 # Detailed log below (newest first)
 
+## 📊 Bootstrap cluster stability added — and it disagrees with our lineup
+
+40 subsamples at 80%, real `infer_needs`, embeddings memoised. The first
+label-free measure in this project that **actually discriminates**: it spans
+**0.28–1.00**, where four of eight confidence features are flat constants.
+`docs/CLUSTER_STABILITY.md`.
+
+| need | survival | jaccard |
+|---|---|---|
+| Dependable account · **Lossless drafting** · Recoverable media · Unambiguous multi-site | **100%** | 0.18–0.39 |
+| Responsive, crash-free | 95% | 0.23 |
+| **Actionable engagement notifications** | **28%** | 0.03 |
+| *(not shipped)* **Flexible mobile formatting** | **55%** | — |
+
+**1. The headline gap survived all 40 resamples.** Together with the four
+red-team attacks it is now the most stress-tested claim we have.
+
+**2. ⚠️ A shipped need is mostly noise, and an unshipped one beats it.**
+*"Actionable engagement notifications"* survives 28% with Jaccard 0.03 — when it
+reappears it is built from different signals. Meanwhile *"Flexible mobile
+formatting"*, which this config does **not** ship, appears in **55%**. That
+independently confirms `RECALL_AUDIT.md` by a completely different route — there
+it was 48 uncited reviews and a hashing-run need; here it emerges unprompted from
+resampling. Recommend dropping the 28% need from the presented set; it is rank
+#6 of 6, so it costs nothing.
+
+**3. Membership churns — "398 signals" is soft.** Jaccard 0.18–0.39 against a
+~0.80 ceiling at this subsample fraction. Mechanism is visible in the artifact:
+`merged_need_count: 10` with `max_signals_per_cluster: 40`, so the 398 are ten
+merged clusters and *which* ones merge is sample-sensitive. **Say "roughly 400
+reviews".** The 398 quotes are individually verified — that part is exact — but a
+different draw gives a different set.
+
+**Ask for the lead:** add survival as a shipped confidence feature. Label-free,
+varies 0.28–1.00 across needs — more than any current feature — and answers a
+question judges actually ask. `src/confidence.py`, so raised not made.
+
+
+## 🧮 Label-free significance test — the coverage arithmetic cannot certify the verdict
+
+Asked whether "accuracy" depends only on Gemini. It doesn't — the verdict is a
+deterministic lexical rule and confidence is pure arithmetic; the whole pipeline
+ran today with no Gemini at all. But there is no *accuracy* anywhere either:
+accuracy needs ground truth and there are zero labels. So I built the label-free
+test instead — a permutation test on the framing gap (`docs/PERMUTATION_TEST.md`).
+
+**Headline verdict: p = 0.066. It does not clear 0.05 — and it cannot.** The
+probes hold 3 terms each, pool of 6 split 3/3 = **20 distinct partitions**, so the
+**p-floor is exactly 0.050**. The observed split is the most extreme available and
+the test has no resolution beyond that. The finding is not "the verdict is wrong"
+but **"the coverage arithmetic cannot certify it, by construction."**
+
+Consequence for the deck: **do not present 67% vs 19% as statistical evidence.**
+It looks authoritative and is one draw from a 20-element space. The substantive
+argument carries the verdict — their own title saying *"perceived"* and
+*"mistakenly"*, and #10187 closed "failed to reproduce" the same day #10292 was
+filed. Added to the brief's Q&A.
+
+**Also quantified the rank-#1 weak match:** "Dependable account and self-hosted
+access" scores **0.000 on both probes** — its matched item covers not one
+distinctive term. "Loosely related" in `RECOMMENDATIONS.md` was generous.
+
+**And it gives `REQ-C-02`'s ask a hard justification:** richer `symptom`/`jtbd`
+text isn't cosmetic, **probe size is statistical power**. 6 terms → p-floor 0.05;
+10 terms split 5/5 → 252 partitions → floor 0.004. That is the difference between
+a verdict that can be defended statistically and one that cannot.
+
+Related, from the same investigation: **four of eight confidence features are
+constant on this corpus** — `vol` saturated at 1.000, `selfc` 0.500 (weight
+**1.25**, the highest), `agree` 0.750, `div` 0.000. Only `cons` and `coh` vary.
+That is why the evidence score spans 0.135 and never changes the ranking. Adding
+more formula on top of constant inputs buys nothing; the two label-free measures
+worth adding are bootstrap cluster stability and a bootstrap CI on support count.
+
+
+## 🔁 Rebuilt the labelling worklist — v1 was a bad set, and I caught it by using it
+
+Started labelling and stopped three rows in. **v1 sampled distractors uniformly
+from all 774 roadmap items**, so nearly every one was trivially `none` — six real
+matches and twenty-four gimmes. That is precisely what `labeling-protocol` warns
+against: a set of obvious rows teaches nothing about the ambiguous middle, which
+is the only region where labels carry information.
+
+**v2 draws distractors from cosine ranks 2–50** using the pipeline's own text
+builders and embedder. Cosine spread **0.548–0.749, median 0.622** (v1: near
+zero). The model's real match is now camouflaged among plausible near-misses.
+
+Also regenerated against `out/wp-current` — the previous worklist had **0 of 6
+need IDs matching the current run**, the exact per-run-ID trap documented in
+`LABEL_PIPELINE_CONTRACT.md`. Labelling it would have bound to nothing.
+
+**The answer key now writes outside the repository.** The stale v1 key is still
+committed at `eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` and is now both a
+contamination hazard *and* wrong — it answers a worklist that no longer exists.
+Not deleted; that is the owner's call.
+
+**Note on who can label what.** The repo owner is contaminated for all three
+MISUNDERSTOOD rows and for the six matched worklist pairs — I discussed every one
+of them in conversation before any labelling started. That sheet needs a teammate
+who has not read this analysis. Block-e declined to fill reviewer fields at all:
+the rehearsal was practice, but a label file asserts a human judged it.
+
+
 ## 🔎 Verification sweep (#9, #10) — three passes, one real demo-killer
 
 Asked whether there are a lot of problems. Went and checked rather than guessed.
