@@ -60,7 +60,7 @@ Run the quality gate:
 or network requests. Its evidence panels include all 843 source-verified review
 excerpts, evidence IDs, roadmap links, ranking arithmetic and provenance.
 
-Live deployment: **https://gev44.github.io/silent-stakeholder-demo/**
+Live deployment: **https://gev44.github.io/silent-stakeholder/**
 
 ```powershell
 .\.venv\Scripts\python -m http.server 8080 --bind 127.0.0.1
