@@ -6,6 +6,25 @@ find out what you did, because nobody sees your branch until a merge train.
 
 ## Now
 
+**Release packet independently reproduced (P0.1).** Ran the lead's pinned
+configuration — `HashingEmbedder`, LLM disabled, `data/processed/wordpress-open`,
+`--as-of 2026-08-01` — against merged `main` at `149ee85`. Result matches the pin
+**exactly**: 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD ·
+5 ranked · uncalibrated. Local artifact: `out/wordpress-release` (uncommitted,
+per the data boundary). The deck's top-5 table and all five roadmap matches were
+checked line by line against it and agree.
+
+`REQ-main-5` is **satisfied** — `examples/demo/**` was re-emitted by the lead in
+`4cb8e54`; it reports FRESH against current code and its four gaps validate
+against `Gap`. Nothing further needed from block-d there.
+
+`docs/SLIDES.md` corrected to obey P0.1 rule 1. It had quoted the **retracted
+6-gap 3/3/0 shape** the pin explicitly forbids, and presented the
+sentence-transformers and `--llm` counts as co-equal results. The pinned packet is
+now stated once at the top of §4 and every count resolves from it; the other two
+runs are demoted to an explicitly-labelled sensitivity note that carries the
+`REQ-D-03` method finding without quoting its counts.
+
 **This file previously said "nothing outstanding for Block D." That was wrong**
 and an external audit caught it. Three P0 items in this lane remain open, and one
 of the earlier "fixes" was a regression. Corrected below.
