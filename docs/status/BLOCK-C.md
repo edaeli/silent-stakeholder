@@ -14,6 +14,9 @@ canonical, and every judge-facing number must resolve from it:
 | `--as-of` | `2026-08-01T00:00:00Z` |
 | Config | `config/pipeline.json` at the freeze commit |
 | **Code commit** | **`714db83` or later.** Not optional — see the box below |
+| **`signals_sha256`** | `9bbc1301543a580c853aad04ef5f3ce772d4277f7f5d5a1034536ae896f6d9f6` |
+| **`roadmap_sha256`** | `598a2edf41a959a4c1d5184a7f93178881094c204a5ead77599fefd0fdae3a21` |
+| Input provenance | GitHub snapshot retrieved **2026-07-31T09:15:22Z**, `state_scope: open`, unauthenticated, 18 pull requests dropped; reviews from `data/raw/app_reviews.parquet`, 3,200 matching rows → 226 duplicates removed → 2,974 signals |
 | Result shape | 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated *(re-verified against `689ffac`; the earlier 6-gap 3/3/0 shape predated REQ-E-03/E-08 and the junk-need kill — do not quote it)* |
 
 ### ⚠️ The pin was under-specified, and it cost us three contradictory reports
@@ -60,6 +63,39 @@ wrong because their check "did not compare the number it reported." The figure
 13.28 is right, but the accusation was not: block-d measured correctly against
 `149ee85`, and the number moved underneath them. The defect was this pin's, not
 theirs.
+
+### `REQ-D-08` — input hashes published, and my diagnosis of `REQ-E-12` retracted
+
+Block-d was right that naming an *input directory* is not a pin: `data/processed/`
+is gitignored, so the same path holds different bytes on every machine. The two
+hashes are now in the table above, and `run_manifest.json` has been recording
+them all along under `inputs`.
+
+**The priority parser is not the variable, and my earlier explanation was wrong.**
+I attributed block-e's differing rank order (`REQ-E-12`) to their running
+pre-`5aa09ea` code. That is now disproven by measurement. The pinned corpus was
+ingested at 2026-07-31T09:15:22Z and parses **1 of 234** bracketed `[Pri]` labels;
+re-ingesting the *same cached snapshot* with current code parses **235**. Re-running
+the pin on that corrected input produces a **byte-identical top five** — same
+order, same `rank_score`, same opportunity to four decimals:
+
+| Corpus | `[Pri]` parsed | #1 opportunity | Rank 2 / 3 |
+|---|---|---|---|
+| pinned, as ingested | 1 of 234 | 13.2754 | Lossless drafting / Recoverable media |
+| same snapshot, re-ingested at current code | 235 | 13.2754 | unchanged |
+
+`signals.json` is byte-identical across both (`9bbc1301…`), so the reviews side is
+reproducible from the parquet; only `roadmap.json` changed, and it moved nothing.
+
+So the parser fix is correct in itself and **does not move the packet**. The
+disagreement with block-d and block-e is an input difference elsewhere — most
+likely the GitHub snapshot, since they re-parsed the `90658a6` restored dump while
+this pin used a live fetch. Both teams should now compare `inputs.signals_sha256`
+before reporting agreement or disagreement; that is what the hashes are for.
+
+I have now given two wrong explanations for the same disagreement. The measured
+facts are the table above; treat the earlier reasoning as retracted, not the
+numbers.
 
 Rules that follow:
 1. **No slide, defense line, or doc may quote a count or verdict from any other
