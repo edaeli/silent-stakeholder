@@ -6,29 +6,43 @@ find out what you did, because nobody sees your branch until a merge train.
 
 ## Now
 
-**⚠️ The demo machine does not currently reproduce the deck's rank order.**
-Re-ran the pinned configuration at `ee9cb58` (past the required `714db83`).
-Verdict **shape matches exactly** — 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED /
-0 MISUNDERSTOOD. **Rank order does not**: block-d gets `Recoverable media
-uploads` #2 / `Lossless drafting` #3; deck and lead have them reversed.
+**⚠️ `REQ-D-10` — the pin's own published bytes do not reproduce the deck's rank
+2/3.** The lead published the input hashes at `7f16bc0` (REQ-D-08 accepted), so
+the check can finally be run. `out/wp-pinned` matches **both** published hashes
+(`signals 9bbc1301…`, `roadmap 598a2edf…`) at code `ee9cb58`, config
+`d4ac9ee6…`, HashingEmbedder, LLM disabled, `--as-of 2026-08-01T00:00:00Z`,
+2,974 × 774 — every clause of P0.1. All five **verdicts match the lead exactly**.
+Ranks 2 and 3 do not: it yields `Recoverable media uploads` `12.5631` at #2 and
+`Lossless drafting` `12.0669` at #3, which is **block-e's** order, not the deck's.
 
-Half the cause is found and fixed locally: the restored
-`data/processed/wordpress-open` had **0 of 234** bracketed `[Pri]` labels parsed
-(it predates `5aa09ea`). Re-ingesting from the cached `github_raw.json` with
-current code parses **234 of 234**. Numbers moved toward the lead's but still
-differ, so a second input difference remains — most likely the GitHub snapshot
-itself, since block-d re-parsed a cached fixture while `eb6bd84` re-fetched live.
+The P0.1 table also contradicts itself: it dismisses REQ-E-12 on the grounds that
+the `[Pri]` parser "change[s] #2's and #3's opportunity enough to swap them",
+while the lead's later `7f16bc0` states the parser fix "moves nothing in the
+packet" and yields a byte-identical top five. REQ-D-10 asks which artifact
+produced the authoritative table, and reopens REQ-E-12.
 
-Filed as `REQ-D-08`: the pin now names a code commit but still names the input as
-a *directory*, and that directory is gitignored. `run_manifest.json` already
-records `inputs.signals_sha256` and `inputs.roadmap_sha256` — publishing those two
-values in the P0.1 table would let anyone confirm they hold the same input before
-claiming agreement. Four contradictory reports of "the pinned packet" have now
-been produced by people following it correctly.
+**`REQ-D-08`'s `[Pri]` paragraph is superseded — retracting it here.** That
+measurement was taken against `out/wordpress-open`, whose roadmap hash is
+`853bf577…`, not the pin's. Signals are byte-identical across every local
+artifact; only `roadmap.json` moves. So block-d's numbers were never stale code —
+they were the pinned input all along, and the parser was not "half the cause"; it
+is none of it. `out/wordpress-open` is separately unusable as a baseline: its top
+five is `Reliable posts` / `upload` / `log` / `site` / `upload`, all IGNORED and
+not ordered by opportunity.
 
-**Before presenting:** run the app against the same artifact the deck quotes, or
-present from the lead's machine. A judge comparing screen to slide would
-otherwise see #2 and #3 swapped.
+**Before presenting:** ranks 1, 4, 5 and all five verdicts are stable across both
+runs and are safe to show. Do not present rank 2/3 until the lead states which
+artifact the authoritative table came from.
+
+**`REQ-D-09` — the sealed answer key answers a different 30 pairs.**
+`eval/labeling_worklist.json` (v2, from `out/wp-current`) and
+`eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` (from `out/gaps.json`) share
+all 30 `pair_id`s and **zero** (need, roadmap) pairs. The worklist rebuild at
+`711bfaf` did not regenerate the key, whose last touch `3c36ac1` is an ancestor.
+Scoring against it joins cleanly and compares the wrong rows, silently. No row is
+labelled yet, so nothing is lost if block-e fixes it now. Note this changes
+nothing about calibration either way: 30 pairs is below the 100-label floor, so
+the run stays correctly `uncalibrated_evidence_score_not_probability`.
 
 **Release packet independently reproduced (P0.1).** Ran the lead's pinned
 configuration — `HashingEmbedder`, LLM disabled, `data/processed/wordpress-open`,
