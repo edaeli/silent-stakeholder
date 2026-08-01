@@ -4,7 +4,7 @@
     "label_count": 0,
     "status": "uncalibrated_evidence_score_not_probability"
   },
-  "code_version": "e45622b9a04d5f4a26bdfaa903c84275cb603fe8",
+  "code_version": "4463c8f2ee16207b56693f47a738d043938118a3",
   "counts": {
     "candidate_gaps": 4,
     "needs": 4,
@@ -18,7 +18,7 @@
     "model": null,
     "requested_backend": "hashing"
   },
-  "generated_at": "2026-08-01T06:06:07.963339+00:00",
+  "generated_at": "2026-08-01T06:31:40.810644+00:00",
   "inputs": {
     "roadmap_sha256": "2abcf10304e11f74c848c1efe14687aff2c506664fbf2cb24d168a74ccdc365f",
     "signals_sha256": "d2579b4667dbbae187fce33c5ed52688929ffbd4f2b3cdd3e0dd601a924a62f1"

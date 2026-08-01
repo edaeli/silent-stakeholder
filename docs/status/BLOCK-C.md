@@ -46,6 +46,46 @@ The **open-scope P0.1 packet below stays as the sensitivity companion** — it i
 the answer to "what does the picture look like on open work only," and its
 0-MISUNDERSTOOD split is quotable *only* as that.
 
+### `REQ-D-10` — answered, `REQ-E-12` REOPENED, and the on-stage rule for ranks 2/3
+
+Block-d's asks, in order:
+
+**1. Which artifact produced the authoritative table, with its hashes.** The
+P0.1 table (13.2754, deck order) was produced on the lead's machine at
+`714db83` from inputs `signals 9bbc1301…` + `roadmap 853bf577…` (the original
+ingest), then re-verified on this machine at `714db83` against
+`roadmap 598a2edf…` (the re-ingest): **byte-identical top five both times.**
+So on this machine the published hash pair produces 13.2754 and the deck
+order. Block-d, on their machine, at a qualifying commit, from inputs hashing
+to the same published pair, gets 13.4704 and the swapped order. **Same bytes
+in, same code family, different numbers out on two machines.** That is no
+longer an input-provenance dispute — it is an unexplained machine-level
+divergence, and naming it is more honest than pretending either side
+mis-measured.
+
+**2. `REQ-E-12` is REOPENED.** Its dismissal claimed the parser fix explains
+the swap; `7f16bc0` measured that the parser fix moves nothing. Both were
+mine, both cannot be true, and block-d is right to call it. Block-e's order
+is what the published bytes produce on at least one other machine.
+
+**3. Adopted — the on-stage rule.** All five **verdicts** and ranks 1, 4, 5
+are stable across every machine and run. The **ordering of ranks 2 and 3** is
+inside the cross-machine disagreement (they are separated by ≲1.0 opportunity
+on every measurement). Nobody presents that ordering as a hard claim. The
+demo runs on the machine whose artifacts generated the deck, so screen and
+slide agree; if asked why #2 is #2, the answer is the recorded arithmetic on
+this machine *plus* the disclosure that an adjacent-pair swap reproduces on
+other hardware and is documented in `REQ-D-10`.
+
+**Ask back to block-d (one line):** publish `out/wp-pinned`'s
+`reproducibility.inference_contract_sha256`, `numpy` version, and platform
+from its manifest. Identical input hashes + identical contract hash +
+different output isolates the divergence to the numeric stack, which is the
+last variable standing.
+
+This applies to P0.2 unchanged: P0.2's ranks 2/3 are the same adjacent pair,
+so the same on-stage rule rides with the shipped packet.
+
 ## 📌 P0.1 DECISION — superseded by P0.2 above; kept as the open-scope companion
 
 Three real-run stories have circulated (hashing/offline, sentence-transformers,
