@@ -159,6 +159,10 @@ st.markdown(
       .hero {font-size:1.9rem; line-height:1.15; letter-spacing:-.025em;
              font-weight:700; margin:.15rem 0 .35rem;}
       .subtle {color:#64748b; max-width:760px; font-size:.94rem; line-height:1.5;}
+      /* The mark is a single evenodd path whose inner bubble is a HOLE, so it
+         inherits the text colour and needs no accent. See examples/brand/. */
+      .brand {display:flex; align-items:flex-start; gap:1rem;}
+      .brand svg {flex:0 0 auto; margin-top:.15rem; color:currentColor;}
 
       /* Banners ------------------------------------------------------- */
       .demo {background:#fff7ed; color:#9a3412; border:1px solid #fdba74;
@@ -630,11 +634,31 @@ def stability_for(gap: dict[str, Any]) -> tuple[str, str, str] | None:
 # Header
 # --------------------------------------------------------------------------
 
+# The mark: a speech bubble with a bubble-shaped hole punched through it —
+# what users said is solid, what they meant is the void inside. Inlined rather
+# than st.image() so it inherits the theme's text colour. Source of truth and
+# usage notes: examples/brand/.
+BRAND_MARK = (
+    '<svg width="50" height="44" viewBox="0 0 100 88" role="img" '
+    'aria-label="The Silent Stakeholder">'
+    '<path fill="currentColor" fill-rule="evenodd" '
+    'd="M8 12 h84 a6 6 0 0 1 6 6 v40 a6 6 0 0 1 -6 6 h-46 l-16 16 v-16 h-22 '
+    "a6 6 0 0 1 -6 -6 v-40 a6 6 0 0 1 6 -6 z "
+    "M34 28 h34 a4 4 0 0 1 4 4 v14 a4 4 0 0 1 -4 4 h-14 l-9 9 v-9 h-11 "
+    'a4 4 0 0 1 -4 -4 v-14 a4 4 0 0 1 4 -4 z"/>'
+    "</svg>"
+)
+
+# Concatenated, not interpolated: tests/test_app_safety.py rejects any formatted
+# value inside an unsafe_allow_html call, and it is right to — a static constant
+# and a gap field are indistinguishable to the AST.
 st.markdown(
-    '<div class="eyebrow">Roadmap gap analysis</div>',
+    '<div class="brand">'
+    + BRAND_MARK
+    + '<div><div class="eyebrow">Roadmap gap analysis</div>'
+    '<div class="hero">The Silent Stakeholder</div></div></div>',
     unsafe_allow_html=True,
 )
-st.markdown('<div class="hero">The Silent Stakeholder</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="subtle">What your users need that your roadmap does not cover — inferred from '
     "their reviews, checked against your public issues and milestones, and traceable to the "

@@ -1,5 +1,11 @@
 # The Silent Stakeholder — judge deck
 
+> **Title-slide mark.** `examples/brand/logo.svg` — a speech bubble with a bubble-shaped hole
+> punched through it: *what users said is solid; what they meant is the void inside it, the same
+> shape, never filled.* One path, `fill-rule="evenodd"`, `currentColor` — so it needs no accent
+> colour and cannot wash out on a projector. Square/favicon form: `examples/brand/logo-icon.svg`.
+> Usage and clear-space notes: `examples/brand/README.md`.
+
 Speaker notes inline. Cadence matches `docs/DEMO_SCRIPT.md` (5-minute walkthrough) plus the
 sections a judge panel will specifically probe. Every number below cites a project doc/file. Numbers
 attributed to the team's own written briefs (`docs/blocks/BLOCK-C.md`, `docs/blocks/BLOCK-E.md`) are
