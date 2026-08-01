@@ -73,6 +73,29 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
+> # 🛑 UNRESOLVED — two sources disagree on what ships. Lead must settle this before the demo.
+>
+> This section and `docs/status/BLOCK-C.md` P0.1 name **different release packets**, and P0.1 is
+> the document that claims pinning authority:
+>
+> | Source | Backend | Shape |
+> |---|---|---|
+> | `BLOCK-C.md` P0.1 (lead, `2929b7b`) | `HashingEmbedder`, LLM disabled | **5 gaps · 2 IGNORED / 3 U-P / 0 MISUNDERSTOOD** |
+> | This section (`3073851`) | `sentence-transformers`, `out/wp-current` | **6 needs · 5 U-P / 1 MISUNDERSTOOD** |
+>
+> P0.1 rule 1 says the sentence-transformers story *"may be mentioned only as a sensitivity note,
+> **never as the shipped result**"*, and rule 4 says *"nobody silently swaps the packet."* Either
+> P0.1 is stale and the lead must re-pin explicitly, or this section overreaches. **Do not present
+> either shape until one is retracted** — being caught with two different headline results is worse
+> than either result.
+>
+> Block-d cannot verify the numbers below: `out/wp-current` does not exist outside the machine that
+> produced it. The 2/3/0 hashing shape *was* independently reproduced (block-d, `149ee85`, exact
+> match). Filed as `REQ-D-07`.
+>
+> **The ranking correction in this section is right regardless of which packet wins** — opportunity
+> drives the order, evidence does not override it. Keep that; it is the sharpest honesty in the deck.
+
 > # ✅ CURRENT — use this. Everything below it is superseded history.
 >
 > **Run:** `out/wp-current` · `--embedding sentence-transformers --mode exploratory_snapshot`
