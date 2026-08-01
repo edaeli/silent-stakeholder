@@ -77,6 +77,43 @@ for two people.
 
 # Detailed log below (newest first)
 
+## 🧮 Label-free significance test — the coverage arithmetic cannot certify the verdict
+
+Asked whether "accuracy" depends only on Gemini. It doesn't — the verdict is a
+deterministic lexical rule and confidence is pure arithmetic; the whole pipeline
+ran today with no Gemini at all. But there is no *accuracy* anywhere either:
+accuracy needs ground truth and there are zero labels. So I built the label-free
+test instead — a permutation test on the framing gap (`docs/PERMUTATION_TEST.md`).
+
+**Headline verdict: p = 0.066. It does not clear 0.05 — and it cannot.** The
+probes hold 3 terms each, pool of 6 split 3/3 = **20 distinct partitions**, so the
+**p-floor is exactly 0.050**. The observed split is the most extreme available and
+the test has no resolution beyond that. The finding is not "the verdict is wrong"
+but **"the coverage arithmetic cannot certify it, by construction."**
+
+Consequence for the deck: **do not present 67% vs 19% as statistical evidence.**
+It looks authoritative and is one draw from a 20-element space. The substantive
+argument carries the verdict — their own title saying *"perceived"* and
+*"mistakenly"*, and #10187 closed "failed to reproduce" the same day #10292 was
+filed. Added to the brief's Q&A.
+
+**Also quantified the rank-#1 weak match:** "Dependable account and self-hosted
+access" scores **0.000 on both probes** — its matched item covers not one
+distinctive term. "Loosely related" in `RECOMMENDATIONS.md` was generous.
+
+**And it gives `REQ-C-02`'s ask a hard justification:** richer `symptom`/`jtbd`
+text isn't cosmetic, **probe size is statistical power**. 6 terms → p-floor 0.05;
+10 terms split 5/5 → 252 partitions → floor 0.004. That is the difference between
+a verdict that can be defended statistically and one that cannot.
+
+Related, from the same investigation: **four of eight confidence features are
+constant on this corpus** — `vol` saturated at 1.000, `selfc` 0.500 (weight
+**1.25**, the highest), `agree` 0.750, `div` 0.000. Only `cons` and `coh` vary.
+That is why the evidence score spans 0.135 and never changes the ranking. Adding
+more formula on top of constant inputs buys nothing; the two label-free measures
+worth adding are bootstrap cluster stability and a bootstrap CI on support count.
+
+
 ## 🔁 Rebuilt the labelling worklist — v1 was a bad set, and I caught it by using it
 
 Started labelling and stopped three rows in. **v1 sampled distractors uniformly

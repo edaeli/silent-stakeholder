@@ -90,6 +90,14 @@ different needs instead. We know where it sits and can show the reviews.
 **"Your top need cites 13% of the corpus."** The core draft/publish vocabulary is
 in ~237 of the 398. Say that, don't defend all 398 equally.
 
+**"Is 67% vs 19% actually significant?"** *(New — and don't bluff it.)* No, and it
+can't be: the probes hold 3 terms each, so there are only **20 possible splits**
+and the p-value floor is **0.05**. Ours is 0.066 — the most extreme split
+available. Say: *"the arithmetic finds the candidate; it can't certify it. What
+carries this is their own title saying 'perceived' and 'mistakenly', and #10187
+closed 'failed to reproduce' the same day #10292 was filed."* Full test:
+`docs/PERMUTATION_TEST.md`.
+
 **"Defend this confidence."** We don't claim one. `calibrated: false`,
 `label_count: 0`, uncalibrated evidence score — stated in the artifact and the UI.
 100+ blind labels cost more than this sprint had.
