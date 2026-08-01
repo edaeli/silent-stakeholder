@@ -13,7 +13,53 @@ canonical, and every judge-facing number must resolve from it:
 | Input | `data/processed/wordpress-open` — 2,974 signals × 774 roadmap items |
 | `--as-of` | `2026-08-01T00:00:00Z` |
 | Config | `config/pipeline.json` at the freeze commit |
+| **Code commit** | **`714db83` or later.** Not optional — see the box below |
 | Result shape | 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated *(re-verified against `689ffac`; the earlier 6-gap 3/3/0 shape predated REQ-E-03/E-08 and the junk-need kill — do not quote it)* |
+
+### ⚠️ The pin was under-specified, and it cost us three contradictory reports
+
+Until now this table named a *config file* and an *input directory* but no **code
+commit**. Two teammates each reproduced "the pin" faithfully and got numbers that
+disagree with the current tree, because `src/ingest.py`, `src/gaps.py`,
+`src/confidence.py` and `config/pipeline.json` all changed after their runs —
+above all `5aa09ea` (REQ-main-6), which taught the priority parser to read the
+maintainers' bracketed `[Pri]` labels. Priority feeds `opportunity_score`, which
+feeds `rank_score`, which sets the order. So the pipeline legitimately moved and
+every pre-`5aa09ea` measurement of the packet is stale, including ones that
+reported themselves as exact matches.
+
+**A reproduction claim that does not name a commit is not a reproduction claim.**
+
+### Authoritative reproduction — run at `714db83`, lead, 2026-08-01
+
+`--input-dir data/processed/wordpress-open --embedding hashing --mode
+exploratory_snapshot --as-of 2026-08-01T00:00:00Z`, LLM disabled.
+
+| Rank | rank_score | evidence | opportunity | Verdict | Need |
+|---|---|---|---|---|---|
+| 1 | 8.1976 | 0.6175 | **13.2754** | IGNORED | Dependable account and self-hosted access |
+| 2 | 6.8824 | 0.5567 | 12.3630 | IGNORED | Lossless drafting and publishing |
+| 3 | 6.4098 | 0.5590 | 11.4666 | UNDER-PRIORITIZED | Recoverable media uploads |
+| 4 | 5.3969 | 0.5929 | 9.1022 | UNDER-PRIORITIZED | Flexible mobile formatting and customization |
+| 5 | 5.3213 | 0.5695 | 9.3445 | UNDER-PRIORITIZED | Unambiguous multi-site management |
+
+These are the only quotable numbers. `docs/SLIDES.md` §4 agrees with this table,
+including the rank 2/3 order.
+
+**`REQ-D-07` — RESOLVED.** The hashing/offline packet stays pinned; block-e
+retracted the conflicting sentence-transformers section from the deck at
+`2007750`, so there is no longer a second live headline. No re-pin needed.
+
+**`REQ-E-12` — DOES NOT REPRODUCE, no deck change.** Block-e reports rank 2 and 3
+swapped and opportunity `13.4704`. Both are pre-`5aa09ea` values: the bracketed
+`[Pri]` labels that REQ-main-6 now reads change #2's and #3's opportunity enough
+to swap them. Re-run at `714db83` and the deck's order is correct.
+
+**Correction to `a67e957`.** That merge message told block-d their 13.47 was
+wrong because their check "did not compare the number it reported." The figure
+13.28 is right, but the accusation was not: block-d measured correctly against
+`149ee85`, and the number moved underneath them. The defect was this pin's, not
+theirs.
 
 Rules that follow:
 1. **No slide, defense line, or doc may quote a count or verdict from any other
@@ -26,6 +72,35 @@ Rules that follow:
    demonstration on synthetic input** — never presented as the real result.
 4. If the Gemini key or filled labels arrive before freeze, the lead re-pins
    explicitly; nobody silently swaps the packet.
+
+### Resampling stability of the pinned five (measured 2026-08-01, `REQ-main-8`)
+
+40 subsamples at 80% without replacement, real `infer_needs`, `HashingEmbedder`,
+pinned config. The baseline reproduces the packet's five needs exactly.
+
+| Packet rank | Need | Survival | Mean Jaccard |
+|---|---|---|---|
+| 1 | Dependable account and self-hosted access | **100%** | 0.23 |
+| 2 | Lossless drafting and publishing | **100%** | 0.33 |
+| 3 | Recoverable media uploads | **100%** | 0.17 |
+| 4 | **Flexible mobile formatting and customization** | **42%** | 0.14 |
+| 5 | Unambiguous multi-site management | 95% | 0.07 |
+
+Two consequences, both to be said before they are asked:
+
+- **The headline is the most stress-tested claim we have.** "Lossless drafting
+  and publishing" reappears in 40 of 40 resamples, on top of surviving the
+  0-of-774 coverage sweep.
+- **Rank 4 is the weak one and ships anyway.** It reappears in 42% of resamples
+  and rests on 40 supporting signals against the headline's 484. Kept in the
+  packet deliberately — re-shaping to a top-4 an hour before freeze costs more
+  than the disclosure — but it is disclosed, not defended.
+
+Jaccard is low (0.07–0.33) for *every* need, including the 100% ones: the needs
+are stable, their exact supporting membership is not. Quote both numbers.
+
+`docs/CLUSTER_STABILITY.md` (block-e) measures a different run and mislabels
+which needs ship; `REQ-main-8` records the correction.
 
 ## Now
 Framing-coverage MISUNDERSTOOD gate: **implemented, tested, on `main`.** Next:

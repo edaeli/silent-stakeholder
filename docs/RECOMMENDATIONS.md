@@ -1,5 +1,22 @@
 # What changes if you believe this — one line per gap
 
+> ## ⚠️ SUPERSEDED BY THE PIN — do not quote these on a slide
+>
+> Written against `out/wp-current` (`sentence-transformers`, 6 needs, 1
+> MISUNDERSTOOD) **before** the lead pinned the release packet. The pin is
+> `HashingEmbedder`, LLM disabled, **5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED /
+> 0 MISUNDERSTOOD**, and P0.1 rule 1 forbids quoting counts or verdicts from any
+> other run.
+>
+> **Every roadmap item cited below is a different item from the one the pinned
+> packet matches.** The pin pairs: #17771, #13906, #23095, #16999, #10141. This
+> document cites #19018, #10292, #13936, #5166, #14403 — none of them overlap.
+>
+> What survives is the **shape** of the recommendation — three of five needs have
+> no relevant roadmap item, one has the right subject with the wrong diagnosis,
+> one has the right fix unscheduled — and the method for writing one. The
+> specific tickets must be re-derived from `out/pinned` before use.
+
 **2026-08-01, block-e.** From `out/wp-current` (fresh, hashes match).
 
 The judge question this answers is *"it's Monday, what do I do?"* Every gap

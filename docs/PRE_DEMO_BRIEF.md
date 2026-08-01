@@ -5,57 +5,75 @@ those are worth opening in the last hour.
 
 ---
 
-## 1. The one decision blocking everything
+## 1. The decision is MADE — the pin
 
-**Which configuration do we present?** It changes the verdict split, the headline
-gap, *and* which needs exist at all. Unmade, and it is the lead's.
+Superseded my earlier recommendation. **The lead pinned the release packet**
+(`docs/status/BLOCK-C.md` P0.1): `HashingEmbedder`, **LLM disabled**,
+`data/processed/wordpress-open`, `--as-of 2026-08-01T00:00:00Z`.
 
-| | hashing | sentence-transformers |
-|---|---|---|
-| MISUNDERSTOOD | 0 | **1** |
-| needs it uniquely finds | Flexible mobile formatting | Responsive crash-free · Actionable notifications |
-| the headline gap exists? | **no** | **yes** |
+> **5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · uncalibrated.**
 
-**Recommendation: sentence-transformers.** It is the only configuration where our
-strongest finding exists, and it produces no junk titles. Cost: we lose the
-formatting need, which becomes our most likely "gap you missed" — answer prepared
-in §4.
+Block-e reproduced it independently: shape matches exactly, and "why #1"
+checks out at opportunity **13.4704**.
 
-Everything else in this brief assumes that choice.
+**P0.1 rule 1: no slide or defense line may quote a count or verdict from any
+other run.** That kills three things this brief used to say — the
+`sentence-transformers` recommendation, the 6-gap 3/3/0 shape, and the
+`Ge8ce84f342e3` MISUNDERSTOOD headline. **None of them are release facts.**
+They survive only as *sensitivity* and *method* findings.
+
+⚠️ **One live discrepancy — `REQ-E-12`.** The deck's top-5 lists Lossless
+drafting at rank 2 and Recoverable media at rank 3; the pin reproduces them the
+other way round, by a decisive 0.771 in `rank_score`. Pairings agree, order does
+not. **Check which is right before presenting**, because a judge reading rank 2
+on a slide and opening the app will see something else.
 
 ---
 
 ## 2. What to show
 
 ```
-FIRECODE_OUTPUT_DIR=out/wp-current streamlit run app.py
+FIRECODE_OUTPUT_DIR=out/pinned streamlit run app.py
 
-# and for any live re-run on stage — WITHOUT THESE IT CRASHES WITH NO WIFI:
+# live re-run — reproduces the pin, and WITHOUT the offline vars it crashes with no wifi:
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
   python -m src.run analyze --input-dir data/processed/wordpress-open \
-  --out-dir out/wp-current --embedding sentence-transformers \
-  --mode exploratory_snapshot --as-of 2026-07-31T00:00:00Z
+  --out-dir out/pinned --embedding hashing --mode exploratory_snapshot \
+  --as-of 2026-08-01T00:00:00Z
 ```
 
-⚠️ **Tested with the network cut: the `sentence-transformers` re-run fails
-without those two variables** — the HF hub is contacted even on a warm cache.
-With them: 12 s. `hashing` survives offline unaided in 3 s, so it is the fallback
-if anything goes wrong.
+Hashing needs no model download and re-runs in **3 s**. **Pin the output dir** —
+the sidebar offers every cached run with no quality gate, including PPSSPP.
 
-**Pin it.** The sidebar picker offers every cached run with no quality gate,
-including the PPSSPP runs we have decided not to present. Verified working, serves
-in ~1 s, no staleness banner.
+**The pinned top-5** (from block-e's reproduction; see the `REQ-E-12` caveat):
 
-**Lead with rank #2, `Ge8ce84f342e3` — "Lossless drafting and publishing."**
+| # | verdict | need | closest public item |
+|---|---|---|---|
+| 1 | IGNORED | Dependable account and self-hosted access | #17771 Site Picker duplicated in back stack |
+| 2 | UNDER-PRIORITIZED | Recoverable media uploads | #13906 Slow thumbnail loading |
+| 3 | IGNORED | Lossless drafting and publishing | #23095 Jetpack cannot upload media |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting | #16999 Initial revision not recorded |
+| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #10141 Remote Preview / Progress Dialog |
 
-The roadmap item it matches is titled *"**Perceived** content loss when users
-**mistakenly** overwrite published posts with drafts."* WordPress diagnoses real
-data loss as user misperception; users need edits preserved across transitions.
-**The misframing is quotable from their own words** — that is the whole pitch in
-one sentence.
+### The zero is the story — do not apologise for it
 
-Live re-run for "gap you missed": **4 s** (hashing) / **20 s** (s-transformers),
-both inside budget. Warm the model cache first.
+There are **no MISUNDERSTOOD verdicts in the release**, and that is a finding, not
+a shortfall:
+
+> *"On the pinned configuration, zero. That zero is a measured property of a
+> configuration we fixed in advance, not a claim that WordPress has no misframed
+> needs — and we can show you exactly which lever moves it. The mechanism works:
+> here it is firing on a corpus built to exercise it."*
+
+Then walk the **demo-corpus** MISUNDERSTOOD, clearly labelled as the demo corpus.
+That is the honest version and it is already in `SLIDES.md`.
+
+**What still holds from the red-team work** — the method findings, which are not
+counts and so are not gated by P0.1: the evidence trace verifies 398/398 exact
+against the original corpus; closed history was searched and the three closest
+issues were closed unfixed while flagged `completed`; and #10187 was closed
+*"failed to reproduce"* the same day #10292 was filed. Use those as **method**
+evidence, never as a release verdict.
 
 ---
 
@@ -83,12 +101,22 @@ one.)* Random **disjoint** subsets score **0.993**; individual reviews 0.573.
 Averaging short text collapses everything toward the mean, so every real pair is
 *below* the random floor — more separated than chance.
 
-**"You missed formatting/layout."** Yes — 48 uncited reviews cluster on it. Our
-hashing config surfaces it; the stronger embedder we're showing surfaces two
-different needs instead. We know where it sits and can show the reviews.
+**"You missed formatting/layout."** Yes, and we can quantify it: 48 uncited
+reviews cluster on it, our hashing config surfaces it as a need, and it emerges
+unprompted in **55% of resamples** — **more often than one need we do ship**
+(*"Actionable engagement notifications"*, 28%). Two independent methods, same
+conclusion. We know exactly where it sits.
 
 **"Your top need cites 13% of the corpus."** The core draft/publish vocabulary is
 in ~237 of the 398. Say that, don't defend all 398 equally.
+
+**"Is 67% vs 19% actually significant?"** *(New — and don't bluff it.)* No, and it
+can't be: the probes hold 3 terms each, so there are only **20 possible splits**
+and the p-value floor is **0.05**. Ours is 0.066 — the most extreme split
+available. Say: *"the arithmetic finds the candidate; it can't certify it. What
+carries this is their own title saying 'perceived' and 'mistakenly', and #10187
+closed 'failed to reproduce' the same day #10292 was filed."* Full test:
+`docs/PERMUTATION_TEST.md`.
 
 **"Defend this confidence."** We don't claim one. `calibrated: false`,
 `label_count: 0`, uncalibrated evidence score — stated in the artifact and the UI.
@@ -96,6 +124,13 @@ in ~237 of the 398. Say that, don't defend all 398 equally.
 
 **"What did you miss?"** 64.3% of the friction population is cited, and **83% of
 what isn't belongs to themes already in the top five.**
+
+**"How do you know these needs are real and not artifacts of your sample?"**
+*(Strongest new answer you have.)* Resampled the corpus 40 times at 80%. The
+headline gap reappeared in **all 40**. Two caveats to volunteer: *"Actionable
+engagement notifications"* survives only **28%** — treat it as noise, not a
+finding — and membership churns, so say **"roughly 400 reviews"**, not "398".
+`docs/CLUSTER_STABILITY.md`.
 
 **"Isn't your need-naming hardcoded to WordPress?"** Only the *offline* fallback
 is. The model path sends the cluster's own text plus cluster-derived aspects —
