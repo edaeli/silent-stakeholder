@@ -853,7 +853,11 @@ footer .wrap { max-width: 78ch; margin-left: auto; margin-right: auto; }
         "No verified quote is available for this finding. A quote appears only after its span " +
         "is matched against the immutable source text."));
     } else {
-      f.proof.slice(0, 12).forEach(function (p) {
+      // Quotes live in their own box so "show more" can append to the END of the
+      // list rather than after the note and button that follow it.
+      var quoteBox = el("div");
+      panelBody.appendChild(quoteBox);
+      var renderQuote = function (p) {
         var meta = el("div", "qmeta");
         meta.appendChild(el("span", null, p.id));
         if (p.rating) {
@@ -862,19 +866,31 @@ footer .wrap { max-width: 78ch; margin-left: auto; margin-right: auto; }
         }
         if (p.date) meta.appendChild(el("span", null, p.date));
         meta.appendChild(el("span", null, "verified"));
-        panelBody.appendChild(meta);
+        quoteBox.appendChild(meta);
         if (p.span) {
-          panelBody.appendChild(el("div", "quote", p.span));
+          quoteBox.appendChild(el("div", "quote", p.span));
         } else {
-          panelBody.appendChild(el("div", "quote redacted",
+          quoteBox.appendChild(el("div", "quote redacted",
             "Quote withheld in the public export (unresolved corpus licence). The signal ID " +
             "above resolves to the verified span in the run artifact."));
         }
-      });
+      };
+      f.proof.slice(0, 12).forEach(renderQuote);
       if (f.proof.length > 12) {
-        panelBody.appendChild(el("p", "note",
+        var qnote = el("p", "note",
           "Showing 12 of " + f.proof.length + " verified quotes. Every cited ID is in the run " +
-          "artifact; excerpts are capped because the review corpus has an unresolved licence."));
+          "artifact; excerpts are capped because the review corpus has an unresolved licence.");
+        var qmore = el("button", "btn", "Show all " + f.proof.length + " quotes");
+        qmore.type = "button";
+        qmore.addEventListener("click", function () {
+          // Same renderer, so the redaction branch still fires on revealed rows:
+          // a public export must keep withholding text after expansion.
+          f.proof.slice(12).forEach(renderQuote);
+          qnote.textContent = "Showing all " + f.proof.length + " verified quotes.";
+          qmore.remove();
+        });
+        panelBody.appendChild(qnote);
+        panelBody.appendChild(qmore);
       }
     }
 
