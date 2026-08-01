@@ -240,6 +240,11 @@
                 <span class="eq">×</span> evidence score <b>0.628</b><br>
                 <span class="eq">=</span> rank score <b>8.466</b>
               </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>99.5%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.19</b> of the time
+              </div>
               <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
               <div class="bars">
                 <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="87"></span></span><span class="vl">0.868</span></div>
@@ -285,6 +290,11 @@
                 priority proxy <b>12.56</b><br>
                 <span class="eq">×</span> evidence score <b>0.593</b><br>
                 <span class="eq">=</span> rank score <b>7.449</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>100%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.18</b> of the time
               </div>
               <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
               <div class="bars">
@@ -332,6 +342,11 @@
                 <span class="eq">×</span> evidence score <b>0.553</b><br>
                 <span class="eq">=</span> rank score <b>6.678</b>
               </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>100%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.32</b> of the time
+              </div>
               <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
               <div class="bars">
                 <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="59"></span></span><span class="vl">0.595</span></div>
@@ -378,6 +393,11 @@
                 <span class="eq">×</span> evidence score <b>0.586</b><br>
                 <span class="eq">=</span> rank score <b>5.924</b>
               </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b style="color:var(--ignored)">35%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.10</b> of the time
+              </div>
               <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
               <div class="bars">
                 <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="82"></span></span><span class="vl">0.821</span></div>
@@ -422,6 +442,11 @@
                 priority proxy <b>10.30</b><br>
                 <span class="eq">×</span> evidence score <b>0.542</b><br>
                 <span class="eq">=</span> rank score <b>5.584</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>97%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.15</b> of the time
               </div>
               <p class="note" style="margin-top:1rem;border-top:0;padding-top:0">
                 Higher opportunity than rank 4, lower final rank. The ordering is the product,
@@ -478,9 +503,25 @@
     <h2>The limits, stated first</h2>
     <ul class="disclose">
       <li>
-        <strong>The evidence score is not a probability.</strong> No adjudicated human labels exist
-        for this run, so nothing here is calibrated. The number ranks; it does not estimate a chance
-        of being right.
+        <strong>The evidence score is not a probability, and it barely discriminates.</strong>
+        No adjudicated human labels exist for this run, so nothing here is calibrated. Worse, the
+        score spans only 0.542 to 0.629 across all five findings — an 8.6-point band that never
+        reorders anything. We report it because it is what the model produced, not because it
+        separates these rows.
+      </li>
+      <li>
+        <strong>Resampling is the number that does separate them.</strong> Each finding was
+        re-derived from 200 random 80% subsamples of the corpus. Survival spans <b>1.000 down to
+        0.350</b> — a real spread, and it needs no human labels to compute. It is still not a
+        calibrated probability: it measures whether a finding reappears when the evidence is
+        disturbed, which is a different question from whether it is true.
+      </li>
+      <li>
+        <strong>Rank 4 does not survive that test, and we are showing it anyway.</strong>
+        Flexible mobile formatting reappears in only 35% of subsamples — it rests on 40 signals,
+        the thinnest base in the set. An <em>unshipped</em> candidate, "responsive, crash-free
+        mobile work", scored 37% and is therefore marginally more reproducible than a finding we
+        ranked. Read rank 4 as a lead to investigate, not as a result.
       </li>
       <li>
         <strong>Four of the six weighted features are constant across all five findings.</strong>
