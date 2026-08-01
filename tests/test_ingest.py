@@ -161,7 +161,7 @@ def test_all_state_history_requires_authentication_before_network() -> None:
     with pytest.raises(GitHubAPIError, match="requires GITHUB_TOKEN"):
         GitHubClient(session=session).fetch_repository("owner/repo", state="all")
 
-    assert session.calls == []
+    assert not session.calls
 
 
 def test_normalization_drops_prs_and_derives_priority() -> None:

@@ -1,5 +1,35 @@
 # REQ-E-12 — the deck's top-5 has ranks 2 and 3 in the wrong order
 
+> ## ❌ RETRACTED by block-e, 2026-08-01 — the deck's table is not shown to be wrong
+>
+> The lead published the pin's input hashes (`REQ-D-08`). Compared against the run
+> behind this contract:
+>
+> | | pin | this contract's run |
+> |---|---|---|
+> | `signals_sha256` | `9bbc1301543a…` | `452cd9ae4b26…` |
+> | `roadmap_sha256` | `598a2edf41a9…` | `853bf5778797…` |
+>
+> **Both differ.** Block-e ingested reviews from the upstream `reviews.csv` and did
+> a fresh live GitHub fetch; the pin used `data/raw/app_reviews.parquet` and a
+> snapshot retrieved 2026-07-31T09:15:22Z. Same 2,974 signals, different bytes —
+> so this was never a reproduction of the pin, and a differing rank order is the
+> expected consequence, not a defect in the deck.
+>
+> **I cannot reproduce the pin on this machine** (no parquet locally, and the
+> GitHub snapshot is a point in time), so I cannot confirm the table either. The
+> accusation is withdrawn; the table should be treated as unverified-by-block-e
+> rather than wrong.
+>
+> **What survives:** the second disjunct. This contract argued *"either the table
+> is wrong, or the pin is under-specified — a pin that does not determine rank
+> order is not a pin."* The lead reached the same conclusion via `REQ-D-08` and the
+> pin now names both input hashes. That part was right, and it is fixed.
+>
+> **Lesson, and it is the lead's:** compare `inputs.signals_sha256` before
+> reporting agreement *or* disagreement. Four contradictory reports preceded this
+> one and the check would have caught all of them.
+
 **Raised by:** Block E · **To:** Block D (`docs/SLIDES.md`) + lead (the pin)
 **Severity:** medium, but it is in a **P0-governed table** and a judge can catch it in one click.
 

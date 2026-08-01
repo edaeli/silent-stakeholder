@@ -309,7 +309,10 @@ def test_adjudicator_cannot_create_a_misunderstood_the_framing_gate_declined():
     coverage, yet the shipped verdict was MISUNDERSTOOD via adjudication="llm".
     """
 
-    declined_framing = {"misunderstood": False, "rationale": "no one-sided majority at the 50% cutoff"}
+    declined_framing = {
+        "misunderstood": False,
+        "rationale": "no one-sided majority at the 50% cutoff",
+    }
     item = _filler_item()
 
     with pytest.raises(ValueError, match="framing gate declined"):
@@ -551,8 +554,6 @@ def test_string_priority_fails_loud_with_the_canonical_shape_named():
     A bare-string priority marks an obsolete-schema input; it must fail with an
     actionable message, never be silently coerced and never crash opaquely.
     """
-
-    import pytest
 
     legacy = dict(_roadmap()[0], priority="backlog")
     with pytest.raises(ValueError, match="PriorityMetadata"):

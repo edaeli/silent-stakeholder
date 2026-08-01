@@ -77,6 +77,42 @@ for two people.
 
 # Detailed log below (newest first)
 
+## ❌ Retracted REQ-E-12 — and a caveat that lands on several of my audits
+
+The lead published the pin's input hashes. Mine differ on **both**:
+
+| | pin | my runs |
+|---|---|---|
+| `signals_sha256` | `9bbc1301543a…` | `452cd9ae4b26…` |
+| `roadmap_sha256` | `598a2edf41a9…` | `853bf5778797…` |
+
+I ingested reviews from the upstream **CSV** and did a **fresh live** GitHub
+fetch; the pin used `data/raw/app_reviews.parquet` and a snapshot from
+**2026-07-31T09:15:22Z**. Same 2,974 signals, different bytes. **So I never
+reproduced the pin**, and the rank-order difference I filed as `REQ-E-12` is the
+expected consequence of a different input — not a defect in the deck. Retracted.
+What survives is the half that was right, and the lead reached it independently
+via `REQ-D-08`: a pin naming a *directory* is not a pin. It now names hashes.
+
+**⚠️ The same caveat applies to more of my work, and `REQ-main-8` already says so
+for one of them.** Everything I measured on `out/wp-current` or `out/pinned` used
+my ingest, not the pinned corpus:
+
+| audit | status |
+|---|---|
+| recall (64.3% cited) | **counts are off-pin** — method holds |
+| cluster stability (survival 28–100%) | **off-pin** — flagged by `REQ-main-8` |
+| permutation test (p = 0.066, floor 0.05) | **off-pin counts**; the *combinatorial* result — 6 terms → 20 partitions → p-floor 0.05 — is arithmetic and holds regardless |
+| evidence trace 398/398 | off-pin, but it verified quotes against *their own* corpus, so the method conclusion stands |
+| closed-issue audit | **unaffected** — GitHub issue history, not the corpus |
+| REQ-E-01 off-target naming | **unaffected** — Trustpilot/PPSSPP, different corpora entirely |
+
+**I cannot re-run any of them against the pin from here** — no parquet locally and
+the snapshot is a point in time. Whoever holds the pinned inputs should re-run the
+stability and recall numbers before either is quoted. The *method* findings do not
+depend on which of the two ingests was used; the *counts* do.
+
+
 ## 🟢 Fixed the failing Pylint CI — the gate was wrong, not the code
 
 GitHub showed 1 failing / 2 cancelled on every push. **Not a code-quality problem.**

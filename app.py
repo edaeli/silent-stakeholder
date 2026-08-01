@@ -478,7 +478,10 @@ def planning_language(state: str) -> tuple[str, str]:
 def chip_html(label: str, color: str) -> str:
     """A verdict chip. Escapes its label, so artifact text cannot inject markup."""
 
-    return f'<span class="chip" style="color:{verdict_color(color)}">{html.escape(str(label))}</span>'
+    return (
+        f'<span class="chip" style="color:{verdict_color(color)}">'
+        f"{html.escape(str(label))}</span>"
+    )
 
 
 def quote_html(text: str) -> str:
@@ -528,7 +531,8 @@ def evidence_strength(gap: dict[str, Any]) -> tuple[str, str, str]:
         return (
             "Unverified",
             "No verification record",
-            f"{cited_count} signals cited, none re-checked against source text. Re-run the pipeline.",
+            f"{cited_count} signals cited, none re-checked against source text. "
+            "Re-run the pipeline.",
         )
     if verified == 0:
         return ("Unverified", "0 quotes verified", f"{cited_count} signals cited, none matched.")
@@ -779,7 +783,9 @@ with findings_tab:
                 )
             else:
                 facts[column].markdown(
-                    fact_html("Closest roadmap record", "None found", "Nothing in the inspected scope."),
+                    fact_html(
+                        "Closest roadmap record", "None found", "Nothing in the inspected scope."
+                    ),
                     unsafe_allow_html=True,
                 )
 
@@ -882,7 +888,9 @@ with proof_tab:
             "Finding",
             options=list(range(len(gaps))),
             index=default_index,
-            format_func=lambda idx: f"{first(gaps[idx], 'rank', default=idx + 1)}. {gap_title(gaps[idx])}",
+            format_func=lambda idx: (
+                f"{first(gaps[idx], 'rank', default=idx + 1)}. {gap_title(gaps[idx])}"
+            ),
         )
         gap = gaps[selected]
         evidence = gap.get("evidence", {}) if isinstance(gap.get("evidence"), dict) else {}
@@ -904,13 +912,13 @@ with proof_tab:
             )
         else:
             shown = hidden = 0
-            budget = 25
+            QUOTE_LIMIT = 25
             for signal_id in signal_ids or []:
                 source = signals_by_id.get(str(signal_id), {})
                 rating = first(source, "rating", "star", default="—")
                 span = spans.get(str(signal_id))
                 if span:
-                    if shown < budget:
+                    if shown < QUOTE_LIMIT:
                         st.markdown(
                             f'<div class="sigid">{html.escape(str(signal_id))} · '
                             f"rating {html.escape(str(rating))} · verified</div>",
@@ -920,9 +928,10 @@ with proof_tab:
                     shown += 1
                 else:
                     hidden += 1
-            if shown > budget:
+            if shown > QUOTE_LIMIT:
                 st.caption(
-                    f"Showing {budget} of {shown} verified quotes. Every cited ID is recorded in "
+                    f"Showing {QUOTE_LIMIT} of {shown} verified quotes. "
+                    "Every cited ID is recorded in "
                     "the run artifact; excerpts are capped because the review corpus has an "
                     "unresolved redistribution licence."
                 )
@@ -977,7 +986,9 @@ with proof_tab:
         "record it as one rather than improvising an evidence trace."
     )
     query = st.text_input(
-        "Describe the need", placeholder="e.g. reliable offline editing", label_visibility="collapsed"
+        "Describe the need",
+        placeholder="e.g. reliable offline editing",
+        label_visibility="collapsed",
     )
     if query:
         terms = {term for term in query.lower().split() if len(term) > 2}

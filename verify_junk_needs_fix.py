@@ -163,7 +163,8 @@ def main() -> int:
             },
             indent=2,
         )
-        + "\n"
+        + "\n",
+        encoding="utf-8",
     )
     print(f"\nwrote {out}")
     print("\nRESULT:", "ALL CHECKS PASSED" if ok else "FAILURES ABOVE")

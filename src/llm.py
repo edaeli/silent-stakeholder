@@ -204,7 +204,8 @@ def synthesize_from_schema(schema: Mapping[str, Any], rng: random.Random, name: 
     if schema_type == "array":
         items = schema.get("items") or {"type": "string"}
         item_enum = items.get("enum") if isinstance(items, Mapping) else None
-        if isinstance(item_enum, Sequence) and not isinstance(item_enum, (str, bytes)) and item_enum:
+        is_seq = isinstance(item_enum, Sequence) and not isinstance(item_enum, (str, bytes))
+        if is_seq and item_enum:
             # Evidence-ID arrays: return a deterministic, non-empty subset of the
             # allowed values, never an invented identifier.
             pool = list(item_enum)
@@ -305,7 +306,7 @@ class _ResilientModels:
             with owner.semaphore:
                 try:
                     response = owner.call_upstream(model=model, contents=contents, config=config)
-                except Exception as exc:  # noqa: BLE001 - re-raised below when fatal
+                except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
                     last_exc = exc
                     if not _is_retryable(exc) or attempt == owner.cfg.max_retries - 1:
                         break
@@ -421,8 +422,12 @@ def _swap_schema_field(config: Any) -> dict[str, Any] | None:
     return None
 
 
-def _requests_per_minute(cfg: LLMConfig) -> int:
-    """Return the operator-set throttle; actual quota depends on the account."""
+def _requests_per_minute(cfg: LLMConfig) -> int:  # pylint: disable=unused-argument
+    """Return the operator-set throttle; actual quota depends on the account.
+
+    ``cfg`` stays in the signature for call-site symmetry with the other
+    per-config helpers, but the throttle is an env knob, not a config field.
+    """
 
     from .config import env_int
 
@@ -477,7 +482,7 @@ def build_client(cfg: LLMConfig | None = None, *, strict: bool = False) -> Any:
             inner = genai.Client(api_key=cfg.api_key, http_options=http_options)
         else:
             raise ValueError(f"unknown LLM backend {cfg.backend!r}")
-    except Exception as exc:  # noqa: BLE001 - degrade rather than crash a demo
+    except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
         if strict:
             raise LLMError(f"could not build configured Gemini client: {exc}") from exc
         logger.warning("could not build Gemini client (%s); using offline stub", exc)
@@ -552,7 +557,7 @@ def self_consistency(
     for index in range(max(1, samples)):
         try:
             value = call(temperature, index)
-        except Exception as exc:  # noqa: BLE001 - one bad sample must not abort
+        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             failures += 1
             logger.debug("self-consistency sample %d failed: %s", index, exc)
             continue
