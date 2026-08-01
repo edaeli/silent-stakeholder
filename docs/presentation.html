@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Silent Stakeholder — 3-minute pitch</title>
+<style>
+  :root{
+    --bg:#0A1014; --panel:#111C22; --panel-2:#16242C; --rule:#22353F;
+    --ink:#EAF2F5; --ink-2:#A9BEC7; --ink-3:#728A95;
+    --teal:#3FD0C4; --teal-dim:#1E8A82;
+    --ign:#7BA0DC; --und:#E0AC4E; --mis:#DE8DB4;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.6;-webkit-font-smoothing:antialiased;}
+
+  /* ---------- control bar ---------- */
+  .bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
+    padding:10px 18px;background:rgba(10,16,20,.94);border-bottom:1px solid var(--rule);
+    backdrop-filter:blur(8px);flex-wrap:wrap;}
+  .bar .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--teal);margin-right:auto;}
+  .btn{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;
+    background:var(--panel-2);color:var(--ink-2);border:1px solid var(--rule);
+    padding:6px 12px;border-radius:4px;cursor:pointer;}
+  .btn:hover{color:var(--teal);border-color:var(--teal-dim);}
+  .btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  .btn[aria-pressed="true"]{color:var(--bg);background:var(--teal);border-color:var(--teal);}
+  .clock{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;
+    color:var(--ink);min-width:62px;text-align:center;}
+  .clock.over{color:var(--und);}
+  .prog{position:fixed;top:0;left:0;height:2px;background:var(--teal);z-index:60;
+    transition:width .25s ease;}
+
+  /* ---------- slides ---------- */
+  .deck{max-width:1080px;margin:0 auto;padding:0 22px 80px;}
+  .slide{min-height:74vh;display:flex;flex-direction:column;justify-content:center;
+    padding:44px 0 18px;border-bottom:1px solid var(--rule);}
+  .slide[hidden]{display:none;}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--teal);margin:0 0 18px;display:flex;gap:14px;align-items:center;}
+  .kicker .t{color:var(--ink-3);letter-spacing:.1em;}
+  .slide h2{font-family:var(--serif);font-weight:600;
+    font-size:clamp(1.9rem,4.6vw,3.1rem);line-height:1.14;letter-spacing:-.015em;
+    margin:0 0 20px;text-wrap:balance;max-width:20ch;}
+  .slide .big{font-size:clamp(1.05rem,2vw,1.32rem);color:var(--ink-2);max-width:56ch;margin:0 0 16px;}
+  .slide .big strong{color:var(--ink);font-weight:600;}
+
+  .figs{display:flex;flex-wrap:wrap;gap:1px;background:var(--rule);border:1px solid var(--rule);
+    border-radius:7px;overflow:hidden;margin:8px 0 18px;}
+  .fig{background:var(--panel);padding:14px 20px;flex:1 1 150px;}
+  .fig .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-3);display:block;margin-bottom:6px;}
+  .fig .v{font-size:1.75rem;font-weight:650;font-variant-numeric:tabular-nums;line-height:1;}
+  .fig .v.sm{font-size:1.15rem;}
+
+  .verdicts{display:flex;flex-wrap:wrap;gap:9px;margin:6px 0 18px;}
+  .v-card{flex:1 1 210px;background:var(--panel);border:1px solid var(--rule);
+    border-left:3px solid var(--c);border-radius:6px;padding:13px 15px;}
+  .v-card .n{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--c);
+    font-weight:600;display:block;margin-bottom:5px;}
+  .v-card .d{font-size:13.6px;color:var(--ink-2);line-height:1.5;}
+
+  pre{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--teal);
+    border-radius:6px;padding:14px 17px;overflow-x:auto;margin:0 0 16px;
+    font-family:var(--mono);font-size:13px;line-height:1.65;color:var(--ink-2);}
+  pre b{color:var(--teal);font-weight:600;}
+  code{font-family:var(--mono);font-size:.87em;background:var(--panel-2);padding:1.5px 5px;
+    border-radius:3px;color:var(--ink);}
+
+  /* ---------- speaker notes ---------- */
+  .notes{background:var(--panel-2);border:1px solid var(--rule);border-left:3px solid var(--und);
+    border-radius:6px;padding:15px 18px;margin-top:22px;}
+  .notes[hidden]{display:none;}
+  .notes .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--und);font-weight:600;display:block;margin-bottom:8px;}
+  .notes p{margin:0 0 10px;font-size:15.5px;color:var(--ink);max-width:64ch;line-height:1.72;}
+  .notes p:last-child{margin-bottom:0;}
+  .notes em{color:var(--teal);font-style:normal;}
+
+  /* ---------- Q&A ---------- */
+  .qa-wrap{padding-top:40px;}
+  .qa-wrap h2{font-family:var(--serif);font-size:1.9rem;margin:0 0 8px;}
+  .qa-intro{color:var(--ink-2);max-width:60ch;margin:0 0 26px;}
+  .card{background:var(--panel);border:1px solid var(--rule);border-radius:7px;
+    padding:16px 19px;margin-bottom:11px;}
+  .card .q{font-family:var(--serif);font-size:1.09rem;font-weight:600;margin:0 0 10px;color:var(--ink);}
+  .card .a{color:var(--ink-2);font-size:15px;margin:0 0 9px;max-width:70ch;}
+  .card .a:last-child{margin-bottom:0;}
+  .card .hook{font-family:var(--mono);font-size:11.5px;color:var(--teal);
+    display:block;margin-top:9px;letter-spacing:.03em;}
+  .danger{border-left:3px solid var(--und);}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head><body>
+<div class="prog" id="prog"></div>
+
+<div class="bar">
+  <span class="brand">Silent Stakeholder · 3-min</span>
+  <span class="clock" id="clock">0:00</span>
+  <button class="btn" id="timer">Start</button>
+  <button class="btn" id="notesBtn" aria-pressed="true">Notes</button>
+  <button class="btn" id="prev">← Prev</button>
+  <button class="btn" id="next">Next →</button>
+  <button class="btn" id="all">All / Deck</button>
+</div>
+
+<div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide" data-i="0">
+  <p class="kicker">01 — The opportunity<span class="t">0:00 – 0:20</span></p>
+  <h2>Every user voice can become an actionable roadmap signal.</h2>
+  <p class="big">GitHub captures public product planning. App reviews capture daily user experience. The Silent Stakeholder connects both sources into one decision-ready record.</p>
+  <p class="big"><strong>Product teams gain a complete, evidence-backed view of what users need and how the roadmap represents it.</strong></p>
+  <div class="notes">
+    <span class="lbl">Say it — 20 seconds</span>
+    <p>“GitHub captures public product planning, while app reviews capture daily user experience at scale. The Silent Stakeholder connects both sources. It turns thousands of user voices into a decision-ready view of what people need and how the roadmap represents it.”</p>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-i="1">
+  <p class="kicker">02 — The engine<span class="t">0:20 – 0:45</span></p>
+  <h2>One traceable chain connects users to the roadmap.</h2>
+  <pre><b>Google Play reviews</b> → clean + deduplicate → stable signal IDs
+                         ↓
+                 infer the user’s job
+                         ↓
+<b>GitHub roadmap</b>     → compare every need to public planning records
+                         ↓
+             verify IDs + exact quotes → rank actionable gaps</pre>
+  <div class="verdicts">
+    <div class="v-card" style="--c:var(--teal)"><span class="n">SOURCE 01</span><span class="d">WordPress for Android review corpus: what users actually experienced.</span></div>
+    <div class="v-card" style="--c:var(--ign)"><span class="n">SOURCE 02</span><span class="d">WordPress-Android GitHub issues and milestones: what the public roadmap records.</span></div>
+  </div>
+  <div class="notes">
+    <span class="lbl">Say it — 25 seconds</span>
+    <p>“We clean and deduplicate WordPress Android reviews, assign stable signal IDs, and infer the job behind each experience. Then we compare every need with the public GitHub roadmap. The final verification stage re-matches every cited ID and exact quote before the opportunity can rank.”</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-i="2">
+  <p class="kicker">03 — Real run, real scale<span class="t">0:45 – 1:15</span></p>
+  <h2>Every number resolves to a source.</h2>
+  <div class="figs">
+    <div class="fig"><span class="k">review rows read</span><span class="v">3,200</span></div>
+    <div class="fig"><span class="k">deduplicated signals</span><span class="v">2,974</span></div>
+    <div class="fig"><span class="k">roadmap records compared</span><span class="v">774</span></div>
+    <div class="fig"><span class="k">quotes re-matched</span><span class="v">843 / 843</span></div>
+  </div>
+  <p class="big"><strong>3,200 input rows − 226 exact text-and-rating duplicates = 2,974 unique user signals.</strong> For each duplicate group, the newest record is retained and its duplicate count stays in metadata. The pinned live run compared those signals with 774 current public WordPress-Android roadmap records.</p>
+  <p class="big"><strong>“Verified” means each of the 843 cited evidence spans was re-matched character-for-character against its immutable source record.</strong></p>
+  <div class="notes">
+    <span class="lbl">Say it — 30 seconds</span>
+    <p>“Here is the real run. From 3,200 review rows we collapsed 226 exact text-and-rating duplicates, retaining the newest representative and its duplicate count. That leaves 2,974 signals. We compared them with 774 public roadmap records. The final five findings cite 843 evidence spans, and all 843 were re-matched against immutable source text.”</p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-i="3">
+  <p class="kicker">04 — The result<span class="t">1:15 – 1:45</span></p>
+  <h2>Five needs become roadmap decisions.</h2>
+  <div class="verdicts">
+    <div class="v-card" style="--c:var(--ign)"><span class="n">2 · NEW ROADMAP OPPORTUNITIES</span><span class="d">Verdict: <code>NOT ON THE BOARD</code>. The closest similarity stays below the match floor across 774 records, so the need becomes a planning opportunity.</span></div>
+    <div class="v-card" style="--c:var(--und)"><span class="n">3 · RECOGNIZED NEEDS READY FOR PRIORITY</span><span class="d">Verdict: <code>ON THE BOARD, PARKED</code>. A roadmap record matches; public milestone, label and activity signals identify an opportunity to elevate it.</span></div>
+  </div>
+  <p class="big">Each finding contains the user’s job, its evidence strength, exact review IDs and text, the closest GitHub record, the verdict mechanism, and the reason it ranks where it does.</p>
+  <p class="big"><strong>A product team can inspect it, challenge it in backlog language, and act on it.</strong></p>
+  <div class="notes">
+    <span class="lbl">Say it — 30 seconds</span>
+    <p>“We compare every need with all 774 roadmap records. When the closest similarity stays below the match floor, the verdict identifies a new roadmap opportunity — two findings. When a record matches and public planning signals show room to elevate it, the verdict identifies a recognized need ready for priority — three findings. Every card keeps the evidence, issue and reason together.”</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-i="4">
+  <p class="kicker">05 — Goal reached<span class="t">1:45 – 2:00</span></p>
+  <h2>The goal is reached: user evidence becomes roadmap action.</h2>
+  <div class="figs">
+    <div class="fig"><span class="k">ranked opportunities</span><span class="v">5</span></div>
+    <div class="fig"><span class="k">verified evidence links</span><span class="v">843</span></div>
+    <div class="fig"><span class="k">connected source systems</span><span class="v">2</span></div>
+  </div>
+  <p class="big"><strong>One report now connects the full evidence base to five traceable product opportunities — ready to inspect, discuss and prioritize.</strong></p>
+  <div class="notes">
+    <span class="lbl">Say it — 15 seconds</span>
+    <p>“That is the goal achieved: two source systems become one traceable decision artifact, 843 verified evidence links support five ranked opportunities, and the product team can move directly from a user need to roadmap action. Now we will show it live.”</p>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-i="5">
+  <p class="kicker">06 — Live proof<span class="t">2:00 – 3:00</span></p>
+  <h2>One minute. Prove it live.</h2>
+  <div class="card"><p class="q">0–15s · Establish the scope</p><p class="a">Show the hero and four counters: 5 findings, 843 verified quotes, 2,974 signals, 774 roadmap records.</p></div>
+  <div class="card"><p class="q">15–35s · Open finding #1</p><p class="a">Point to the user job, evidence strength, verdict, and the exact matched GitHub issue.</p></div>
+  <div class="card"><p class="q">35–50s · Open the evidence</p><p class="a">Show signal ID, rating, date and source text. Click <code>Show all</code> to demonstrate the breadth of supporting evidence.</p></div>
+  <div class="card"><p class="q">50–60s · Close</p><p class="a"><strong>“From a silent review to a traceable roadmap decision — that is The Silent Stakeholder.”</strong></p></div>
+  <p class="big"><code>gev44.github.io/silent-stakeholder/</code></p>
+  <div class="notes">
+    <span class="lbl">Live demo — exactly 60 seconds</span>
+    <p>“This page is the frozen real run: five findings from 2,974 unique signals compared with 774 roadmap records. Open number one. Here is the user job, evidence strength and exact roadmap match. Open the evidence: stable ID, date, rating and source text. Show all demonstrates the full supporting evidence. From user voice to roadmap action — that is The Silent Stakeholder.”</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0, deckMode = true, notesOn = true, running = false, secs = 0, tick = null;
+  var clock = document.getElementById('clock');
+  var prog  = document.getElementById('prog');
+
+  function render(){
+    slides.forEach(function(s, n){ s.hidden = deckMode && n !== i; });
+    document.querySelectorAll('.notes').forEach(function(n){ n.hidden = !notesOn; });
+    prog.style.width = deckMode ? (((i+1)/slides.length)*100).toFixed(2)+'%' : '100%';
+    if (deckMode) window.scrollTo({top:0, behavior:'instant'});
+  }
+  function go(d){ i = Math.max(0, Math.min(slides.length-1, i+d)); deckMode = true; render(); }
+
+  function fmt(s){ return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+  function stopTimer(){ running=false; clearInterval(tick); document.getElementById('timer').textContent='Start'; }
+  document.getElementById('timer').addEventListener('click', function(){
+    if(running){ stopTimer(); return; }
+    running = true; this.textContent = 'Stop';
+    tick = setInterval(function(){
+      secs++; clock.textContent = fmt(secs);
+      clock.classList.toggle('over', secs > 185);
+    }, 1000);
+  });
+
+  document.getElementById('next').addEventListener('click', function(){ go(1); });
+  document.getElementById('prev').addEventListener('click', function(){ go(-1); });
+  document.getElementById('all').addEventListener('click', function(){ deckMode = !deckMode; render(); });
+  document.getElementById('notesBtn').addEventListener('click', function(){
+    notesOn = !notesOn; this.setAttribute('aria-pressed', String(notesOn)); render();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ e.preventDefault(); go(1); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(-1); }
+    else if(e.key==='n'||e.key==='N'){ document.getElementById('notesBtn').click(); }
+    else if(e.key==='t'||e.key==='T'){ document.getElementById('timer').click(); }
+    else if(e.key==='a'||e.key==='A'){ document.getElementById('all').click(); }
+  });
+
+  render();
+})();
+</script>
+</body></html>

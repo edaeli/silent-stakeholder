@@ -4,13 +4,13 @@ Find the three to five latent user needs that a product's public roadmap appears
 under-prioritize, or misunderstand—each with inspectable evidence IDs, checked quotes, an explicit
 time scope, and a defensible ranking mechanism.
 
-**[▶ Defence deck — 3-minute talk + Q&A](https://claude.ai/code/artifact/fe1db5d5-0a95-44d8-a621-fb5d3f0627de)**
+**[▶ Final presentation — 2-minute pitch + 1-minute live demo](https://gev44.github.io/silent-stakeholder/presentation.html)**
 · [Study guide (EN)](https://claude.ai/code/artifact/966f3797-ff86-4d75-a8c5-49ef2f5d3d7f)
 · [Ուսումնական ուղեցույց (HY)](https://claude.ai/code/artifact/9a3e0879-4ac7-4424-a2c3-afa74f27a7e0)
 
-Six slides timed to three minutes, with speaker notes, a live timer and the eight questions a judge
-actually asks. Present from `out/report-public.html` (`--profile public`): same numbers, proof panel
-intact, review text withheld so the file is safe to hand over.
+Six slides timed to three minutes, with exact speaker timings, notes, a live timer, and a final
+one-minute walkthrough of the deployed evidence explorer. Every number in the pitch maps to the
+pinned run shown on the public site.
 
 This repository is now a runnable implementation of `PLAN.md`, not only an architecture proposal.
 It includes:
@@ -387,14 +387,8 @@ not a fresh PASS — treat the gates as still BLOCKED / NO-GO until they are act
 
 ### Closed since the audit
 
-- **`docs/SLIDES.md` described a different run.** Reconciled to the canonical packet in `50831e2`:
-  ranks 2–3 were inverted with their verdicts, the split read "6 needs / 3 IGNORED", and §3 claimed
-  "one LLM call per cluster" against a manifest recording `llm.backend: disabled`. The deck's table
-  now cross-checks row-for-row against `out/top_gaps.json`. *(The audit described the
-  sentence-transformers artifacts that were in `out/` at the time, which did carry two
-  `MISUNDERSTOOD`. Under the hashing packet later pinned as canonical, both become `IGNORED` — the
-  backend sensitivity documented above. The contradiction was real either way; only its direction
-  changed.)*
+- **The old markdown defence deck was retired.** The official six-slide presentation is now
+  `docs/presentation.html`; its numbers cross-check the pinned run and the public evidence explorer.
 - **The undisclosed `Reliable ` title filter is gone** from `src/run.py`. The junk-title problem it
   papered over is now handled at the source: `_offline_need_frame` can only build a title from a
   recognized domain keyword, and `tests/test_needs_naming.py` pins that. Replaced rather than
