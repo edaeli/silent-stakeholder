@@ -356,7 +356,7 @@
       "jtbd": "When using the product, users need to upload media in the background and recover individual failures without restarting.",
       "kano_class": "basic",
       "latent_need": "Recoverable media uploads",
-      "latent_similarity": 0.32958,
+      "latent_similarity": 0.329581,
       "matched_roadmap_id": "R000001",
       "metadata": {
         "adjudication": "deterministic",
