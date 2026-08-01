@@ -15,6 +15,7 @@ from typing import Any
 
 from .confidence import (
     ConfidenceConfig,
+    bootstrap_stability,
     cross_fitted_calibration,
     plot_reliability,
     score_gaps,
@@ -456,6 +457,7 @@ def analyze(
     as_of: datetime | None,
     analysis_mode: str,
     include_covered: bool = False,
+    stability_iterations: int = 0,
 ) -> dict[str, Any]:
     """Run stages 1–5 from cached canonical inputs."""
 
@@ -616,6 +618,19 @@ def analyze(
     atomic_write_json(output_dir / "verification.json", verification_reports)
     atomic_write_json(output_dir / "top_gaps.json", top_gaps)
 
+    # Opt-in: this re-runs need inference once per iteration, so it costs
+    # roughly `iterations` times a normal run. Kept off the default path so the
+    #13-second reproduction stays 13 seconds, and written as its own artifact so
+    # the explorer can show it when present and simply omit the panel when not.
+    if stability_iterations:
+        stability = bootstrap_stability(
+            signals,
+            lambda subset: infer_needs(subset, embedder=embedder, config=need_config),
+            iterations=stability_iterations,
+            seed=pipeline_cfg.random_seed,
+        )
+        atomic_write_json(output_dir / "stability.json", stability)
+
     manifest = {
         "schema_version": "1.0",
         "mode": "production" if use_llm else "deterministic_baseline",
@@ -719,6 +734,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="claim/time contract enforced in the run manifest",
     )
     analyze_parser.add_argument("--include-covered", action="store_true")
+    analyze_parser.add_argument(
+        "--stability",
+        type=int,
+        default=0,
+        metavar="N",
+        help=(
+            "resample the corpus N times and write stability.json; off by default "
+            "because it re-runs need inference once per iteration"
+        ),
+    )
     return parser
 
 
@@ -752,6 +777,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             as_of=_parse_time(args.as_of),
             analysis_mode=args.mode,
             include_covered=args.include_covered,
+            stability_iterations=args.stability,
         )
         counts = manifest["counts"]
         print(
