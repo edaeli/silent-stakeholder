@@ -236,6 +236,26 @@ $env:FIRECODE_OUTPUT_DIR="out"          # or the exact run you intend to show
 .\.venv\Scripts\python -m streamlit run app.py
 ```
 
+### ⚠️ The `sentence-transformers` live re-run needs two more variables offline
+
+Tested with all outbound network blocked: `--embedding sentence-transformers`
+**crashes** even with the model already cached, because the HuggingFace hub is
+contacted on load —
+
+```
+RuntimeError: Cannot send a request, as the client has been closed.
+```
+
+Conference wifi failing is exactly the scenario the offline path exists for, so
+set these for any demo re-run:
+
+```powershell
+$env:HF_HUB_OFFLINE="1"; $env:TRANSFORMERS_OFFLINE="1"
+```
+
+With them the same run completes in **12 s** (faster than online, no hub check).
+`--embedding hashing` needs neither and completes in **3 s**.
+
 Verified in a dress rehearsal (`docs/DEMO_DRESS_REHEARSAL.md`): the app starts
 and serves in about a second, and the live re-run is **4 s** on the hashing
 backend and **20 s** with `sentence-transformers` on a warm model cache — both

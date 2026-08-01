@@ -73,6 +73,61 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
+> # ✅ CURRENT — use this. Everything below it is superseded history.
+>
+> **Run:** `out/wp-current` · `--embedding sentence-transformers --mode exploratory_snapshot`
+> · 2,974 signals / 774 open roadmap items · manifest hashes match the checkout, no staleness banner.
+> **6 needs → 5 UNDER-PRIORITIZED / 1 MISUNDERSTOOD.**
+>
+> | # | verdict | need | closest public roadmap item | match |
+> |---|---|---|---|---|
+> | 1 | UNDER-PRIORITIZED | Dependable account and self-hosted access | #19018 *self-serve account **closure*** | ⚠️ weak |
+> | **2** | **MISUNDERSTOOD** | **Lossless drafting and publishing** | **#10292 *"**Perceived** content loss when users **mistakenly** overwrite…"*** | **strong** |
+> | 3 | UNDER-PRIORITIZED | Responsive, crash-free mobile work | #13936 *App crashes on Reader* | partial |
+> | 4 | UNDER-PRIORITIZED | Recoverable media uploads | #5166 *[Media] Auto retry on failed uploads* — **open since 2017-02-14** | strong |
+> | 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #14403 *hide setting for **single**-site users* | ⚠️ weak |
+>
+> ### What the ranking is actually computed from — say this, don't be caught by it
+>
+> `rank_score = evidence_score × opportunity_score`. Measured spread across the six:
+>
+> | component | range | spread |
+> |---|---|---|
+> | `evidence_score` (feature-derived) | 0.499 – 0.634 | **0.135** |
+> | `opportunity_score` (review-derived **priority proxy**) | 8.02 – 13.85 | **5.83** |
+>
+> **Opportunity determines the order; evidence never overrides it.** Rank 3 scores
+> *higher* on evidence than rank 2 (0.579 vs 0.577) and still sits below it.
+>
+> So do **not** say "ranked by strength of evidence." Say:
+>
+> > *"Ranked by a review-derived priority proxy, multiplied by an evidence score
+> > that is near-constant on this corpus — because three of its seven features are
+> > structurally zero here: one signal source, no LLM sampling. We report both
+> > columns rather than one number, and the proxy is a heuristic, not validated ODI."*
+>
+> That is honest, it is checkable from the artifact, and it pre-empts the sharpest
+> question available against this deck.
+>
+> ### Why #1 is #1 — including the part that hurts
+>
+> Highest opportunity (13.85) on 139 signals. **But its closest roadmap item is
+> about account *closure*, not sign-in** — a weak match. State that first: it means
+> there is no item to re-scope, which is a *stronger* claim than mis-scoped
+> coverage. Leaving a panel to find it is how you lose the room.
+>
+> **Lead the walkthrough with #2, not #1.** The misframing is quotable from
+> WordPress's own title, and #10187 — same reproduction steps — was closed *"Failed
+> to reproduce"* on 2019-07-26, with #10292 filed **the same day** re-titled.
+> Follow with #4: the right fix, unscheduled for nine years.
+>
+> Per-gap actions: `docs/RECOMMENDATIONS.md`. Full attack record:
+> `docs/HEADLINE_GAP_REDTEAM.md`.
+
+---
+
+### Superseded history below (kept for the record — block-d's correction trail)
+
 Real run, this pass: `src.ingest` + `src.run analyze --embedding hashing --mode exploratory_snapshot`
 against the actual WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap items)
 independently match `docs/status/BLOCK-C.md` exactly, confirming determinism across two machines.
@@ -99,9 +154,26 @@ match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume st
 > `docs/contracts/REQ-main-6-bracketed-priority-labels.md`. The verdict may still be right, but the
 > label is evidence against it and we show it rather than dropping the column.
 
+**Ranking is decomposable — open it if asked.** Rank score is `evidence × priority`, both recorded
+per gap, so any ordering opens into arithmetic in the app's *Why this rank* tab rather than being
+asserted. In this packet #5 carries a *higher* priority proxy than #4 (10.30 vs 10.10) and still
+ranks lower, because evidence decided it. The tab names the deciding factor for any pair, including
+when the two disagree — competitors that let a model assign rank have nothing to open.
+
+> ### 📌 Every number below resolves from the **pinned release packet**
+>
+> `docs/status/BLOCK-C.md` P0.1, pinned by the lead: `HashingEmbedder`, LLM **disabled**,
+> `data/processed/wordpress-open`, `--as-of 2026-08-01T00:00:00Z`.
+> **5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · uncalibrated.**
+> Independently reproduced by block-d at `149ee85` — exact match.
+>
+> No slide or defense line may quote a count or verdict from any other run. The earlier
+> **6-gap 3/3/0** shape predates the REQ-E-03/E-08 fixes and the junk-need kill: **do not quote it.**
+> The rejected LLM-run verdicts and the old 34-need figures are not release facts.
+
 **Full verdict split (5 needs):** 2 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
 `docs/status/BLOCK-C.md`'s pool-10 measurement independently. The closest gap to MISUNDERSTOOD
-("Dependable account...") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
+("Dependable account…") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
 50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
 not a near-miss. Full pool-sensitivity table in §5.
 
@@ -111,27 +183,26 @@ matched to a roadmap item that only warns about a failed upload (100% symptom-te
 job-term coverage, both measured the same way). Hand-checked and agreed with in
 `docs/MISUNDERSTOOD_REVIEW.md`. Safe to walk through on stage, clearly labeled as the demo corpus.
 
-> ### ⚠️ NEW, 2026-07-31 — the "0 MISUNDERSTOOD on WordPress" line above is conditional
+> ### Sensitivity note — *not* a release fact
 >
-> The 5-need / 0-MISUNDERSTOOD split is the **offline** run, where need text comes from a hardcoded
-> WordPress keyword table (`_OFFLINE_DOMAINS`). Those canned frames reuse the same vocabulary in
-> `symptom` and `jtbd`, which starves the disjoint probes — so the gate has little to work with.
+> Per P0.1 rule 1, the packet's zero is the shipped result. Two other runs exist and are recorded
+> here **only** so the zero is understood as a measured property of a pinned configuration, not a
+> claim that WordPress has no misframed needs. **Do not quote these counts as findings.**
 >
-> With `--llm` on the **same 2,974-signal corpus**, Gemini writes each need fresh and the split
-> changes materially: **26 needs → 20 IGNORED / 3 UNDER-PRIORITIZED / 3 MISUNDERSTOOD**, one of them
-> at rank 5. So the zero is a property of the *offline need text*, not of WordPress.
+> - **Need text is the lever.** The packet's need text comes from a hardcoded WordPress keyword
+>   table (`_OFFLINE_DOMAINS`) whose frames reuse the same vocabulary in `symptom` and `jtbd`,
+>   starving the disjoint probes. A `--llm` run over the same corpus writes each need fresh and the
+>   split moves. That run is **rejected as a release fact** and its verdicts are not quoted.
+> - **Backend is the other lever.** Switching to `sentence-transformers` also moves it
+>   (`REQ-main-4`, `REQ-D-04`). Mentionable as sensitivity; never as the shipped result.
 >
-> **Current count is 2, and one of them is a known false positive.** A block-d pre-review
-> (`docs/MISUNDERSTOOD_REVIEW.md`) rejects `G4208b45c1d4e`: the deterministic framing gate declined
-> it (`"misunderstood": false`, symptom coverage 18%) and the verdict came from the LLM adjudicator
-> (`metadata.adjudication: "llm"`). It pairs a need about mobile formatting controls with an issue
-> about restoring a previous profile photo — unrelated subjects, which is IGNORED by definition.
-> **It reproduces identically across two independent runs**, filed as `REQ-D-03`.
->
-> Only `G21f9ee01d91b` (media integration vs a Jetpack media-upload bug) survives review, and its
-> symptom coverage rests on generic negation words (`cannot`, `fail`), so present it with that
-> caveat. Say **"one weak candidate, one rejected on review, none adjudicated"** — catching it is
-> the evidence trace working as designed.
+> **What survives from the non-release runs is a method finding, not a count:** a block-d pre-review
+> (`docs/MISUNDERSTOOD_REVIEW.md`) rejected `G4208b45c1d4e`, where the deterministic framing gate
+> declined the verdict (`"misunderstood": false`, symptom coverage 18%) and the **LLM adjudicator
+> created it anyway** (`metadata.adjudication: "llm"`) — pairing mobile formatting controls with an
+> issue about restoring a profile photo. It reproduced identically across two independent runs and
+> is filed as `REQ-D-03`. Catching and discarding our own result is the evidence trace working as
+> designed, and that is the story to tell — not the count it came from.
 
 > ### ⚠️ STALE — re-measured 2026-07-31 at commit `fd0b699`
 >
@@ -179,7 +250,7 @@ ships as MISUNDERSTOOD today, and exactly how close it comes).
 | Framing word-coverage, majority threshold | shipped (see table b) | Compares which side's framing words the matched roadmap item's text actually covers, not raw embedding distance. |
 
 **b) Retrieval-pool sensitivity — current measured truth**
-(current corpus: 2,974 signals / 774 roadmap items, 5-need output, `docs/status/BLOCK-C.md`; this
+(current corpus: 2,974 signals / 774 roadmap items, 5-need pinned packet, `docs/status/BLOCK-C.md`; this
 table **supersedes** the "1 of 34" prototype number that appeared in an earlier draft of this deck):
 
 | Retrieval pool | MISUNDERSTOOD fires |
@@ -197,11 +268,13 @@ table **supersedes** the "1 of 34" prototype number that appeared in an earlier 
 | `hashing` (deterministic fallback) | 5 | 2 | 3 | **0** |
 | `sentence-transformers` `bge-small-en-v1.5` | 6 | 0 | 4 | **2** |
 
-Both sentence-transformers MISUNDERSTOOD are framing-backed, deterministic,
-`DEFENSIBLE`, non-borderline, with **398 and 139 verified quotes** — hand-reviewed in
-`docs/MISUNDERSTOOD_REVIEW.md`. This is why the embedding backend must be **pre-registered, not
-chosen after seeing which one produces the nicer verdict split** (`REQ-D-04`, lead-owned). Present
-this table; do not present one row of it.
+**The top row is the release.** `hashing` is the pinned backend (P0.1); the second row is a
+**sensitivity measurement only** and must never be presented as the shipped result. Its two
+MISUNDERSTOOD are framing-backed and hand-reviewed in `docs/MISUNDERSTOOD_REVIEW.md`, which is why
+the backend had to be **pre-registered rather than chosen after seeing which split looked better**
+(`REQ-D-04` — the lead pinned `hashing`, and pinned it knowing this table). Showing the sensitivity
+*is* the rigor claim: the verdict depends on retrieval, we measured how much, and we did not switch
+to the flattering configuration.
 
 **d) Need-text source** (same corpus, same thresholds, pool 10, `hashing`; only the need text differs):
 
@@ -289,8 +362,7 @@ it surfaced a real bug instead:**
   defensible answer than a claimed clean scale-out, and it's the truth.
 - **Flagged for block-b**, not fixed here (not block-e's lane): the fix that cleaned up WordPress's
   needs needs to be checked against a second corpus before anyone calls it done. Possible lead:
-  the deterministic hashing-embedding fallback (used for both runs, no `sentence-transformers`
-  installed) may be too weak to separate PPSSPP's larger, noisier review set into non-generic
+  the deterministic hashing-embedding fallback (used for both runs) may be too weak to separate PPSSPP's larger, noisier review set into non-generic
   clusters — worth testing with real embeddings before concluding the fix itself is wrong.
 
 Confidence on this run is `null` on every gap, same as WordPress — that part behaved correctly.
@@ -301,7 +373,7 @@ Confidence on this run is `null` on every gap, same as WordPress — that part b
 
 - Review/signal counts, priority-label sparsity: `README.md`, `docs/blocks/BLOCK-C.md`.
 - Design-phase representation ablation (34 gaps, 21/13/0 split, table 5a): `docs/blocks/BLOCK-E.md`
-  (superseded by the real 5-need run below for anything about the *current* corpus).
+  (superseded by the pinned 5-gap release packet for anything about the *current* corpus).
 - Current retrieval-pool-sensitivity table (5b): `docs/status/BLOCK-C.md`, dated 2026-07-31,
   **independently reproduced** by block-e running `src.ingest` + `src.run analyze` locally the same
   day — same 2,974 signals / 774 roadmap items, same 0-of-5 MISUNDERSTOOD result.
