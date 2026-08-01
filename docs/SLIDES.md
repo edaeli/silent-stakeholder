@@ -46,6 +46,11 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 1. **Cluster → ABSA → second-order LLM lift.** One LLM call per *cluster*, not per review, producing
    `{latent_need, jtbd_statement, kano_class, symptom, supporting_signal_ids}`. Frequency is one
    confidence feature, not the answer.
+   **The shipped packet does not take this path.** The canonical run is offline —
+   `run_manifest.json` records `llm.backend: disabled` — so its needs come from the deterministic
+   template frame in `src/needs.py`, not from a model. Say that before a judge opens the manifest
+   and finds it. The LLM path is real and exercised (§5 quotes a 25-need `--llm` run), but it is
+   not what produced the five gaps in §4.
 2. **Deterministic verdict gate.** MISUNDERSTOOD is decided **first**, and *not* by comparing two
    cosines — that rule was measured and found structurally unreachable (§5). Instead each need is
    split into two **disjoint, equal-size** term probes: words unique to the symptom, words unique to
@@ -78,16 +83,23 @@ and public roadmap text only, never a raw review quote.
 
 | Rank | Verdict | Need | Closest public roadmap match |
 |---|---|---|---|
-| 1 | IGNORED | Dependable account and self-hosted access | "Site Picker screen duplicated instance in back stack" (open, low priority) |
-| 2 | UNDER-PRIORITIZED | Recoverable media uploads | "Slow thumbnail loading time when selecting media..." (open, low priority) |
-| 3 | IGNORED | Lossless drafting and publishing | "Jetpack Android app cannot upload media or display Media Library..." (open, low priority) |
-| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | "History: Initial revision is not recorded" (open, low priority) |
-| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | "Remote Preview operation and Progress Dialog management" (open, low priority) |
+| 1 | IGNORED | Dependable account and self-hosted access | #17771 "Site Picker screen duplicated instance in back stack" (open, `[Pri] Low`) |
+| 2 | IGNORED | Lossless drafting and publishing | #23095 "Jetpack Android app cannot upload media or display Media Library..." (open, no milestone) |
+| 3 | UNDER-PRIORITIZED | Recoverable media uploads | #13906 "Slow thumbnail loading time when selecting media..." (open, no milestone, >1yr) |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | #16999 "History: Initial revision is not recorded" (open, `[Pri] Medium`) |
+| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #10141 "Remote Preview operation and Progress Dialog management" (open, no milestone, >1yr) |
 
-**Why #1:** highest opportunity score of the six (13.47) with no material public coverage — closest
+**Why #1:** highest opportunity score of the five (13.28) with no material public coverage — closest
 match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume story.
 
-**Full verdict split (6 needs):** 3 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
+> **On rows 4 and 5 — disclose this before you are asked.** #16999 carries an explicit `[Pri] Medium`
+> label, yet we report it as the match for an UNDER-PRIORITIZED verdict. Our priority parser does not
+> read bracketed labels (`has_explicit_priority: false` in the artifact), so the tier was derived from
+> "no milestone" and "open > 1 year" instead. Tracked in
+> `docs/contracts/REQ-main-6-bracketed-priority-labels.md`. The verdict may still be right, but the
+> label is evidence against it and we show it rather than dropping the column.
+
+**Full verdict split (5 needs):** 2 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
 `docs/status/BLOCK-C.md`'s pool-10 measurement independently. The closest gap to MISUNDERSTOOD
 ("Dependable account...") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
 50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
@@ -101,7 +113,7 @@ job-term coverage, both measured the same way). Hand-checked and agreed with in
 
 > ### ⚠️ NEW, 2026-07-31 — the "0 MISUNDERSTOOD on WordPress" line above is conditional
 >
-> The 6-need / 0-MISUNDERSTOOD split is the **offline** run, where need text comes from a hardcoded
+> The 5-need / 0-MISUNDERSTOOD split is the **offline** run, where need text comes from a hardcoded
 > WordPress keyword table (`_OFFLINE_DOMAINS`). Those canned frames reuse the same vocabulary in
 > `symptom` and `jtbd`, which starves the disjoint probes — so the gate has little to work with.
 >
@@ -167,7 +179,7 @@ ships as MISUNDERSTOOD today, and exactly how close it comes).
 | Framing word-coverage, majority threshold | shipped (see table b) | Compares which side's framing words the matched roadmap item's text actually covers, not raw embedding distance. |
 
 **b) Retrieval-pool sensitivity — current measured truth**
-(current corpus: 2,974 signals / 774 roadmap items, 6-need output, `docs/status/BLOCK-C.md`; this
+(current corpus: 2,974 signals / 774 roadmap items, 5-need output, `docs/status/BLOCK-C.md`; this
 table **supersedes** the "1 of 34" prototype number that appeared in an earlier draft of this deck):
 
 | Retrieval pool | MISUNDERSTOOD fires |
@@ -225,8 +237,11 @@ to the embedding backend and we pin one.*
 
 **Source:** `docs/status/BLOCK-C.md` (integration lead), correcting `docs/blocks/BLOCK-E.md`'s
 earlier design-phase number. **Independently re-derived this pass** (§4) by running `python -m
-src.run analyze --embedding hashing --mode exploratory_snapshot` locally — the 0-of-6 MISUNDERSTOOD
-result and the ingestion counts both match `docs/status/BLOCK-C.md` exactly on a second machine.
+src.run analyze --embedding hashing --mode exploratory_snapshot --as-of 2026-08-01T00:00:00Z`
+locally — the 0-of-5 MISUNDERSTOOD result, the ranked order, and the ingestion counts all match
+`docs/status/BLOCK-C.md` exactly on a second machine. Re-reproduced against the pinned packet at
+`2026-07-31T22:59:51Z` (`run_manifest.generated_at`): 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED /
+0 MISUNDERSTOOD, `llm.backend: disabled`, `calibrated: false`, `label_count: 0`.
 
 ---
 
@@ -286,10 +301,10 @@ Confidence on this run is `null` on every gap, same as WordPress — that part b
 
 - Review/signal counts, priority-label sparsity: `README.md`, `docs/blocks/BLOCK-C.md`.
 - Design-phase representation ablation (34 gaps, 21/13/0 split, table 5a): `docs/blocks/BLOCK-E.md`
-  (superseded by the real 6-need run below for anything about the *current* corpus).
+  (superseded by the real 5-need run below for anything about the *current* corpus).
 - Current retrieval-pool-sensitivity table (5b): `docs/status/BLOCK-C.md`, dated 2026-07-31,
   **independently reproduced** by block-e running `src.ingest` + `src.run analyze` locally the same
-  day — same 2,974 signals / 774 roadmap items, same 0-of-6 MISUNDERSTOOD result.
+  day — same 2,974 signals / 774 roadmap items, same 0-of-5 MISUNDERSTOOD result.
 - §4 real top-5, verdict split, and #6 "gap you missed": block-e's local run, 2026-07-31 (not
   committed — `data/CLAUDE.md` boundary — reproducible with the `README.md` command in §4).
 - Ablation/evaluation metric definitions: `docs/EVALUATION_PROTOCOL.md`.
