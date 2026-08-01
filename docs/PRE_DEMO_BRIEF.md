@@ -95,6 +95,28 @@ quoting that run — see `REQ-C-02`.)*
 
 ---
 
+## 4b. "It's Monday — what do I do?"
+
+You had no answer to this. One line per gap now in `docs/RECOMMENDATIONS.md`.
+The summary sentence, which is the product:
+
+> *"In three of five cases the roadmap has no relevant item at all; in one it has
+> the right item, unscheduled since 2017; in one it has the right subject with the
+> wrong diagnosis."*
+
+⚠️ **The five matches are not equal quality, and a panel will find this.** #2 and
+#4 are strong. #3 is narrower than the need. **#1 and #5 are weak — their closest
+items are about account *closure* and *single*-site users respectively.** State
+that caveat *before* they spot it: a weak closest match is *why* the gap is real,
+not a defect in it. But rank #1 having a loosely-related match while sitting top
+of the list is exactly the thread to pull, so pull it yourself.
+
+Lead with **#2** (misframing quotable from WordPress's own title), follow with
+**#4** ([#5166](https://github.com/wordpress-mobile/WordPress-Android/issues/5166)
+"Auto retry on failed uploads" — the right fix, open since **February 2017**).
+
+---
+
 ## 5. Do not
 
 - **Do not show PPSSPP.** Its offline need titles are fabricated WordPress

@@ -4,6 +4,38 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## 💡 `docs/RECOMMENDATIONS.md` — the "so what" layer the judge sim exposed
+
+Ran a three-round judge simulation. The worst result was not a methodology
+question — it was *"it's Monday, what do I do?"*, which had **no answer anywhere
+in the project**. We diagnose and stop. Drafted one actionable line per gap.
+
+**Writing it surfaced something nobody had flagged: the five matched roadmap
+items are not equal quality.**
+
+| gap | match | so what |
+|---|---|---|
+| #2 Lossless drafting | **strong** | re-scope #10292 from UX-confusion to sync-conflict reliability |
+| #4 Recoverable media | **strong** | nothing to re-scope — [#5166](https://github.com/wordpress-mobile/WordPress-Android/issues/5166) *"Auto retry on failed uploads"* **is** the right fix and has been open since **2017-02-14** |
+| #3 Crash-free | partial | item scopes Reader only; signals span the app |
+| **#1 Dependable account** | ⚠️ **weak** | closest item is about account **closure**, not sign-in |
+| **#5 Multi-site** | ⚠️ **weak** | closest item targets **single**-site users — opposite population |
+
+For #1 and #5 the honest recommendation is *"there is no item to re-scope"*, which
+is a stronger claim than re-scoping — but **rank #1 sitting top of the list with a
+loosely-related match is the thread a panel will pull.** State it first.
+
+The summary sentence is the product: *"in three of five cases the roadmap has no
+relevant item at all, in one it has the right item unscheduled since 2017, and in
+one it has the right subject with the wrong diagnosis."*
+
+Also from the sim, unfixed and worse: **the ranking claim is false as stated.**
+`rank_score = evidence × opportunity`, but evidence spans 0.499–0.634 and
+opportunity 8.0–13.9, and evidence **never once changes the order** (rank 3
+outscores rank 2 on evidence and still sits below it). The brief says "ranked by
+strength of evidence"; we rank by a proxy our own metadata disclaims as "not
+survey-validated ODI". Cheapest honest fix is to show both columns and say so.
+
 ## ✅ Task #11 — REQ-C-02's central claim verified, with one qualifier
 
 The claim that makes `REQ-E-01` survivable on stage — *"the LLM path has no
