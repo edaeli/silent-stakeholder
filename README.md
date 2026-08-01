@@ -52,6 +52,8 @@ Run the quality gate:
 network requests. It withholds verbatim real-review text by default while retaining
 the verified counts, evidence IDs, roadmap links, ranking arithmetic and provenance.
 
+Live deployment: **https://gev44.github.io/silent-stakeholder-demo/**
+
 ```powershell
 .\.venv\Scripts\python -m http.server 8080 --bind 127.0.0.1
 ```
