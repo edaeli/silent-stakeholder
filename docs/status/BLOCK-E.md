@@ -4,6 +4,37 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## 🔎 Verification sweep (#9, #10) — three passes, one real demo-killer
+
+Asked whether there are a lot of problems. Went and checked rather than guessed.
+
+**demo-ui invariants 2, 3, 5 — all PASS.** Block-d's work is good here:
+`verified_spans()` gates every quote and *discloses* unverified ones (*"N of M
+cited signals have no verified span"*) rather than hiding them; challenge mode
+searches *"the full inventory of N generated needs, not just the ranked top"* and
+reports whether a need is above or below the cut; and the exact phrase *"no
+matching artifact in the inspected public scope, not evidence of intent"* is in
+the app. My dress rehearsal listed these as unverified — they're now verified and
+they hold.
+
+**🔴 Offline path — FAILS on the configuration we recommend shipping.** Tested
+with all outbound network blocked via a dead proxy:
+
+| config | no network | note |
+|---|---|---|
+| `sentence-transformers` | **crashes** — `RuntimeError: Cannot send a request, as the client has been closed` | HF hub contacted even on a warm cache |
+| `sentence-transformers` + `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` | ✅ **12 s** | faster than online — no hub check |
+| `hashing` | ✅ **3 s** | needs nothing extra |
+
+`demo-ui` asks explicitly for this test and nobody had run it. Conference wifi
+failing is the exact scenario the offline path exists for, and our recommended
+config dies. **Fix is two environment variables** — now in `README.md` and in the
+brief's launch block, with `hashing` named as the fallback.
+
+Also fixed while in `README.md` (my lane): the "Verified run" table said **two**
+MISUNDERSTOOD, which `367771d` superseded. Marked as a dated record with the
+current 1/5 split noted, rather than deleted.
+
 ## ⚠️ Fixed the ranking claim in `docs/SLIDES.md` — out of lane, disclosed
 
 Owner-instructed. `SLIDES.md` is block-d's file; same authorisation pattern as the

@@ -29,7 +29,18 @@ Everything else in this brief assumes that choice.
 
 ```
 FIRECODE_OUTPUT_DIR=out/wp-current streamlit run app.py
+
+# and for any live re-run on stage — WITHOUT THESE IT CRASHES WITH NO WIFI:
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  python -m src.run analyze --input-dir data/processed/wordpress-open \
+  --out-dir out/wp-current --embedding sentence-transformers \
+  --mode exploratory_snapshot --as-of 2026-07-31T00:00:00Z
 ```
+
+⚠️ **Tested with the network cut: the `sentence-transformers` re-run fails
+without those two variables** — the HF hub is contacted even on a warm cache.
+With them: 12 s. `hashing` survives offline unaided in 3 s, so it is the fallback
+if anything goes wrong.
 
 **Pin it.** The sidebar picker offers every cached run with no quality gate,
 including the PPSSPP runs we have decided not to present. Verified working, serves

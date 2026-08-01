@@ -125,7 +125,14 @@ OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false KMP_DUPLICATE_LIB_OK=TRUE \
 
 Always check the exit code; a silent 139 is easy to mistake for success.
 
-### Verified run (2026-07-31, commit `33b3e1e`)
+### Verified run (2026-07-31, commit `33b3e1e`) — superseded, see note
+
+> **Superseded 2026-08-01.** The lead's coverage-margin fix (`367771d`, `REQ-E-03`)
+> landed after this table was written and removed one of the two `MISUNDERSTOOD`
+> verdicts — the weak one, decided by a 4.8-point margin on generic login
+> vocabulary. Current on the same corpus: **1 `MISUNDERSTOOD` / 5
+> `UNDER-PRIORITIZED`**. The table below is kept as a dated record of that commit,
+> not as the current result.
 
 Two independent runs of the command above produced byte-identical `needs/gaps/top_gaps/verification`
 artifacts, and `run_manifest.json` pins `pipeline_config_sha256` matching the working tree.
@@ -228,6 +235,26 @@ So pin it explicitly rather than trusting the picker:
 $env:FIRECODE_OUTPUT_DIR="out"          # or the exact run you intend to show
 .\.venv\Scripts\python -m streamlit run app.py
 ```
+
+### ⚠️ The `sentence-transformers` live re-run needs two more variables offline
+
+Tested with all outbound network blocked: `--embedding sentence-transformers`
+**crashes** even with the model already cached, because the HuggingFace hub is
+contacted on load —
+
+```
+RuntimeError: Cannot send a request, as the client has been closed.
+```
+
+Conference wifi failing is exactly the scenario the offline path exists for, so
+set these for any demo re-run:
+
+```powershell
+$env:HF_HUB_OFFLINE="1"; $env:TRANSFORMERS_OFFLINE="1"
+```
+
+With them the same run completes in **12 s** (faster than online, no hub check).
+`--embedding hashing` needs neither and completes in **3 s**.
 
 Verified in a dress rehearsal (`docs/DEMO_DRESS_REHEARSAL.md`): the app starts
 and serves in about a second, and the live re-run is **4 s** on the hashing
