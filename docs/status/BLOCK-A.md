@@ -91,3 +91,22 @@ Reproduce the local checks:
 python scripts/audit_ingest.py data/processed/wordpress-all-20260801 `
   --compare-reprocessed data/processed/wordpress-all-reprocessed-20260801
 ```
+
+## 2026-08-01 continuation verification
+
+- Synced `block-a` again after the lead merged Block D and Block E: the current
+  `origin/main` is `37fb00e` and the resulting local merge tip is `c85f1f1`.
+- Re-ran the whole repository offline after that merge: 194 tests passed and
+  three UI artifact-selection cases remained explicitly expected failures;
+  Ruff reported no findings and `compileall` completed successfully.
+- Re-ran the authenticated all-state comparison: both artifact directories pass,
+  all 9,206 roadmap records reconcile, and normalized `signals.json` / `roadmap.json`
+  remain byte-identical.
+- An independent in-lane audit found no defensible remaining Block A code change.
+  `REQ-A-01` (fixture-provenance tests) and `REQ-E-07` (closed-history coverage
+  policy) remain integration-lead work; ingestion already preserves every field
+  needed by the lead policy.
+- Refreshed all five public competitor repositories without modifying another
+  lane's files. The complete immutable-SHA handoff for the `review/` owner is
+  `docs/contracts/REQ-review-01-refresh-public-competitor-snapshot-20260801.md`.
+- No UI file was edited.
