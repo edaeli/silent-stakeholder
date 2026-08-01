@@ -110,3 +110,45 @@ python scripts/audit_ingest.py data/processed/wordpress-all-20260801 `
   lane's files. The complete immutable-SHA handoff for the `review/` owner is
   `docs/contracts/REQ-review-01-refresh-public-competitor-snapshot-20260801.md`.
 - No UI file was edited.
+
+## 2026-08-01 final backend/review pass
+
+- Integrated the latest shared main state through `5900f45`, including Fable's
+  UI-only commit, without authoring or modifying any UI file in this lane.
+- Added `scripts/reviewer_packet.py` for REQ-E-06. It exports exactly four blind
+  files through an atomic outside-repository or gitignored destination, records
+  immutable hashes for `gaps.json`, `needs.json`, `roadmap.json`, and
+  `run_manifest.json`, and refuses protected/pre-review paths, schema drift,
+  forbidden evidence fields, cross-run artifacts, stale IDs or embedded text,
+  incomplete human protocol, partial binding, alien labels, invalid `gap_id`,
+  and non-adjudicated returns. A later unrelated Git commit is provenance-only:
+  exact packet and run hashes remain the binding authority.
+- The reviewer-packet success/refusal matrix passed on a synthetic two-gap run.
+  It accepted a complete two-reviewer return after a simulated unrelated HEAD
+  change and rejected partial labels, a false gap ID, an unadjudicated row,
+  incomplete reviewer decisions, a changed artifact hash, and a duplicate
+  packet identity field. It never modified the run or returned labels.
+- The checked-in 30-pair worklist is stale against every locally retained
+  candidate shipping run. Against `out/wordpress-e08`, all six worklist need IDs
+  are absent while all roadmap IDs still exist; export exits 2 and leaves no
+  destination. The integration lead must choose the shipping configuration and
+  regenerate the worklist before asking humans to label it.
+- Added implementation-ready, non-UI handoffs for the remaining owned changes:
+  `REQ-A-02` (closed history cannot create coverage), `REQ-A-03` (complete demo
+  scope plus two-commit fixture provenance), `REQ-A-04` (Block B extraction,
+  intensifier, and token-budget fixes), and `REQ-A-05` (activate the tracked
+  pre-commit gate). These documents do not modify another lane's source/tests.
+- Fresh integrated verification passes: 196 tests passed with three expected
+  UI xfails; Ruff and `compileall` pass; the authenticated all-state audit again
+  reconciles 9,206 roadmap rows and confirms byte-identical normalized signals
+  and roadmap artifacts.
+- The read-only release gate remains **BLOCKED**. Demo ranking is deterministic
+  across supplied and two fresh runs (`top_gaps.json` SHA-256
+  `ff9ee796574f64edea6839a773a285ea8f28f1cde8f1728a6ff78ff0dd1cfda1`),
+  calibration language/counts/hashes pass, exact IDs and 22 quotes pass, and the
+  headless UI has no exception. Blocking items are: missing demo scope fields
+  `signal_window` and `roadmap_snapshot`, stale supplied `code_version`, and the
+  UI still not rendering the exact `R000001` roadmap quote.
+- Process gate remains external: `.githooks/pre-commit` is tracked as `100644`
+  and this clone has no `core.hooksPath`, so the integration lead must apply
+  REQ-A-05 before claiming automatic ownership/protected-data enforcement.
