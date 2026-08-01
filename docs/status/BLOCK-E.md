@@ -1,8 +1,81 @@
 # BLOCK E — status
 
 **Owner writes this file and nobody else.** That is why it can never conflict.
-Update it at every commit: it is the only way the other agents and the lead find
-out what you did, because nobody sees your branch until a merge train.
+
+---
+
+# 📮 HANDOFF TO THE LEAD — `block-e` is ready to merge
+
+**2026-08-01.** Everything below this block is the detailed log, ~860 lines of it.
+This section is what you actually need at a merge train. Read it and stop.
+
+## State
+
+| | |
+|---|---|
+| branch | `block-e`, pushed, in sync |
+| tests | **158 passed, 3 xfailed** (baseline was 149) |
+| ruff | clean |
+| working tree | clean |
+| `data/` · `out/` | nothing committed, boundary intact — verified before every commit |
+
+The 3 xfails are deliberate: `stale_artifact_reasons` fails **open** on three
+paths while its docstring claims it fails closed. Non-strict, so they surface as
+XPASS if `app.py` is hardened. Not currently reachable.
+
+## ⚠️ Two out-of-lane commits — you need to know before you merge
+
+Both authorised by the repo owner after I flagged the lane. **Both are safely
+droppable**; the same content is preserved in contracts.
+
+1. **`app.py` + `tests/test_app_artifact_selection.py`** — the truncated-manifest
+   crash fix and 9 new tests. Block-d's files. Patch and test source duplicated in
+   **`REQ-E-10`**, so if this conflicts with block-d, drop the commit and apply
+   from there.
+2. **`docs/SLIDES.md` §4** — added a self-contained *"CURRENT — use this"* block
+   fixing the ranking claim. **Nothing deleted** — block-d's correction trail is
+   preserved below it as "Superseded history". Recorded in **`REQ-E-02`**.
+
+Also note: **the pre-commit hook never ran** — it is not executable, so git skips
+it. Every out-of-lane commit anyone has made this build would have passed. That is
+**`REQ-E-11`**, and it is the highest-severity thing in this file.
+
+## Decisions only you can make
+
+1. **Which configuration ships.** Blocks the deck, the labels, and *which needs
+   exist at all* — the two backends share 4 needs and each finds 2 the other
+   misses. **My recommendation: `sentence-transformers`.** It is the only config
+   where the headline MISUNDERSTOOD gap exists, and it produces no junk titles.
+   Cost: we lose the formatting need, which becomes the likeliest *"gap you
+   missed"* — prepared answer is written.
+2. **`REQ-E-01`** — fix the off-target namer or drop the PPSSPP appendix. Evidence
+   is unambiguous: on a licence-clean retail corpus it fabricated **4 of 4** needs.
+
+## Contracts open on you
+
+`REQ-E-11` (hook inert) · `REQ-E-05` (laundered MIT mirror warning → `data/CLAUDE.md`
+and the ingest agent, which has `WebFetch` and could act on it autonomously) ·
+`REQ-E-08` request 3 · `REQ-E-09` (the `>0.9` centroid rule condemns a healthy run).
+
+## Demo-critical, if you present from this branch
+
+- Pin `FIRECODE_OUTPUT_DIR=out/wp-current` — the picker offers withheld runs.
+- Set `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` for any live re-run. **Tested: the
+  `sentence-transformers` path crashes with no network without them.**
+- Do not open PPSSPP.
+- Read **`docs/PRE_DEMO_BRIEF.md`** — one page, not the eight audits.
+
+## Still genuinely blocked on people, not on work
+
+**Zero human labels.** The must-ship (100% MISUNDERSTOOD adjudication) is not met
+by our own standard — both existing reviews are AI pre-reviews that the protocol
+says do not count. The blind sheet is ready:
+`eval/misunderstood_adjudication_blind.json`, 1 real row + 1 control, ~20 minutes
+for two people.
+
+---
+
+# Detailed log below (newest first)
 
 ## 🔎 Verification sweep (#9, #10) — three passes, one real demo-killer
 
