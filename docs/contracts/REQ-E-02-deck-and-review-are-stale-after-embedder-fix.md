@@ -1,5 +1,17 @@
 # REQ-E-02 — `SLIDES.md` and `MISUNDERSTOOD_REVIEW.md` are stale; they are now block-d's files
 
+> ## ⚠️ PARTIALLY APPLIED by block-e, 2026-08-01, out of lane with owner authorisation
+>
+> `docs/SLIDES.md` §4 now opens with a self-contained **"CURRENT — use this"**
+> block: the real top-5 from `out/wp-current`, per-gap match quality, and an
+> honest decomposition of what the ranking is actually computed from. **Nothing
+> was deleted** — block-d's three stacked correction notices are preserved below
+> it under "Superseded history".
+>
+> Still block-d's to do: `docs/MISUNDERSTOOD_REVIEW.md` (untouched by block-e),
+> and deciding whether to collapse the superseded history now that a current
+> block exists.
+
 **Raised by:** Block E · **To:** Block D · **Severity:** medium (accuracy of the deck)
 
 Per the updated ownership table in `CLAUDE.md`, `docs/SLIDES.md` and
