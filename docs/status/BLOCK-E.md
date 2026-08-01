@@ -4,6 +4,46 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## 🔍 Recall audit — the half of the rubric nobody had measured (`docs/RECALL_AUDIT.md`)
+
+Every audit so far was precision-side. Nobody had asked *what did we miss*, and
+"here's a gap you missed" is a scored moment we were going to meet live. Measured
+against a deliberately naive frequency baseline, independent of our clustering and
+of `_OFFLINE_DOMAINS`.
+
+**The number:** friction population 805 signals, **518 cited = 64.3%**, 287
+uncited. Weighted coverage of frequent friction vocabulary **63.7%**.
+
+**But the uncited third is not a missed theme.** Clustering it: best silhouette
+0.122, and the vocabulary shows **239 of 287 (83%) sit inside themes we already
+ship** — 185 login/account, 54 media-upload. Those are incomplete *membership*,
+not missing needs. Defensible line: *"we cite 64% of the friction population, and
+83% of what we don't cite belongs to themes already in the top five."*
+
+**⚠️ One real candidate, and it is backend-dependent.** The remaining group (n=48,
+`alignment`, `ugly`, `trivial`) is visual/layout dissatisfaction with no
+corresponding need in the current run — **but the hashing run has one**
+("Flexible mobile formatting and customization"). The two backends share 4 needs
+and each surfaces 2 the other misses:
+
+| | hashing | s-transformers |
+|---|---|---|
+| Flexible mobile formatting | ✅ | **absent** |
+| Responsive, crash-free mobile work | absent | ✅ |
+| Actionable engagement notifications | absent | ✅ |
+
+So **the configuration choice silently determines which needs exist at all** —
+a sharper version of the instability in `DEFENSE_DRILL_RESULTS.md`, and new input
+for the lead's still-open backend decision. If we ship sentence-transformers,
+which the headline MISUNDERSTOOD verdict depends on, **formatting/layout is our
+most likely "gap you missed"** — and the prepared answer is written out in the
+audit.
+
+Self-correction worth noting: my first pass computed coverage over *all* signals
+containing a term, including 5-star reviews the friction filter correctly drops.
+That understated coverage and would have been misleading; the numbers above use
+the friction population as the denominator.
+
 ## 🚨 REQ-E-11 — the lane hook has never run. Read this before the next merge train.
 
 Every commit from this clone this session printed:
