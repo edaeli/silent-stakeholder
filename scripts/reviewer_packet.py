@@ -14,42 +14,100 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+GIT_EXECUTABLE = shutil.which("git")
 WORKLIST = ROOT / "eval" / "labeling_worklist.json"
 BLIND = ROOT / "eval" / "misunderstood_adjudication_blind.json"
 INSTRUCTIONS = ROOT / "docs" / "LABELING_INSTRUCTIONS.md"
-PACKET_FILES = {"labeling_worklist.json", "misunderstood_adjudication_blind.json", "LABELING_INSTRUCTIONS.md", "PACKET.txt"}
+PACKET_FILES = {
+    "labeling_worklist.json",
+    "misunderstood_adjudication_blind.json",
+    "LABELING_INSTRUCTIONS.md",
+    "PACKET.txt",
+}
 VERDICTS = {"IGNORED", "UNDER-PRIORITIZED", "MISUNDERSTOOD", "COVERED"}
 MATCHES = {"none", "partial", "material"}
 FORBIDDEN_KEYS = {
-    "_model_verdict", "model_verdict", "_model_confidence", "model_confidence",
-    "calibrated_confidence", "confidence", "similarity", "symptom_similarity",
-    "latent_similarity", "_pair_kind", "evidence", "quotes", "signal_text",
-    "review_text", "signals",
+    "_model_verdict",
+    "model_verdict",
+    "_model_confidence",
+    "model_confidence",
+    "calibrated_confidence",
+    "confidence",
+    "similarity",
+    "symptom_similarity",
+    "latent_similarity",
+    "_pair_kind",
+    "evidence",
+    "quotes",
+    "signal_text",
+    "review_text",
+    "signals",
 }
 FORBIDDEN_KEY_PARTS = {"signal", "quote", "evidence", "raw_review", "confidence", "similarity"}
 V1_TOP_KEYS = {"schema_version", "instructions", "pairs"}
 V2_TOP_KEYS = {"schema_version", "instructions", "distractor_policy", "run", "pairs"}
 V1_PAIR_KEYS = {
-    "pair_id", "need_id", "latent_need", "jtbd", "symptom", "roadmap_id",
-    "roadmap_title", "roadmap_body", "roadmap_labels", "roadmap_milestone",
-    "roadmap_priority", "reviewer1", "reviewer2", "adjudicated_verdict",
+    "pair_id",
+    "need_id",
+    "latent_need",
+    "jtbd",
+    "symptom",
+    "roadmap_id",
+    "roadmap_title",
+    "roadmap_body",
+    "roadmap_labels",
+    "roadmap_milestone",
+    "roadmap_priority",
+    "reviewer1",
+    "reviewer2",
+    "adjudicated_verdict",
     "adjudicated_notes",
 }
 V2_PAIR_KEYS = {
-    "pair_id", "need_id", "latent_need", "jtbd", "symptom", "roadmap_id",
-    "roadmap_title", "roadmap_body", "roadmap_priority", "roadmap_milestone",
-    "reviewer1", "reviewer2", "adjudicated_verdict", "adjudicated_notes",
+    "pair_id",
+    "need_id",
+    "latent_need",
+    "jtbd",
+    "symptom",
+    "roadmap_id",
+    "roadmap_title",
+    "roadmap_body",
+    "roadmap_priority",
+    "roadmap_milestone",
+    "reviewer1",
+    "reviewer2",
+    "adjudicated_verdict",
+    "adjudicated_notes",
 }
-V1_REVIEW_KEYS = {"need_supported", "public_artifact_match", "public_claim_defensible", "verdict", "notes"}
+V1_REVIEW_KEYS = {
+    "need_supported",
+    "public_artifact_match",
+    "public_claim_defensible",
+    "verdict",
+    "notes",
+}
 V2_REVIEW_KEYS = {"coverage", "verdict", "notes"}
 LABEL_KEYS = {
-    "gap_id", "need_id", "roadmap_id", "need_supported", "public_artifact_match",
-    "public_claim_defensible", "verdict", "adjudicated", "notes",
+    "gap_id",
+    "need_id",
+    "roadmap_id",
+    "need_supported",
+    "public_artifact_match",
+    "public_claim_defensible",
+    "verdict",
+    "adjudicated",
+    "notes",
 }
 PROTECTED_NAMES = {
-    "wordpress_misunderstood_review.json", "demo_fixture_misunderstood_review.json",
+    "wordpress_misunderstood_review.json",
+    "demo_fixture_misunderstood_review.json",
     "misunderstood_review.md",
 }
+MAX_JSON_FILE_BYTES = 64 * 1024 * 1024
+MAX_TEXT_FILE_BYTES = 4 * 1024 * 1024
+MAX_JSON_NODES = 1_000_000
+MAX_JSON_DEPTH = 64
+MAX_JSON_STRING_CHARS = 1_000_000
 
 
 class PacketError(Exception):
@@ -77,9 +135,47 @@ def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def load_json(path: Path) -> Any:
     _reject_protected_path(path)
     try:
-        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicates)
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        document = json.loads(
+            _bounded_text(path, limit=MAX_JSON_FILE_BYTES),
+            object_pairs_hook=_reject_duplicates,
+        )
+        _validate_json_complexity(document)
+        return document
+    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise PacketError(f"cannot read JSON {path}: {exc}") from exc
+
+
+def _bounded_text(path: Path, *, limit: int) -> str:
+    if path.is_symlink():
+        raise PacketError(f"refusing symlink input: {path}")
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        raise PacketError(f"cannot inspect {path}: {exc}") from exc
+    if size > limit:
+        raise PacketError(f"input exceeds the {limit}-byte safety limit: {path.name}")
+    return path.read_text(encoding="utf-8")
+
+
+def _validate_json_complexity(document: Any) -> None:
+    nodes = 0
+    stack: list[tuple[Any, int]] = [(document, 1)]
+    while stack:
+        value, depth = stack.pop()
+        nodes += 1
+        if nodes > MAX_JSON_NODES:
+            raise PacketError("JSON exceeds the node-count safety limit")
+        if depth > MAX_JSON_DEPTH:
+            raise PacketError("JSON exceeds the nesting-depth safety limit")
+        if isinstance(value, str) and len(value) > MAX_JSON_STRING_CHARS:
+            raise PacketError("JSON contains an oversized string")
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if len(str(key)) > MAX_JSON_STRING_CHARS:
+                    raise PacketError("JSON contains an oversized object key")
+                stack.append((item, depth + 1))
+        elif isinstance(value, list):
+            stack.extend((item, depth + 1) for item in value)
 
 
 def _reject_protected_path(path: Path) -> None:
@@ -89,6 +185,15 @@ def _reject_protected_path(path: Path) -> None:
 
 
 def sha256(path: Path) -> str:
+    if path.is_symlink():
+        raise PacketError(f"refusing symlink input: {path}")
+    try:
+        if path.stat().st_size > MAX_JSON_FILE_BYTES:
+            raise PacketError(
+                f"input exceeds the {MAX_JSON_FILE_BYTES}-byte safety limit: {path.name}"
+            )
+    except OSError as exc:
+        raise PacketError(f"cannot inspect {path}: {exc}") from exc
     digest = hashlib.sha256()
     try:
         with path.open("rb") as handle:
@@ -109,8 +214,7 @@ def _immutable(value: Any) -> Any:
         return {
             key: _immutable(item)
             for key, item in value.items()
-            if key not in {"reviewer1", "reviewer2"}
-            and not key.startswith("adjudicated_")
+            if key not in {"reviewer1", "reviewer2"} and not key.startswith("adjudicated_")
         }
     if isinstance(value, list):
         return [_immutable(item) for item in value]
@@ -154,7 +258,11 @@ def validate_worklist(doc: Any, *, require_blank: bool) -> tuple[str, list[dict[
         if not isinstance(pair, dict) or set(pair) != pair_keys:
             raise PacketError(f"{where} has missing or unexpected fields")
         identity = (str(pair["pair_id"]), str(pair["need_id"]), str(pair["roadmap_id"]))
-        if not re.fullmatch(r"P\d+", identity[0]) or not re.fullmatch(r"N\w+", identity[1]) or not re.fullmatch(r"R\w+", identity[2]):
+        if (
+            not re.fullmatch(r"P\d+", identity[0])
+            or not re.fullmatch(r"N\w+", identity[1])
+            or not re.fullmatch(r"R\w+", identity[2])
+        ):
             raise PacketError(f"{where} has invalid pair/need/roadmap IDs")
         pair_key = (identity[1], identity[2])
         if identity[0] in seen_pair_ids:
@@ -168,9 +276,14 @@ def validate_worklist(doc: Any, *, require_blank: bool) -> tuple[str, list[dict[
             if not isinstance(row, dict) or set(row) != review_keys:
                 raise PacketError(f"{where}.{reviewer} has missing or unexpected fields")
             if require_blank and any(value not in (None, "") for value in row.values()):
-                raise PacketError(f"{where}.{reviewer} is pre-filled; export requires a blind sheet")
+                raise PacketError(
+                    f"{where}.{reviewer} is pre-filled; export requires a blind sheet"
+                )
             if schema == "1.0":
-                if any(row[field] is not None and type(row[field]) is not bool for field in ("need_supported", "public_claim_defensible")):
+                if any(
+                    row[field] is not None and type(row[field]) is not bool
+                    for field in ("need_supported", "public_claim_defensible")
+                ):
                     raise PacketError(f"{where}.{reviewer} has an invalid boolean")
                 if row["public_artifact_match"] not in MATCHES | {None}:
                     raise PacketError(f"{where}.{reviewer} has an invalid public_artifact_match")
@@ -178,9 +291,13 @@ def validate_worklist(doc: Any, *, require_blank: bool) -> tuple[str, list[dict[
                 raise PacketError(f"{where}.{reviewer} has an invalid coverage")
             if row["verdict"] not in VERDICTS | {None} or not isinstance(row["notes"], str):
                 raise PacketError(f"{where}.{reviewer} has an invalid verdict or notes value")
-        if pair["adjudicated_verdict"] not in VERDICTS | {None} or not isinstance(pair["adjudicated_notes"], str):
+        if pair["adjudicated_verdict"] not in VERDICTS | {None} or not isinstance(
+            pair["adjudicated_notes"], str
+        ):
             raise PacketError(f"{where} has an invalid adjudication value")
-        if require_blank and any(pair[key] not in (None, "") for key in ("adjudicated_verdict", "adjudicated_notes")):
+        if require_blank and any(
+            pair[key] not in (None, "") for key in ("adjudicated_verdict", "adjudicated_notes")
+        ):
             raise PacketError(f"{where} contains pre-filled adjudication")
     _check_forbidden(doc)
     return schema, doc["pairs"]
@@ -196,17 +313,24 @@ def _validate_blind(value: Any, *, require_blank: bool, location: str = "$") -> 
                 for reviewer in ("reviewer1", "reviewer2")
             ]
             if any(answer not in ("job", "symptom_only", "neither") for answer in answers):
-                raise PacketError(
-                    f"{location}.adjudicated_answer requires both reviewer answers"
-                )
+                raise PacketError(f"{location}.adjudicated_answer requires both reviewer answers")
         for key, item in value.items():
             if key in {"reviewer1", "reviewer2"} and isinstance(item, dict):
                 answer = item.get("answer")
-                if set(item) != {"answer", "notes"} or answer not in (None, "job", "symptom_only", "neither") or not isinstance(item.get("notes"), str):
+                if (
+                    set(item) != {"answer", "notes"}
+                    or answer not in (None, "job", "symptom_only", "neither")
+                    or not isinstance(item.get("notes"), str)
+                ):
                     raise PacketError(f"{location}.{key} has invalid fields")
                 if require_blank and any(field not in (None, "") for field in item.values()):
                     raise PacketError(f"{location}.{key} is pre-filled")
-            elif key == "adjudicated_answer" and item not in (None, "job", "symptom_only", "neither"):
+            elif key == "adjudicated_answer" and item not in (
+                None,
+                "job",
+                "symptom_only",
+                "neither",
+            ):
                 raise PacketError(f"{location}.{key} has an invalid answer")
             elif key == "adjudicated_notes" and not isinstance(item, str):
                 raise PacketError(f"{location}.{key} must be a string")
@@ -229,7 +353,9 @@ def blind_counts(value: Any) -> tuple[int, int, int]:
                 else None
                 for reviewer in ("reviewer1", "reviewer2")
             ]
-            reviewer_complete = int(all(answer in ("job", "symptom_only", "neither") for answer in answers))
+            reviewer_complete = int(
+                all(answer in ("job", "symptom_only", "neither") for answer in answers)
+            )
             adjudicated = int(value.get("adjudicated_answer") in ("job", "symptom_only", "neither"))
         for item in value.values():
             child = blind_counts(item)
@@ -246,7 +372,12 @@ def blind_counts(value: Any) -> tuple[int, int, int]:
 
 
 def git(*args: str) -> str:
-    result = subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=True, check=False)
+    # Arguments come only from fixed call sites below; no shell is involved.
+    if GIT_EXECUTABLE is None:
+        raise PacketError("git executable is unavailable")
+    result = subprocess.run(  # noqa: S603 -- resolved executable, internal argv
+        [GIT_EXECUTABLE, *args], cwd=ROOT, text=True, capture_output=True, check=False
+    )
     if result.returncode:
         raise PacketError(result.stderr.strip() or f"git {' '.join(args)} failed")
     return result.stdout.strip()
@@ -260,14 +391,22 @@ def safe_destination(path: Path) -> Path:
         relative = destination.relative_to(ROOT)
     except ValueError:
         return destination
-    ignored = subprocess.run(["git", "check-ignore", "-q", "--", str(relative)], cwd=ROOT, check=False)
+    if GIT_EXECUTABLE is None:
+        raise PacketError("git executable is unavailable")
+    ignored = subprocess.run(  # noqa: S603 -- resolved executable, fixed argv
+        [GIT_EXECUTABLE, "check-ignore", "-q", "--", str(relative)],
+        cwd=ROOT,
+        check=False,
+    )
     if ignored.returncode != 0:
         raise PacketError("destination inside the repository must be demonstrably gitignored")
     return destination
 
 
 def _run_paths(args: argparse.Namespace) -> tuple[Path, Path, Path, Path]:
-    paths = tuple(getattr(args, name).resolve() for name in ("gaps", "needs", "roadmap", "run_manifest"))
+    paths = tuple(
+        getattr(args, name).resolve() for name in ("gaps", "needs", "roadmap", "run_manifest")
+    )
     if len({path.parent for path in paths}) != 1:
         raise PacketError("gaps, needs, roadmap, and run-manifest must come from one run directory")
     return paths
@@ -302,7 +441,7 @@ def packet_identity(
 
 def parse_packet(path: Path) -> dict[str, str]:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = _bounded_text(path, limit=MAX_TEXT_FILE_BYTES).splitlines()
     except OSError as exc:
         raise PacketError(f"cannot read {path}: {exc}") from exc
     if len(lines) != 1:
@@ -319,11 +458,18 @@ def parse_packet(path: Path) -> dict[str, str]:
             raise PacketError(f"duplicate PACKET.txt field: {key}")
         values[key] = value
     expected = {
-        "source_commit", "gaps_sha256", "needs_sha256", "roadmap_sha256",
-        "run_manifest_sha256", "worklist_identity", "blind_identity",
+        "source_commit",
+        "gaps_sha256",
+        "needs_sha256",
+        "roadmap_sha256",
+        "run_manifest_sha256",
+        "worklist_identity",
+        "blind_identity",
         "instructions_sha256",
     }
-    if set(values) != expected or any(not re.fullmatch(r"[0-9a-f]{40,64}", value) for value in values.values()):
+    if set(values) != expected or any(
+        not re.fullmatch(r"[0-9a-f]{40,64}", value) for value in values.values()
+    ):
         raise PacketError("PACKET.txt has missing or invalid identity fields")
     return values
 
@@ -346,13 +492,21 @@ def validate_labels(doc: Any) -> list[dict[str, Any]]:
         required = LABEL_KEYS - {"gap_id", "verdict", "notes"}
         if not isinstance(row, dict) or not required <= set(row) <= LABEL_KEYS:
             raise PacketError(f"labels[{index}] has missing or unexpected fields")
-        if not re.fullmatch(r"N\w+", str(row["need_id"])) or not re.fullmatch(r"R\w+", str(row["roadmap_id"])):
+        if not re.fullmatch(r"N\w+", str(row["need_id"])) or not re.fullmatch(
+            r"R\w+", str(row["roadmap_id"])
+        ):
             raise PacketError(f"labels[{index}] has invalid IDs")
         if "gap_id" in row and not re.fullmatch(r"G\w+", str(row["gap_id"])):
             raise PacketError(f"labels[{index}].gap_id is invalid")
-        if type(row["need_supported"]) is not bool or type(row["public_claim_defensible"]) is not bool or type(row["adjudicated"]) is not bool:
+        if (
+            type(row["need_supported"]) is not bool
+            or type(row["public_claim_defensible"]) is not bool
+            or type(row["adjudicated"]) is not bool
+        ):
             raise PacketError(f"labels[{index}] boolean fields must be true or false")
-        if row["public_artifact_match"] not in MATCHES or ("verdict" in row and row["verdict"] not in VERDICTS):
+        if row["public_artifact_match"] not in MATCHES or (
+            "verdict" in row and row["verdict"] not in VERDICTS
+        ):
             raise PacketError(f"labels[{index}] has an invalid enum value")
         if "notes" in row and not isinstance(row["notes"], str):
             raise PacketError(f"labels[{index}].notes must be a string")
@@ -461,7 +615,12 @@ def command_export(args: argparse.Namespace) -> int:
     roadmap = artifact_rows(roadmap_path, "roadmap")
     matched_pairs, unmatched = worklist_binding(pairs, gaps, needs, roadmap)
     identity = packet_identity(
-        worklist, blind, gaps_path, needs_path, roadmap_path, manifest_path,
+        worklist,
+        blind,
+        gaps_path,
+        needs_path,
+        roadmap_path,
+        manifest_path,
         args.instructions,
     )
     destination = safe_destination(args.destination)
@@ -474,7 +633,11 @@ def command_export(args: argparse.Namespace) -> int:
         shutil.copyfile(args.worklist, staging / "labeling_worklist.json")
         shutil.copyfile(args.blind, staging / "misunderstood_adjudication_blind.json")
         shutil.copyfile(args.instructions, staging / "LABELING_INSTRUCTIONS.md")
-        line = "FIRECODE_REVIEW_PACKET_V1 " + " ".join(f"{key}={value}" for key, value in identity.items()) + "\n"
+        line = (
+            "FIRECODE_REVIEW_PACKET_V1 "
+            + " ".join(f"{key}={value}" for key, value in identity.items())
+            + "\n"
+        )
         (staging / "PACKET.txt").write_text(line, encoding="utf-8", newline="\n")
         if {path.name for path in staging.iterdir()} != PACKET_FILES:
             raise PacketError("packet staging file set is not exact")
@@ -491,10 +654,13 @@ def command_export(args: argparse.Namespace) -> int:
 def command_validate(args: argparse.Namespace) -> int:
     gaps_path, needs_path, roadmap_path, manifest_path = _run_paths(args)
     packet = args.packet.resolve()
-    if not packet.is_dir():
+    if packet.is_symlink() or not packet.is_dir():
         raise PacketError(f"returned packet directory does not exist: {packet}")
-    if {path.name for path in packet.iterdir()} != PACKET_FILES:
+    entries = list(packet.iterdir())
+    if {path.name for path in entries} != PACKET_FILES:
         raise PacketError("returned packet must contain exactly the four exported files")
+    if any(path.is_symlink() or not path.is_file() for path in entries):
+        raise PacketError("returned packet entries must be regular files, not symlinks")
     returned_worklist = load_json(packet / "labeling_worklist.json")
     returned_blind = load_json(packet / "misunderstood_adjudication_blind.json")
     schema, _ = validate_worklist(returned_worklist, require_blank=False)
@@ -502,8 +668,7 @@ def command_validate(args: argparse.Namespace) -> int:
     _validate_blind(returned_blind, require_blank=False)
     blind_total, blind_ready, blind_adjudicated = blind_counts(returned_blind)
     print(
-        f"blind_rows={blind_total} reviewer_complete={blind_ready} "
-        f"adjudicated={blind_adjudicated}"
+        f"blind_rows={blind_total} reviewer_complete={blind_ready} adjudicated={blind_adjudicated}"
     )
     recorded = parse_packet(packet / "PACKET.txt")
     current = run_identity(gaps_path, needs_path, roadmap_path, manifest_path)
@@ -529,12 +694,12 @@ def command_validate(args: argparse.Namespace) -> int:
     roadmap = artifact_rows(roadmap_path, "roadmap")
     expected_pairs: set[tuple[str, str]] = set()
     if not mismatches:
-        expected_pairs, _ = worklist_binding(
-            returned_worklist["pairs"], gaps, needs, roadmap
-        )
+        expected_pairs, _ = worklist_binding(returned_worklist["pairs"], gaps, needs, roadmap)
     by_gap = {str(row.get("id")): row for row in gaps}
     by_pair = {(str(row.get("need_id")), str(row.get("matched_roadmap_id"))): row for row in gaps}
-    packet_pairs = {(str(row["need_id"]), str(row["roadmap_id"])): row for row in returned_worklist["pairs"]}
+    packet_pairs = {
+        (str(row["need_id"]), str(row["roadmap_id"])): row for row in returned_worklist["pairs"]
+    }
     labels_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
     matched, unmatched, alien, unadjudicated, invalid_gap_ids = [], [], [], [], []
     seen: set[tuple[str, str]] = set()
@@ -548,9 +713,10 @@ def command_validate(args: argparse.Namespace) -> int:
             alien.append(pair)
         if "gap_id" in row:
             match = by_gap.get(str(row["gap_id"]))
-            if match is None or (
-                str(match.get("need_id")), str(match.get("matched_roadmap_id"))
-            ) != pair:
+            if (
+                match is None
+                or (str(match.get("need_id")), str(match.get("matched_roadmap_id"))) != pair
+            ):
                 invalid_gap_ids.append(str(row["gap_id"]))
                 match = None
         else:
@@ -628,12 +794,20 @@ def command_validate(args: argparse.Namespace) -> int:
     if args.salvage_report:
         current_titles: dict[tuple[str, str], list[str]] = {}
         for gap in gaps:
-            current_titles.setdefault((str(gap.get("latent_need", "")), str(gap.get("matched_roadmap_id", ""))), []).append(str(gap.get("id", "")))
+            current_titles.setdefault(
+                (str(gap.get("latent_need", "")), str(gap.get("matched_roadmap_id", ""))), []
+            ).append(str(gap.get("id", "")))
         report = []
         for row in labels:
             source = packet_pairs.get((str(row["need_id"]), str(row["roadmap_id"])))
             key = (str(source.get("latent_need", "")) if source else "", str(row["roadmap_id"]))
-            report.append({"need_id": row["need_id"], "roadmap_id": row["roadmap_id"], "candidate_gap_ids": current_titles.get(key, [])})
+            report.append(
+                {
+                    "need_id": row["need_id"],
+                    "roadmap_id": row["roadmap_id"],
+                    "candidate_gap_ids": current_titles.get(key, []),
+                }
+            )
         print(json.dumps({"salvage_report_only": True, "rows": report}, indent=2, sort_keys=True))
     if (
         mismatches
@@ -656,8 +830,7 @@ def command_validate(args: argparse.Namespace) -> int:
             details.append(f"{len(unadjudicated)} labels are not human-adjudicated")
         if invalid_gap_ids:
             details.append(
-                "supplied gap_id does not exist or bind exactly: "
-                + ", ".join(invalid_gap_ids)
+                "supplied gap_id does not exist or bind exactly: " + ", ".join(invalid_gap_ids)
             )
         if missing_expected:
             details.append(f"{len(missing_expected)} expected worklist labels are missing")
@@ -683,14 +856,20 @@ def parser() -> argparse.ArgumentParser:
     export.add_argument("--blind", type=Path, default=BLIND)
     export.add_argument("--instructions", type=Path, default=INSTRUCTIONS)
     export.set_defaults(func=command_export)
-    validate = subparsers.add_parser("validate-return", help="validate labels against an unchanged packet and run")
+    validate = subparsers.add_parser(
+        "validate-return", help="validate labels against an unchanged packet and run"
+    )
     validate.add_argument("--packet", type=Path, required=True)
     validate.add_argument("--labels", type=Path, required=True)
     validate.add_argument("--gaps", type=Path, required=True)
     validate.add_argument("--needs", type=Path, required=True)
     validate.add_argument("--roadmap", type=Path, required=True)
     validate.add_argument("--run-manifest", type=Path, required=True)
-    validate.add_argument("--salvage-report", action="store_true", help="print title/roadmap re-key candidates; never mutate")
+    validate.add_argument(
+        "--salvage-report",
+        action="store_true",
+        help="print title/roadmap re-key candidates; never mutate",
+    )
     validate.set_defaults(func=command_validate)
     return result
 

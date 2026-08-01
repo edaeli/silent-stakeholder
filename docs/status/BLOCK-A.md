@@ -167,3 +167,62 @@ python scripts/audit_ingest.py data/processed/wordpress-all-20260801 `
   neither opened nor copied.
 - Post-merge verification remains green: 196 passed, three expected UI xfails,
   Ruff and `compileall` clean, and the authenticated all-state comparison PASS.
+
+## 2026-08-01 production hardening and final release audit
+
+- Synced through integration tip `5667325` into Block A at `bfa17e2` without
+  editing `app.py`, `report.py`, `examples/**`, ranking, calibration, or any
+  other UI/owner file.
+- Hardened review ingestion against arbitrary-host SSRF, private/reserved DNS,
+  HTTPS downgrade, credential-bearing sessions, netrc/proxy inheritance,
+  remote redirects, oversized responses, UNC/SMB/device paths, private path
+  disclosure, compressed Parquet expansion, unbounded rows/text, and duplicate-
+  row memory amplification. GitHub requests now reject absolute initial
+  endpoints, non-default token origins, HTTP redirects, cross-origin/downgrade
+  pagination, oversized pages/items, and close responses on every path.
+- Replaced whole-frame Parquet materialization with bounded PyArrow batch
+  streaming. The restricted source compatibility check still reconciles
+  288,065 total rows, 3,200 matching WordPress rows, 226 duplicates removed,
+  and 2,974 emitted signals. The authenticated all-state audit remains PASS and
+  its normalized signals/9,206-item roadmap remain byte-identical.
+- Added byte, depth, node, string, regular-file, and symlink limits to the blind
+  reviewer packet without weakening its exact hash/ID/human-return checks. Its
+  duplicate-key/depth/size refusal matrix, Ruff, Ruff security and compilation
+  pass.
+- Added `scripts/production_gate.py`: an offline, redacted, fail-closed gate for
+  dirty state, protected tracked files, hook activation, pytest, Ruff, Ruff
+  security, compileall, `pip check`, mypy, Pylint, dependency structure and an
+  explicitly cached offline CVE audit. Missing required tools/cache block in
+  strict mode rather than silently passing.
+- Added handoffs `REQ-A-07` through `REQ-A-12`: protected CI and per-lane tests;
+  report privacy/XSS; strict calibration receipt and known answer-key
+  contamination; stability integrity/performance; ingest security regressions;
+  and current demo regeneration/red-team repair. These contracts change no UI.
+  Main independently landed the first REQ-A-08 report privacy/XSS slice at
+  `3bf057c`; strict provenance/atomicity/browser acceptance remains open. Block
+  D's later fixture refresh at `5667325` still fails the stale-contract test.
+- The completed 40-run all-history stability job is label-free, not human
+  calibration: four title survivals are 0.95–1.00, flexible formatting is 0.425,
+  and all mean Jaccards are only 0.0686–0.3268. It used code `7f16bc0`, while
+  P0.2 requires `bbf9eab` or later, and its manifest does not bind/hash the
+  stability artifact. Treat it as an off-pin diagnostic until REQ-A-10 passes.
+- Supabase is deliberately deferred: the immutable local artifacts are about
+  17.6 MiB; measured warm report construction is sub-second, while a remote DB
+  would add network/auth/RLS failure modes without improving inference quality.
+  Revisit only for measured multi-user/incremental scale with RLS isolation and
+  immutable-run parity tests.
+- Current Block A focused verification passes: 16 ingest tests; Parquet stream
+  compatibility; Ruff; Ruff security; compileall; `pip check`; and the all-state
+  ingest audit. The last full integrated run after P0.2 is **BLOCKED**, not
+  green: 216 passed / 3 expected UI xfails / 1 failure because
+  `examples/demo/run_manifest.json` is stale against the current inference
+  contract.
+- Independent `artifact-red-team` returned **NO-GO** for `examples/demo`: its
+  provenance hashes do not reconcile; rank 1 cites two semantically unrelated
+  multi-site signals; and plausible notification evidence is omitted without a
+  dropped-cluster count. `REQ-A-12` routes these findings to Block D/lead.
+- Other production blockers remain external to this lane: the tracked answer
+  key (not opened), hook mode `100644`, unset `core.hooksPath`, unsafe raw-label
+  calibration admission, three fail-open artifact-selection xfails, unresolved
+  mypy errors, and no installed/offline-cached CVE scanner. No claim of “100%
+  secure” or release readiness is permitted while any of these remains open.

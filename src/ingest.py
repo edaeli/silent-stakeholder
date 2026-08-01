@@ -17,15 +17,18 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import ipaddress
 import json
 import os
 import re
+import socket
+import stat
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlunparse
 
 import requests
 from pydantic import ValidationError
@@ -50,6 +53,20 @@ from .schema import (
 DEFAULT_GITHUB_API = "https://api.github.com"
 GITHUB_API_VERSION = "2026-03-10"
 DEFAULT_TIMEOUT_SECONDS = 30.0
+MAX_REVIEW_DOWNLOAD_BYTES = 64 * 1024 * 1024
+MAX_LOCAL_REVIEW_BYTES = 256 * 1024 * 1024
+MAX_REVIEW_ROWS = 1_000_000
+MAX_REVIEW_TEXT_CHARS = 100_000
+MAX_TOTAL_REVIEW_TEXT_CHARS = 128 * 1024 * 1024
+MAX_REVIEW_REDIRECTS = 5
+MAX_GITHUB_ITEMS = 100_000
+MAX_GITHUB_PAGE_BYTES = 16 * 1024 * 1024
+MAX_PARQUET_UNCOMPRESSED_BYTES = 512 * 1024 * 1024
+REVIEW_SOURCE_HOST_SUFFIXES = (
+    "hf.co",
+    "huggingface.co",
+    "raw.githubusercontent.com",
+)
 
 
 class IngestError(RuntimeError):
@@ -191,6 +208,167 @@ def _field_name(
     return None
 
 
+def _url_origin(value: str, *, context: str) -> tuple[str, str, int]:
+    """Return a strict HTTPS origin suitable for credential-bearing requests."""
+
+    parsed = urlparse(value)
+    if parsed.scheme.casefold() != "https" or not parsed.hostname:
+        raise IngestError(f"{context} must use an absolute HTTPS URL")
+    if parsed.username is not None or parsed.password is not None:
+        raise IngestError(f"{context} must not contain URL credentials")
+    try:
+        port = parsed.port or 443
+    except ValueError as exc:
+        raise IngestError(f"{context} has an invalid port") from exc
+    return "https", parsed.hostname.casefold().rstrip("."), port
+
+
+def _public_review_url(value: str) -> str:
+    """Reject review URLs that could reach local or private infrastructure.
+
+    DNS is checked before each request and redirect. Production deployments
+    should also enforce an outbound network policy because DNS can change after
+    validation and before the socket is opened.
+    """
+
+    _scheme, hostname, port = _url_origin(value, context="review CSV URL")
+    if port != 443:
+        raise IngestError("review CSV URL must use the standard HTTPS port 443")
+    if not any(
+        hostname == suffix or hostname.endswith(f".{suffix}")
+        for suffix in REVIEW_SOURCE_HOST_SUFFIXES
+    ):
+        raise IngestError("review CSV URL host is not in the approved source allowlist")
+    if hostname == "localhost" or hostname.endswith((".localhost", ".local", ".internal")):
+        raise IngestError("review CSV URL resolves to a local/private host")
+    try:
+        addresses = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise IngestError("review CSV URL host could not be resolved") from exc
+    if not addresses:
+        raise IngestError("review CSV URL host resolved to no addresses")
+    for address in addresses:
+        try:
+            candidate = ipaddress.ip_address(str(address[4][0]).split("%", 1)[0])
+        except ValueError as exc:
+            raise IngestError("review CSV URL resolved to an invalid address") from exc
+        if not candidate.is_global:
+            raise IngestError("review CSV URL resolves to a non-public address")
+    return value
+
+
+def _safe_source_reference(source: str | os.PathLike[str]) -> str:
+    """Keep useful provenance without persisting credentials or private paths."""
+
+    value = str(source)
+    parsed = urlparse(value)
+    if parsed.scheme.casefold() in {"http", "https"}:
+        _scheme, hostname, port = _url_origin(value, context="review CSV URL")
+        netloc = hostname if port == 443 else f"{hostname}:{port}"
+        return urlunparse(("https", netloc, "", "", "", ""))
+    return "local-review-input"
+
+
+def _bounded_response_bytes(response: requests.Response, *, limit: int, context: str) -> bytes:
+    content_length = response.headers.get("Content-Length")
+    if content_length:
+        try:
+            announced = int(content_length)
+        except ValueError as exc:
+            raise IngestError(f"{context} returned an invalid Content-Length") from exc
+        if announced < 0 or announced > limit:
+            raise IngestError(f"{context} exceeds the {limit}-byte safety limit")
+
+    chunks: list[bytes] = []
+    total = 0
+    try:
+        iterator = response.iter_content(chunk_size=1024 * 1024)
+        for chunk in iterator:
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > limit:
+                raise IngestError(f"{context} exceeds the {limit}-byte safety limit")
+            chunks.append(chunk)
+    except requests.RequestException as exc:
+        raise IngestError(f"could not read {context}: {exc}") from exc
+    return b"".join(chunks)
+
+
+def _assert_clean_review_session(session: requests.Session | None) -> None:
+    """Do not repurpose a credential-bearing session for an arbitrary data URL."""
+
+    if session is None:
+        return
+    if getattr(session, "auth", None):
+        raise IngestError("review CSV download requires a session without authentication")
+    headers = getattr(session, "headers", {})
+    default_headers = {"accept", "accept-encoding", "connection", "user-agent"}
+    if isinstance(headers, Mapping) and any(
+        str(key).casefold() not in default_headers for key in headers
+    ):
+        raise IngestError("review CSV download requires a session without custom headers")
+    cookies = getattr(session, "cookies", None)
+    if cookies and len(cookies):
+        raise IngestError("review CSV download requires a session without cookies")
+    if getattr(session, "proxies", None):
+        raise IngestError("review CSV download requires a session without configured proxies")
+
+
+def _review_http_session(
+    session: requests.Session | None,
+) -> tuple[requests.Session | Any, bool]:
+    _assert_clean_review_session(session)
+    if session is not None and not isinstance(session, requests.Session):
+        # Test doubles never reach production network code.
+        return session, False
+    clean = requests.Session()
+    clean.auth = None
+    clean.cookies.clear()
+    clean.headers.clear()
+    clean.proxies.clear()
+    clean.trust_env = False
+    clean.hooks = {"response": []}
+    return clean, True
+
+
+def _reject_unsafe_local_source(source: str | os.PathLike[str]) -> Path:
+    value = os.fspath(source)
+    normalized = value.replace("\\", "/")
+    if normalized.startswith("//"):
+        raise IngestError("network, UNC, and device review paths are forbidden")
+    parsed = urlparse(value)
+    if parsed.scheme and not re.fullmatch(r"[A-Za-z]", parsed.scheme):
+        raise IngestError("review input uses an unsupported URL/path scheme")
+    return Path(value)
+
+
+def _read_local_review_text(path: Path) -> str:
+    display_name = path.name or "review input"
+    try:
+        with path.open("rb") as handle:
+            metadata = os.fstat(handle.fileno())
+            if not stat.S_ISREG(metadata.st_mode):
+                raise IngestError("review CSV must be a regular file")
+            if metadata.st_size > MAX_LOCAL_REVIEW_BYTES:
+                raise IngestError(
+                    f"review input exceeds the {MAX_LOCAL_REVIEW_BYTES}-byte safety limit"
+                )
+            payload = handle.read(MAX_LOCAL_REVIEW_BYTES + 1)
+    except FileNotFoundError as exc:
+        raise IngestError(f"review CSV does not exist: {display_name}") from exc
+    except OSError as exc:
+        raise IngestError(f"could not read review CSV: {display_name}") from exc
+    if len(payload) > MAX_LOCAL_REVIEW_BYTES:
+        raise IngestError(
+            f"review input exceeds the {MAX_LOCAL_REVIEW_BYTES}-byte safety limit"
+        )
+    try:
+        return payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise IngestError(f"review CSV is not valid UTF-8: {display_name}") from exc
+
+
 def _csv_content(
     source: str | os.PathLike[str],
     *,
@@ -200,30 +378,57 @@ def _csv_content(
 ) -> str:
     source_text = str(source)
     parsed = urlparse(source_text)
-    if parsed.scheme in {"http", "https"}:
+    if parsed.scheme.casefold() in {"http", "https"}:
         if offline:
-            raise IngestError(f"offline mode forbids downloading review CSV: {source_text}")
-        http = session or requests.Session()
+            raise IngestError("offline mode forbids downloading a review CSV")
+        http, owns_http = _review_http_session(session)
+        current_url = _public_review_url(source_text)
         try:
-            response = http.get(source_text, timeout=timeout)
-        except requests.RequestException as exc:
-            raise IngestError(f"could not download review CSV from {source_text}: {exc}") from exc
-        if response.status_code >= 400:
-            raise IngestError(
-                f"review CSV download failed with HTTP {response.status_code}: {source_text}"
-            )
-        response.encoding = response.encoding or "utf-8"
-        return response.text
+            for redirect_count in range(MAX_REVIEW_REDIRECTS + 1):
+                try:
+                    response = http.get(
+                        current_url,
+                        timeout=timeout,
+                        allow_redirects=False,
+                        stream=True,
+                        headers={"Accept": "text/csv, text/plain;q=0.9, */*;q=0.1"},
+                    )
+                except requests.RequestException as exc:
+                    raise IngestError("could not download review CSV") from exc
+                if response.status_code in {301, 302, 303, 307, 308}:
+                    location = response.headers.get("Location")
+                    if not location:
+                        response.close()
+                        raise IngestError("review CSV redirect omitted Location")
+                    if redirect_count >= MAX_REVIEW_REDIRECTS:
+                        response.close()
+                        raise IngestError("review CSV exceeded the redirect safety limit")
+                    response.close()
+                    current_url = _public_review_url(urljoin(current_url, location))
+                    continue
+                if not 200 <= response.status_code < 300:
+                    response.close()
+                    raise IngestError(
+                        f"review CSV download failed with HTTP {response.status_code}"
+                    )
+                try:
+                    payload = _bounded_response_bytes(
+                        response,
+                        limit=MAX_REVIEW_DOWNLOAD_BYTES,
+                        context="review CSV download",
+                    )
+                finally:
+                    response.close()
+                try:
+                    return payload.decode("utf-8-sig")
+                except UnicodeDecodeError as exc:
+                    raise IngestError("downloaded review CSV is not valid UTF-8") from exc
+            raise IngestError("review CSV exceeded the redirect safety limit")
+        finally:
+            if owns_http:
+                http.close()
 
-    path = Path(source)
-    try:
-        return path.read_text(encoding="utf-8-sig")
-    except FileNotFoundError as exc:
-        raise IngestError(f"review CSV does not exist: {path}") from exc
-    except UnicodeDecodeError as exc:
-        raise IngestError(f"review CSV is not valid UTF-8: {path}") from exc
-    except OSError as exc:
-        raise IngestError(f"could not read review CSV {path}: {exc}") from exc
+    return _read_local_review_text(_reject_unsafe_local_source(source))
 
 
 def _review_rows(
@@ -237,29 +442,69 @@ def _review_rows(
 
     source_text = str(source)
     parsed = urlparse(source_text)
-    local_path = None if parsed.scheme in {"http", "https"} else Path(source)
+    local_path = (
+        None
+        if parsed.scheme.casefold() in {"http", "https"}
+        else _reject_unsafe_local_source(source)
+    )
     if local_path is not None and local_path.suffix.casefold() in {
         ".parquet",
         ".pq",
     }:
-        if not local_path.exists():
-            raise IngestError(f"review parquet does not exist: {local_path}")
         try:
-            import pandas as pd
+            import pyarrow as pa
+            import pyarrow.parquet as pq
         except ImportError as exc:
             raise IngestError(
-                "parquet review input requires pandas and a parquet engine (install pyarrow)"
+                "parquet review input requires pyarrow"
             ) from exc
+        handle: Any = None
         try:
-            frame = pd.read_parquet(local_path)
-        except (OSError, ValueError, ImportError) as exc:
-            raise IngestError(f"could not read review parquet {local_path}: {exc}") from exc
+            handle = local_path.open("rb")
+            file_stats = os.fstat(handle.fileno())
+            if not stat.S_ISREG(file_stats.st_mode):
+                handle.close()
+                raise IngestError("review parquet must be a regular file")
+            if file_stats.st_size > MAX_LOCAL_REVIEW_BYTES:
+                handle.close()
+                raise IngestError(
+                    f"review input exceeds the {MAX_LOCAL_REVIEW_BYTES}-byte safety limit"
+                )
+            parquet = pq.ParquetFile(handle)
+            metadata = parquet.metadata
+            uncompressed_bytes = sum(
+                metadata.row_group(index).total_byte_size
+                for index in range(metadata.num_row_groups)
+            )
+            if metadata.num_rows > MAX_REVIEW_ROWS:
+                handle.close()
+                raise IngestError(
+                    f"review input exceeds the {MAX_REVIEW_ROWS}-row safety limit"
+                )
+            if uncompressed_bytes > MAX_PARQUET_UNCOMPRESSED_BYTES:
+                handle.close()
+                raise IngestError(
+                    "review parquet exceeds the uncompressed-byte safety limit"
+                )
+        except FileNotFoundError as exc:
+            raise IngestError(f"review parquet does not exist: {local_path.name}") from exc
+        except (OSError, ValueError, pa.ArrowException) as exc:
+            if handle is not None and not handle.closed:
+                handle.close()
+            raise IngestError(f"could not read review parquet: {local_path.name}") from exc
 
         def records() -> Iterable[Mapping[str, Any]]:
-            for raw in frame.to_dict(orient="records"):
-                yield {key: (None if pd.isna(value) else value) for key, value in raw.items()}
+            try:
+                for batch in parquet.iter_batches(batch_size=10_000):
+                    yield from batch.to_pylist()
+            except pa.ArrowException as exc:
+                raise IngestError(
+                    f"could not read review parquet: {local_path.name}"
+                ) from exc
+            finally:
+                handle.close()
 
-        return [str(column) for column in frame.columns], records()
+        return [str(column) for column in parquet.schema.names], records()
 
     content = _csv_content(
         source,
@@ -312,6 +557,8 @@ def ingest_reviews_csv(
         ("review", "review_text", "text", "content"),
         required=True,
     )
+    if package_field is None or text_field is None:  # pragma: no cover - required=True
+        raise IngestError("review CSV required columns could not be resolved")
     rating_field = _field_name(
         fieldnames,
         ("star", "stars", "rating", "score"),
@@ -337,12 +584,25 @@ def ingest_reviews_csv(
     matching_rows = 0
     blank_text_rows = 0
     invalid_rows = 0
-    # key -> candidate rows; retaining all candidates makes representative
-    # selection independent of input order.
-    buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    total_text_chars = 0
+    # key -> (duplicate count, deterministic best representative). Retaining
+    # every duplicate row made a repeated-text input an avoidable memory DoS.
+    buckets: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
+
+    def representative_key(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
+        timestamp = candidate["timestamp"]
+        timestamp_key = timestamp.isoformat() if isinstance(timestamp, datetime) else ""
+        return (
+            timestamp_key,
+            candidate["source_id"] or "",
+            candidate["version"] or "",
+            candidate["text"],
+        )
 
     for row_number, row in enumerate(rows, start=2):
         total_rows += 1
+        if total_rows > MAX_REVIEW_ROWS:
+            raise IngestError(f"review input exceeds the {MAX_REVIEW_ROWS}-row safety limit")
         row_package = canonical_text(row.get(package_field, ""))
         if row_package.casefold() != package_name.casefold():
             continue
@@ -351,6 +611,14 @@ def ingest_reviews_csv(
         if not text:
             blank_text_rows += 1
             continue
+        if len(text) > MAX_REVIEW_TEXT_CHARS:
+            raise IngestError(
+                f"review CSV row {row_number} exceeds the "
+                f"{MAX_REVIEW_TEXT_CHARS}-character text safety limit"
+            )
+        total_text_chars += len(text)
+        if total_text_chars > MAX_TOTAL_REVIEW_TEXT_CHARS:
+            raise IngestError("review input exceeds the aggregate text safety limit")
         try:
             rating = _parse_rating(
                 row.get(rating_field) if rating_field else None,
@@ -370,38 +638,31 @@ def ingest_reviews_csv(
         version = canonical_text(version_value) if version_value else None
         rating_key = "" if rating is None else f"{rating:g}"
         dedup_key = (text.casefold(), rating_key)
-        buckets.setdefault(dedup_key, []).append(
-            {
-                "text": text,
-                "rating": rating,
-                "timestamp": timestamp,
-                "source_id": source_id,
-                "version": version,
-            }
-        )
+        candidate = {
+            "text": text,
+            "rating": rating,
+            "timestamp": timestamp,
+            "source_id": source_id,
+            "version": version,
+        }
+        prior = buckets.get(dedup_key)
+        if prior is None:
+            buckets[dedup_key] = (1, candidate)
+        else:
+            count, representative = prior
+            if representative_key(candidate) > representative_key(representative):
+                representative = candidate
+            buckets[dedup_key] = (count + 1, representative)
 
     if require_matches and matching_rows == 0:
         raise IngestError(f"review CSV contains no rows for package {package_name!r}")
 
     signals: list[Signal] = []
     duplicates_removed = 0
-    for (text_key, rating_key), candidates in buckets.items():
-        duplicates_removed += len(candidates) - 1
-
-        def representative_key(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
-            timestamp = candidate["timestamp"]
-            timestamp_key = timestamp.isoformat() if isinstance(timestamp, datetime) else ""
-            # Highest timestamp, then deterministic lexical upstream fields.
-            return (
-                timestamp_key,
-                candidate["source_id"] or "",
-                candidate["version"] or "",
-                candidate["text"],
-            )
-
-        representative = max(candidates, key=representative_key)
+    for (text_key, rating_key), (count, representative) in buckets.items():
+        duplicates_removed += count - 1
         metadata: dict[str, Any] = {
-            "duplicate_count": len(candidates),
+            "duplicate_count": count,
             "deduplication": "exact_normalized_text_and_rating",
         }
         if representative["version"]:
@@ -477,6 +738,29 @@ def _next_link(response: requests.Response) -> str | None:
     return None
 
 
+def _github_json_payload(response: requests.Response | Any) -> Any:
+    if isinstance(response, requests.Response):
+        try:
+            payload = _bounded_response_bytes(
+                response,
+                limit=MAX_GITHUB_PAGE_BYTES,
+                context="GitHub API page",
+            )
+            return json.loads(payload.decode("utf-8"))
+        except (IngestError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise GitHubAPIError("GitHub returned invalid or oversized JSON") from exc
+    try:
+        return response.json()
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise GitHubAPIError("GitHub returned invalid JSON") from exc
+
+
+def _close_response(response: Any) -> None:
+    close = getattr(response, "close", None)
+    if callable(close):
+        close()
+
+
 class GitHubClient:
     """Small transparent GitHub REST client with Link-header pagination."""
 
@@ -488,11 +772,23 @@ class GitHubClient:
         session: requests.Session | None = None,
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         max_pages: int = 1_000,
+        max_items: int = MAX_GITHUB_ITEMS,
     ) -> None:
         self.base_url = base_url.rstrip("/") + "/"
+        self.origin = _url_origin(self.base_url, context="GitHub API base URL")
+        if token and self.origin != _url_origin(
+            DEFAULT_GITHUB_API,
+            context="default GitHub API URL",
+        ):
+            raise GitHubAPIError(
+                "refusing to send a GitHub token to a non-default API origin"
+            )
         self.session = session or requests.Session()
         self.timeout = timeout
         self.max_pages = max_pages
+        self.max_items = max_items
+        if self.max_pages < 1 or self.max_items < 1:
+            raise IngestError("GitHub pagination limits must be positive")
         self.authenticated = bool(token)
         self.headers = {
             "Accept": "application/vnd.github+json",
@@ -510,8 +806,22 @@ class GitHubClient:
     ) -> list[dict[str, Any]]:
         """Fetch every page by following GitHub's explicit ``rel=next`` link."""
 
+        parsed_endpoint = urlparse(endpoint)
+        if (
+            endpoint.startswith("//")
+            or parsed_endpoint.scheme
+            or parsed_endpoint.netloc
+            or parsed_endpoint.username is not None
+            or parsed_endpoint.password is not None
+        ):
+            raise GitHubAPIError("GitHub endpoint must be a relative API path")
         next_url = urljoin(self.base_url, endpoint.lstrip("/"))
-        expected_host = urlparse(self.base_url).netloc.casefold()
+        try:
+            initial_origin = _url_origin(next_url, context="GitHub API request")
+        except IngestError as exc:
+            raise GitHubAPIError(str(exc)) from exc
+        if initial_origin != self.origin:
+            raise GitHubAPIError("GitHub endpoint resolved outside the configured API origin")
         visited: set[str] = set()
         items: list[dict[str, Any]] = []
         page_params: Mapping[str, Any] | None = dict(params or {})
@@ -526,51 +836,73 @@ class GitHubClient:
                     headers=self.headers,
                     params=page_params,
                     timeout=self.timeout,
+                    allow_redirects=False,
+                    stream=True,
                 )
             except requests.RequestException as exc:
-                raise GitHubAPIError(f"GitHub request failed for {next_url}: {exc}") from exc
+                raise GitHubAPIError("GitHub request failed") from exc
             page_params = None
+            try:
+                status_code = response.status_code
+                headers = response.headers
+                candidate = _next_link(response)
+                payload = (
+                    None
+                    if 300 <= status_code < 400
+                    else _github_json_payload(response)
+                )
+            finally:
+                _close_response(response)
 
-            if response.status_code >= 400:
-                remaining = response.headers.get("X-RateLimit-Remaining")
-                if response.status_code in {403, 429} and remaining == "0":
-                    reset = response.headers.get("X-RateLimit-Reset", "unknown")
+            if 300 <= status_code < 400:
+                raise GitHubAPIError(
+                    "refusing an HTTP redirect from the credential-bearing GitHub API request"
+                )
+
+            if status_code >= 400:
+                remaining = headers.get("X-RateLimit-Remaining")
+                if status_code in {403, 429} and remaining == "0":
+                    reset = headers.get("X-RateLimit-Reset", "unknown")
                     raise GitHubAPIError(
                         "GitHub API rate limit exhausted; set GITHUB_TOKEN "
                         f"or retry after Unix time {reset}"
                     )
-                message = ""
-                try:
-                    payload = response.json()
-                    if isinstance(payload, Mapping):
-                        message = canonical_text(payload.get("message", ""))
-                except (ValueError, json.JSONDecodeError):
-                    pass
+                message = (
+                    canonical_text(payload.get("message", ""))
+                    if isinstance(payload, Mapping)
+                    else ""
+                )
                 suffix = f": {message}" if message else ""
                 raise GitHubAPIError(
-                    f"GitHub returned HTTP {response.status_code} for {next_url}{suffix}"
+                    f"GitHub returned HTTP {status_code}{suffix}"
                 )
-            try:
-                payload = response.json()
-            except (ValueError, json.JSONDecodeError) as exc:
-                raise GitHubAPIError(f"GitHub returned invalid JSON for {next_url}") from exc
             if not isinstance(payload, list):
                 raise GitHubAPIError(
-                    f"GitHub pagination expected a list from {next_url}; "
+                    "GitHub pagination expected a list; "
                     f"got {type(payload).__name__}"
                 )
             for index, item in enumerate(payload):
                 if not isinstance(item, dict):
-                    raise GitHubAPIError(f"GitHub item {index} from {next_url} is not an object")
+                    raise GitHubAPIError(f"GitHub item {index} is not an object")
                 items.append(item)
+                if len(items) > self.max_items:
+                    raise GitHubAPIError(
+                        f"GitHub pagination exceeded the safety limit of {self.max_items} items"
+                    )
 
-            candidate = _next_link(response)
             if not candidate:
                 return items
             candidate_url = urljoin(next_url, candidate)
-            if urlparse(candidate_url).netloc.casefold() != expected_host:
+            try:
+                candidate_origin = _url_origin(
+                    candidate_url,
+                    context="GitHub pagination link",
+                )
+            except IngestError as exc:
+                raise GitHubAPIError(str(exc)) from exc
+            if candidate_origin != self.origin:
                 raise GitHubAPIError(
-                    f"refusing pagination link to a different host: {candidate_url}"
+                    "refusing pagination link to a different host or HTTPS origin"
                 )
             next_url = candidate_url
 
@@ -1110,7 +1442,7 @@ def run_ingestion(
         "package_name": package_name,
         "repository": repository,
         "reviews": {
-            "input": str(reviews_csv),
+            "input": _safe_source_reference(reviews_csv),
             "matching_rows": reviews.stats.matching_rows,
             "emitted_signals": reviews.stats.emitted_signals,
             "duplicates_removed": reviews.stats.duplicates_removed,
