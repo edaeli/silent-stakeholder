@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+import random
+from collections import Counter, defaultdict
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -895,6 +897,112 @@ def _attach_feature_diagnostics(
     }
     for row in results:
         row["metadata"]["feature_diagnostics"] = diagnostics
+
+
+def bootstrap_stability(
+    signals: Sequence[Mapping[str, Any] | Any],
+    infer: Callable[[Sequence[Any]], Sequence[Mapping[str, Any]]],
+    *,
+    iterations: int = 40,
+    fraction: float = 0.8,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Ask whether each need is real structure or an artifact of this one sample.
+
+    This exists because nothing else in the pipeline discriminates. On a
+    single-source offline run half the confidence features sit at one value, so
+    the evidence score spans about 0.06 end to end and never reorders anything --
+    a "confidence" that cannot tell 90%-sure from 55%-sure apart. Resampling the
+    corpus and asking which needs come back spans 0.18 to 1.00 on that same run,
+    and it needs no human labels to do it.
+
+    Subsampling **without** replacement rather than a textbook bootstrap:
+    ``infer_needs`` requires unique signal IDs, and duplicated review text would
+    inflate cluster density, which is precisely the quantity under test.
+
+    Two different questions are reported per need, and both matter:
+
+    * ``survival`` -- how often the need reappears at all. High means the need is
+      a property of the corpus rather than of the draw.
+    * ``mean_jaccard`` -- how much of its *supporting evidence* is the same as the
+      baseline's. A need can return every time on a different set of signals, and
+      reporting only survival would hide that.
+
+    Needs appearing in subsamples but not in the baseline are reported under
+    ``unshipped``: those are the needs a different draw would have shipped
+    instead, which is the same instability seen from the other side.
+
+    ``infer`` is injected rather than imported so this stays testable offline
+    against a fake, and so stage 3 does not reach into stage 2's module.
+    """
+
+    if iterations < 1:
+        raise ValueError("iterations must be positive")
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("fraction must be in (0, 1]")
+
+    rows = [_mapping(signal) for signal in signals]
+    if not rows:
+        raise ValueError("stability needs a non-empty signal set")
+
+    def _titled(needs: Sequence[Mapping[str, Any]]) -> dict[str, set[str]]:
+        grouped: dict[str, set[str]] = {}
+        for need in needs:
+            record = _mapping(need)
+            title = str(record.get("latent_need") or record.get("title") or "").strip()
+            if not title:
+                continue
+            ids = {str(item) for item in (record.get("supporting_signal_ids") or [])}
+            grouped[title] = grouped.get(title, set()) | ids
+        return grouped
+
+    baseline = _titled(infer(rows))
+
+    rng = random.Random(seed)
+    size = max(1, int(len(rows) * fraction))
+    appearances: Counter[str] = Counter()
+    overlaps: dict[str, list[float]] = defaultdict(list)
+
+    for _ in range(iterations):
+        subset = rng.sample(rows, size)
+        for title, ids in _titled(infer(subset)).items():
+            appearances[title] += 1
+            reference = baseline.get(title)
+            if reference is not None:
+                union = reference | ids
+                overlaps[title].append(len(reference & ids) / len(union) if union else 0.0)
+
+    shipped: dict[str, Any] = {}
+    for title, reference in baseline.items():
+        scores = overlaps.get(title) or []
+        shipped[title] = {
+            "survival": round(appearances[title] / iterations, 4),
+            "mean_jaccard": round(sum(scores) / len(scores), 4) if scores else 0.0,
+            "baseline_signals": len(reference),
+        }
+
+    unshipped = {
+        title: {"survival": round(count / iterations, 4)}
+        for title, count in appearances.items()
+        if title not in baseline
+    }
+
+    return {
+        "iterations": iterations,
+        "fraction": fraction,
+        "seed": seed,
+        "corpus_size": len(rows),
+        "subsample_size": size,
+        "shipped": shipped,
+        "unshipped": unshipped,
+        "note": (
+            "Survival is the share of subsamples in which the need reappears; "
+            "mean_jaccard is how much of its supporting evidence is the same as "
+            "the full-corpus run. A need can survive every draw on different "
+            "signals, so both are reported. Label-free: no human judgement is "
+            "used, and this is not a calibrated probability."
+        ),
+    }
 
 
 def score_gaps(

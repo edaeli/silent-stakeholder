@@ -6,6 +6,49 @@ find out what you did, because nobody sees your branch until a merge train.
 
 ## Now
 
+**⚠️ The demo machine does not currently reproduce the deck's rank order.**
+Re-ran the pinned configuration at `ee9cb58` (past the required `714db83`).
+Verdict **shape matches exactly** — 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED /
+0 MISUNDERSTOOD. **Rank order does not**: block-d gets `Recoverable media
+uploads` #2 / `Lossless drafting` #3; deck and lead have them reversed.
+
+Half the cause is found and fixed locally: the restored
+`data/processed/wordpress-open` had **0 of 234** bracketed `[Pri]` labels parsed
+(it predates `5aa09ea`). Re-ingesting from the cached `github_raw.json` with
+current code parses **234 of 234**. Numbers moved toward the lead's but still
+differ, so a second input difference remains — most likely the GitHub snapshot
+itself, since block-d re-parsed a cached fixture while `eb6bd84` re-fetched live.
+
+Filed as `REQ-D-08`: the pin now names a code commit but still names the input as
+a *directory*, and that directory is gitignored. `run_manifest.json` already
+records `inputs.signals_sha256` and `inputs.roadmap_sha256` — publishing those two
+values in the P0.1 table would let anyone confirm they hold the same input before
+claiming agreement. Four contradictory reports of "the pinned packet" have now
+been produced by people following it correctly.
+
+**Before presenting:** run the app against the same artifact the deck quotes, or
+present from the lead's machine. A judge comparing screen to slide would
+otherwise see #2 and #3 swapped.
+
+**Release packet independently reproduced (P0.1).** Ran the lead's pinned
+configuration — `HashingEmbedder`, LLM disabled, `data/processed/wordpress-open`,
+`--as-of 2026-08-01` — against merged `main` at `149ee85`. Result matches the pin
+**exactly**: 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD ·
+5 ranked · uncalibrated. Local artifact: `out/wordpress-release` (uncommitted,
+per the data boundary). The deck's top-5 table and all five roadmap matches were
+checked line by line against it and agree.
+
+`REQ-main-5` is **satisfied** — `examples/demo/**` was re-emitted by the lead in
+`4cb8e54`; it reports FRESH against current code and its four gaps validate
+against `Gap`. Nothing further needed from block-d there.
+
+`docs/SLIDES.md` corrected to obey P0.1 rule 1. It had quoted the **retracted
+6-gap 3/3/0 shape** the pin explicitly forbids, and presented the
+sentence-transformers and `--llm` counts as co-equal results. The pinned packet is
+now stated once at the top of §4 and every count resolves from it; the other two
+runs are demoted to an explicitly-labelled sensitivity note that carries the
+`REQ-D-03` method finding without quoting its counts.
+
 **This file previously said "nothing outstanding for Block D." That was wrong**
 and an external audit caught it. Three P0 items in this lane remain open, and one
 of the earlier "fixes" was a regression. Corrected below.

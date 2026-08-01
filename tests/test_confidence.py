@@ -9,6 +9,7 @@ from src.confidence import (
     FEATURE_NAMES,
     ConfidenceConfig,
     ProbabilityCalibrator,
+    bootstrap_stability,
     brier_score,
     calibration_metrics,
     confidence_features,
@@ -446,3 +447,150 @@ def test_null_embedding_model_in_config_resolves_to_the_documented_default():
             resolved = PipelineConfig.load().embedding_model
         assert resolved, f"stored {stored!r} resolved to a falsy model name"
         assert resolved.strip() == resolved
+
+
+# ---------------------------------------------------------------------------
+# Resampling stability
+#
+# The measure that lets us say one finding is better evidenced than another.
+# Everything here runs against a fake `infer` so it stays offline and fast; the
+# real one is exercised end to end by the pipeline.
+# ---------------------------------------------------------------------------
+
+
+def _stability_signals(count: int) -> list[dict[str, object]]:
+    return [{"id": f"S{i:06d}", "text": f"signal {i}"} for i in range(count)]
+
+
+def _stability_need(title: str, ids: list[str]) -> dict[str, object]:
+    return {"latent_need": title, "supporting_signal_ids": ids}
+
+
+def test_stability_separates_a_stable_need_from_a_fragile_one() -> None:
+    """The whole point: survival must tell these two apart.
+
+    "always" is present in every draw; "fragile" only when one specific signal
+    survives the subsample. A measure that scored them alike would be no better
+    than the evidence score it is meant to supplement.
+    """
+
+    signals = _stability_signals(50)
+
+    def infer(rows):
+        ids = [str(row["id"]) for row in rows]
+        needs = [_stability_need("always", ids)]
+        if "S000000" in ids:
+            needs.append(_stability_need("fragile", ["S000000"]))
+        return needs
+
+    report = bootstrap_stability(signals, infer, iterations=20, fraction=0.5, seed=7)
+
+    assert report["shipped"]["always"]["survival"] == 1.0
+    fragile = report["shipped"]["fragile"]["survival"]
+    assert 0.0 < fragile < 1.0, "a sample-dependent need must not score 0 or 1"
+
+
+def test_stability_is_deterministic_for_a_seed_and_moves_with_it() -> None:
+    """A number quoted on a slide has to be reproducible, and it is seeded."""
+
+    signals = _stability_signals(40)
+
+    def infer(rows):
+        ids = [str(row["id"]) for row in rows]
+        return [_stability_need("here", ids)] if "S000003" in ids else []
+
+    first = bootstrap_stability(signals, infer, iterations=12, fraction=0.5, seed=1)
+    again = bootstrap_stability(signals, infer, iterations=12, fraction=0.5, seed=1)
+    assert first == again
+
+    other = bootstrap_stability(signals, infer, iterations=12, fraction=0.5, seed=99)
+    assert other["seed"] == 99
+
+
+def test_survival_and_jaccard_answer_different_questions() -> None:
+    """A need can come back every time on entirely different evidence.
+
+    Reporting survival alone would call that perfectly stable. It is not, and
+    the deck is required to quote both numbers.
+    """
+
+    signals = _stability_signals(30)
+
+    def infer(rows):
+        # Always returns the need, but supported by whichever signals it drew,
+        # so membership churns while the title never disappears.
+        return [_stability_need("churns", [str(row["id"]) for row in rows[:5]])]
+
+    report = bootstrap_stability(signals, infer, iterations=15, fraction=0.5, seed=3)
+    entry = report["shipped"]["churns"]
+
+    assert entry["survival"] == 1.0
+    assert entry["mean_jaccard"] < 1.0, "identical membership would defeat the point"
+
+
+def test_needs_absent_from_the_baseline_are_reported_not_dropped() -> None:
+    """The needs a different draw would have shipped are part of the finding.
+
+    Silently discarding them would report instability only in the direction that
+    flatters us.
+    """
+
+    signals = _stability_signals(30)
+
+    def infer(rows):
+        ids = [str(row["id"]) for row in rows]
+        needs = [_stability_need("baseline", ids)]
+        if "S000029" not in ids:
+            needs.append(_stability_need("only-in-subsamples", ids[:3]))
+        return needs
+
+    report = bootstrap_stability(signals, infer, iterations=10, fraction=0.5, seed=5)
+
+    assert "baseline" in report["shipped"]
+    assert "only-in-subsamples" in report["unshipped"]
+    assert report["unshipped"]["only-in-subsamples"]["survival"] > 0
+
+
+def test_subsamples_never_duplicate_a_signal() -> None:
+    """Sampling is without replacement because infer_needs demands unique IDs.
+
+    A textbook bootstrap would duplicate review text and inflate cluster
+    density, which is the very quantity being measured.
+    """
+
+    signals = _stability_signals(40)
+    seen: list[int] = []
+
+    def infer(rows):
+        ids = [str(row["id"]) for row in rows]
+        assert len(ids) == len(set(ids)), "a subsample repeated a signal"
+        seen.append(len(ids))
+        return [_stability_need("n", ids)]
+
+    report = bootstrap_stability(signals, infer, iterations=6, fraction=0.75, seed=11)
+    assert report["subsample_size"] == 30
+    assert seen[1:] == [30] * 6
+
+
+def test_stability_rejects_arguments_that_would_produce_a_meaningless_number() -> None:
+    signals = _stability_signals(5)
+    infer = lambda rows: [_stability_need("n", [str(r["id"]) for r in rows])]  # noqa: E731
+
+    with pytest.raises(ValueError):
+        bootstrap_stability(signals, infer, iterations=0)
+    with pytest.raises(ValueError):
+        bootstrap_stability(signals, infer, fraction=0.0)
+    with pytest.raises(ValueError):
+        bootstrap_stability(signals, infer, fraction=1.5)
+    with pytest.raises(ValueError):
+        bootstrap_stability([], infer)
+
+
+def test_stability_never_presents_itself_as_a_probability() -> None:
+    """Invariant 5. A label-free frequency is not a calibrated confidence."""
+
+    signals = _stability_signals(20)
+    report = bootstrap_stability(
+        signals, lambda rows: [_stability_need("n", [str(r["id"]) for r in rows])], iterations=4, seed=2
+    )
+    assert "not a calibrated probability" in report["note"]

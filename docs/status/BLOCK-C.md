@@ -13,7 +13,89 @@ canonical, and every judge-facing number must resolve from it:
 | Input | `data/processed/wordpress-open` — 2,974 signals × 774 roadmap items |
 | `--as-of` | `2026-08-01T00:00:00Z` |
 | Config | `config/pipeline.json` at the freeze commit |
+| **Code commit** | **`714db83` or later.** Not optional — see the box below |
+| **`signals_sha256`** | `9bbc1301543a580c853aad04ef5f3ce772d4277f7f5d5a1034536ae896f6d9f6` |
+| **`roadmap_sha256`** | `598a2edf41a959a4c1d5184a7f93178881094c204a5ead77599fefd0fdae3a21` |
+| Input provenance | GitHub snapshot retrieved **2026-07-31T09:15:22Z**, `state_scope: open`, unauthenticated, 18 pull requests dropped; reviews from `data/raw/app_reviews.parquet`, 3,200 matching rows → 226 duplicates removed → 2,974 signals |
 | Result shape | 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · 5 ranked · uncalibrated *(re-verified against `689ffac`; the earlier 6-gap 3/3/0 shape predated REQ-E-03/E-08 and the junk-need kill — do not quote it)* |
+
+### ⚠️ The pin was under-specified, and it cost us three contradictory reports
+
+Until now this table named a *config file* and an *input directory* but no **code
+commit**. Two teammates each reproduced "the pin" faithfully and got numbers that
+disagree with the current tree, because `src/ingest.py`, `src/gaps.py`,
+`src/confidence.py` and `config/pipeline.json` all changed after their runs —
+above all `5aa09ea` (REQ-main-6), which taught the priority parser to read the
+maintainers' bracketed `[Pri]` labels. Priority feeds `opportunity_score`, which
+feeds `rank_score`, which sets the order. So the pipeline legitimately moved and
+every pre-`5aa09ea` measurement of the packet is stale, including ones that
+reported themselves as exact matches.
+
+**A reproduction claim that does not name a commit is not a reproduction claim.**
+
+### Authoritative reproduction — run at `714db83`, lead, 2026-08-01
+
+`--input-dir data/processed/wordpress-open --embedding hashing --mode
+exploratory_snapshot --as-of 2026-08-01T00:00:00Z`, LLM disabled.
+
+| Rank | rank_score | evidence | opportunity | Verdict | Need |
+|---|---|---|---|---|---|
+| 1 | 8.1976 | 0.6175 | **13.2754** | IGNORED | Dependable account and self-hosted access |
+| 2 | 6.8824 | 0.5567 | 12.3630 | IGNORED | Lossless drafting and publishing |
+| 3 | 6.4098 | 0.5590 | 11.4666 | UNDER-PRIORITIZED | Recoverable media uploads |
+| 4 | 5.3969 | 0.5929 | 9.1022 | UNDER-PRIORITIZED | Flexible mobile formatting and customization |
+| 5 | 5.3213 | 0.5695 | 9.3445 | UNDER-PRIORITIZED | Unambiguous multi-site management |
+
+These are the only quotable numbers. `docs/SLIDES.md` §4 agrees with this table,
+including the rank 2/3 order.
+
+**`REQ-D-07` — RESOLVED.** The hashing/offline packet stays pinned; block-e
+retracted the conflicting sentence-transformers section from the deck at
+`2007750`, so there is no longer a second live headline. No re-pin needed.
+
+**`REQ-E-12` — DOES NOT REPRODUCE, no deck change.** Block-e reports rank 2 and 3
+swapped and opportunity `13.4704`. Both are pre-`5aa09ea` values: the bracketed
+`[Pri]` labels that REQ-main-6 now reads change #2's and #3's opportunity enough
+to swap them. Re-run at `714db83` and the deck's order is correct.
+
+**Correction to `a67e957`.** That merge message told block-d their 13.47 was
+wrong because their check "did not compare the number it reported." The figure
+13.28 is right, but the accusation was not: block-d measured correctly against
+`149ee85`, and the number moved underneath them. The defect was this pin's, not
+theirs.
+
+### `REQ-D-08` — input hashes published, and my diagnosis of `REQ-E-12` retracted
+
+Block-d was right that naming an *input directory* is not a pin: `data/processed/`
+is gitignored, so the same path holds different bytes on every machine. The two
+hashes are now in the table above, and `run_manifest.json` has been recording
+them all along under `inputs`.
+
+**The priority parser is not the variable, and my earlier explanation was wrong.**
+I attributed block-e's differing rank order (`REQ-E-12`) to their running
+pre-`5aa09ea` code. That is now disproven by measurement. The pinned corpus was
+ingested at 2026-07-31T09:15:22Z and parses **1 of 234** bracketed `[Pri]` labels;
+re-ingesting the *same cached snapshot* with current code parses **235**. Re-running
+the pin on that corrected input produces a **byte-identical top five** — same
+order, same `rank_score`, same opportunity to four decimals:
+
+| Corpus | `[Pri]` parsed | #1 opportunity | Rank 2 / 3 |
+|---|---|---|---|
+| pinned, as ingested | 1 of 234 | 13.2754 | Lossless drafting / Recoverable media |
+| same snapshot, re-ingested at current code | 235 | 13.2754 | unchanged |
+
+`signals.json` is byte-identical across both (`9bbc1301…`), so the reviews side is
+reproducible from the parquet; only `roadmap.json` changed, and it moved nothing.
+
+So the parser fix is correct in itself and **does not move the packet**. The
+disagreement with block-d and block-e is an input difference elsewhere — most
+likely the GitHub snapshot, since they re-parsed the `90658a6` restored dump while
+this pin used a live fetch. Both teams should now compare `inputs.signals_sha256`
+before reporting agreement or disagreement; that is what the hashes are for.
+
+I have now given two wrong explanations for the same disagreement. The measured
+facts are the table above; treat the earlier reasoning as retracted, not the
+numbers.
 
 Rules that follow:
 1. **No slide, defense line, or doc may quote a count or verdict from any other
@@ -26,6 +108,52 @@ Rules that follow:
    demonstration on synthetic input** — never presented as the real result.
 4. If the Gemini key or filled labels arrive before freeze, the lead re-pins
    explicitly; nobody silently swaps the packet.
+
+### Resampling stability of the pinned five (measured 2026-08-01, `REQ-main-8`)
+
+40 subsamples at 80% without replacement, real `infer_needs`, `HashingEmbedder`,
+pinned config. The baseline reproduces the packet's five needs exactly.
+
+| Packet rank | Need | Survival | Mean Jaccard |
+|---|---|---|---|
+| 1 | Dependable account and self-hosted access | **100%** | 0.23 |
+| 2 | Lossless drafting and publishing | **100%** | 0.33 |
+| 3 | Recoverable media uploads | **100%** | 0.17 |
+| 4 | **Flexible mobile formatting and customization** | **42%** | 0.14 |
+| 5 | Unambiguous multi-site management | 95% | 0.07 |
+
+Two consequences, both to be said before they are asked:
+
+- **The headline is the most stress-tested claim we have.** "Lossless drafting
+  and publishing" reappears in 40 of 40 resamples, on top of surviving the
+  0-of-774 coverage sweep.
+- **Rank 4 is the weak one and ships anyway.** It reappears in 42% of resamples
+  and rests on 40 supporting signals against the headline's 484. Kept in the
+  packet deliberately — re-shaping to a top-4 an hour before freeze costs more
+  than the disclosure — but it is disclosed, not defended.
+
+Jaccard is low (0.07–0.33) for *every* need, including the 100% ones: the needs
+are stable, their exact supporting membership is not. Quote both numbers.
+
+`docs/CLUSTER_STABILITY.md` (block-e) measures a different run and mislabels
+which needs ship; `REQ-main-8` records the correction.
+
+## The judge-facing surface is `report.py`, not Streamlit
+
+```
+python report.py --artifacts out/wordpress-open --out report.html
+```
+
+One self-contained HTML file, no network, generated from the same run directory
+the explorer reads — there is no second source of truth. Streamlit stays as the
+interactive analyst tool; it cannot be made to look like a product because its
+own chrome, widgets and type scale show through any styling laid over them, and
+the people we are pitching judge partly on that.
+
+Resampling stability is now a pipeline artifact rather than a doc:
+`--stability N` writes `stability.json`, and both surfaces show a per-finding
+survival figure when it is present and omit the panel when it is not. Off by
+default — it re-runs need inference once per iteration.
 
 ## Now
 Framing-coverage MISUNDERSTOOD gate: **implemented, tested, on `main`.** Next:
