@@ -46,6 +46,25 @@ Run the quality gate:
 .\scripts\verify.ps1
 ```
 
+## Final judge-facing report
+
+`report.html` is the final public UI: one self-contained file, no build step and no
+network requests. It withholds verbatim real-review text by default while retaining
+the verified counts, evidence IDs, roadmap links, ranking arithmetic and provenance.
+
+```powershell
+.\.venv\Scripts\python -m http.server 8080 --bind 127.0.0.1
+```
+
+Open **http://localhost:8080/report.html**. To rebuild it from another run:
+
+```powershell
+.\.venv\Scripts\python report.py --artifacts out/wordpress-open --out report.html --profile public
+```
+
+The interactive Streamlit explorer remains the internal analyst surface; do not expose
+it publicly while the review-corpus redistribution licence is unresolved.
+
 ## Real WordPress run
 
 The repository does not redistribute the review corpus—or processed artifacts containing verbatim

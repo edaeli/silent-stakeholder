@@ -295,7 +295,8 @@ def build_payload(artifacts: Path, profile: str = "public") -> dict[str, Any]:
     }
 
 
-TEMPLATE = """<meta charset="utf-8">
+TEMPLATE = """<!doctype html>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
 <title>__TITLE__</title>
@@ -419,9 +420,9 @@ a { color: var(--accent); text-underline-offset: 2px; }
 .mark { font-family: var(--serif); font-size: var(--fs-md); font-weight: 600;
         letter-spacing: -.01em; display: flex; align-items: center; gap: .5rem;
         white-space: nowrap; }
-.mark span { width: 9px; height: 9px; border-radius: 2px; background: var(--accent);
-             transform: rotate(45deg); transition: transform var(--dur-slow) var(--ease); }
-.mark:hover span { transform: rotate(225deg); }
+.mark svg { width: 23px; height: 20px; flex: 0 0 auto; color: var(--accent);
+            transition: opacity var(--dur-slow) var(--ease); }
+.mark:hover svg { opacity: .7; }
 .spacer { flex: 1; }
 .pill { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 600;
         padding: .26rem .6rem; border-radius: var(--r-sm); border: 1px solid var(--line);
@@ -636,7 +637,7 @@ footer .wrap { max-width: 78ch; margin-left: auto; margin-right: auto; }
 </style>
 
 <header class="bar"><div class="wrap bar-in">
-  <div class="mark"><span></span> The Silent Stakeholder</div>
+  <div class="mark"><svg viewBox="0 0 100 88" role="img" aria-label="The Silent Stakeholder"><path fill="currentColor" fill-rule="evenodd" d="M8 12 h84 a6 6 0 0 1 6 6 v40 a6 6 0 0 1 -6 6 h-46 l-16 16 v-16 h-22 a6 6 0 0 1 -6 -6 v-40 a6 6 0 0 1 6 -6 z M34 28 h34 a4 4 0 0 1 4 4 v14 a4 4 0 0 1 -4 4 h-14 l-9 9 v-9 h-11 a4 4 0 0 1 -4 -4 v-14 a4 4 0 0 1 4 -4 z"/></svg> The Silent Stakeholder</div>
   <div class="spacer"></div>
   <span class="pill" id="provenance"></span>
   <button class="iconbtn" id="theme" aria-label="Toggle colour theme" title="Toggle colour theme">&#9681;</button>
@@ -1075,7 +1076,7 @@ footer .wrap { max-width: 78ch; margin-left: auto; margin-right: auto; }
         "Findings are ranked by an evidence score, and each card reports what was " +
         "actually checked instead."));
       d.appendChild(el("p", "note",
-        "To make it a probability: label about 30 need/roadmap pairs blind, then fit " +
+        "To make it a probability: label at least 100 need/roadmap pairs blind, then fit " +
         "cross-fitted Platt scaling. Isotonic is not selected below 1,000 labels. Labels " +
         "must come from a human who has not seen the verdicts; the pipeline refuses to " +
         "fabricate them, because a made-up probability is worse than an honest score."));

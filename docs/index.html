@@ -1,0 +1,870 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>The Silent Stakeholder — roadmap gap report</title>
+<style>
+/* ============================================================
+   Design tokens. Ground: cool-biased neutrals; accent: teal-slate,
+   deliberately clear of the four semantic verdict hues. Serif for
+   the two title levels, grotesque for interface, monospace for
+   every identifier, count and state. Tuned for a notebook screen:
+   1080px column, panel instead of inline expansion, motion that
+   directs attention and never blocks it.
+   ============================================================ */
+:root {
+  color-scheme: light dark;
+
+  --serif: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+
+  --fs-xs: .72rem; --fs-sm: .81rem; --fs-base: .925rem; --fs-md: 1.02rem;
+  --fs-lg: clamp(1.15rem, 1.05rem + .4vw, 1.35rem);
+  --fs-xl: clamp(1.6rem, 1.25rem + 1.1vw, 2.3rem);
+
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem;
+  --sp-5: 1.4rem; --sp-6: 2rem; --sp-7: 2.9rem;
+
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-full: 999px;
+
+  --dur-fast: 120ms; --dur: 200ms; --dur-slow: 380ms;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+  --ease-panel: cubic-bezier(.32, .72, .28, 1);
+
+  --bg: oklch(98.6% .004 210);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(97% .005 210);
+  --line: oklch(90% .008 210);
+  --line-soft: oklch(94% .006 210);
+  --text: oklch(24% .017 215);
+  --text-2: oklch(48% .015 213);
+  --text-3: oklch(60% .013 212);
+  --accent: oklch(48% .095 205);
+  --accent-soft: oklch(95.5% .022 205);
+  --scrim: oklch(24% .017 215 / .38);
+
+  --critical: oklch(53% .18 25);   --critical-soft: oklch(96% .028 25);
+  --warn: oklch(58% .12 72);       --warn-soft: oklch(96% .035 72);
+  --info: oklch(52% .15 278);      --info-soft: oklch(96% .028 278);
+  --ok: oklch(52% .11 155);        --ok-soft: oklch(96% .032 155);
+
+  --elev-1: 0 1px 2px oklch(24% .017 215 / .05);
+  --elev-2: 0 3px 10px oklch(24% .017 215 / .07), 0 1px 2px oklch(24% .017 215 / .05);
+  --elev-panel: -18px 0 48px oklch(24% .017 215 / .16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(17.5% .014 220); --surface: oklch(21% .016 220); --surface-2: oklch(24.5% .017 220);
+    --line: oklch(31% .018 220); --line-soft: oklch(27% .016 220);
+    --text: oklch(95% .005 220); --text-2: oklch(73% .013 218); --text-3: oklch(59% .015 216);
+    --accent: oklch(76% .10 200); --accent-soft: oklch(28% .045 203);
+    --scrim: oklch(5% 0 0 / .55);
+    --critical: oklch(70% .15 25); --critical-soft: oklch(29% .065 25);
+    --warn: oklch(76% .12 72); --warn-soft: oklch(29% .055 72);
+    --info: oklch(73% .13 278); --info-soft: oklch(29% .06 278);
+    --ok: oklch(72% .11 155); --ok-soft: oklch(28% .055 155);
+    --elev-1: 0 1px 2px oklch(0% 0 0 / .32);
+    --elev-2: 0 3px 12px oklch(0% 0 0 / .4), 0 1px 2px oklch(0% 0 0 / .3);
+    --elev-panel: -18px 0 56px oklch(0% 0 0 / .5);
+  }
+}
+/* The viewer's toggle must beat the media query in both directions. */
+:root[data-theme="light"] {
+  --bg: oklch(98.6% .004 210); --surface: oklch(100% 0 0); --surface-2: oklch(97% .005 210);
+  --line: oklch(90% .008 210); --line-soft: oklch(94% .006 210);
+  --text: oklch(24% .017 215); --text-2: oklch(48% .015 213); --text-3: oklch(60% .013 212);
+  --accent: oklch(48% .095 205); --accent-soft: oklch(95.5% .022 205);
+  --scrim: oklch(24% .017 215 / .38);
+  --critical: oklch(53% .18 25); --critical-soft: oklch(96% .028 25);
+  --warn: oklch(58% .12 72); --warn-soft: oklch(96% .035 72);
+  --info: oklch(52% .15 278); --info-soft: oklch(96% .028 278);
+  --ok: oklch(52% .11 155); --ok-soft: oklch(96% .032 155);
+  --elev-1: 0 1px 2px oklch(24% .017 215 / .05);
+  --elev-2: 0 3px 10px oklch(24% .017 215 / .07), 0 1px 2px oklch(24% .017 215 / .05);
+  --elev-panel: -18px 0 48px oklch(24% .017 215 / .16);
+}
+:root[data-theme="dark"] {
+  --bg: oklch(17.5% .014 220); --surface: oklch(21% .016 220); --surface-2: oklch(24.5% .017 220);
+  --line: oklch(31% .018 220); --line-soft: oklch(27% .016 220);
+  --text: oklch(95% .005 220); --text-2: oklch(73% .013 218); --text-3: oklch(59% .015 216);
+  --accent: oklch(76% .10 200); --accent-soft: oklch(28% .045 203);
+  --scrim: oklch(5% 0 0 / .55);
+  --critical: oklch(70% .15 25); --critical-soft: oklch(29% .065 25);
+  --warn: oklch(76% .12 72); --warn-soft: oklch(29% .055 72);
+  --info: oklch(73% .13 278); --info-soft: oklch(29% .06 278);
+  --ok: oklch(72% .11 155); --ok-soft: oklch(28% .055 155);
+  --elev-1: 0 1px 2px oklch(0% 0 0 / .32);
+  --elev-2: 0 3px 12px oklch(0% 0 0 / .4), 0 1px 2px oklch(0% 0 0 / .3);
+  --elev-panel: -18px 0 56px oklch(0% 0 0 / .5);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: var(--fs-base); line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+body.panel-open { overflow: hidden; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--sp-5); }
+h1, h2, h3 { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* ---- top bar ---- */
+.bar { position: sticky; top: 0; z-index: 30;
+       background: color-mix(in oklab, var(--bg) 86%, transparent);
+       backdrop-filter: blur(12px) saturate(150%);
+       border-bottom: 1px solid var(--line-soft); }
+.bar-in { display: flex; align-items: center; gap: var(--sp-3); height: 54px; }
+.mark { font-family: var(--serif); font-size: var(--fs-md); font-weight: 600;
+        letter-spacing: -.01em; display: flex; align-items: center; gap: .5rem;
+        white-space: nowrap; }
+.mark svg { width: 23px; height: 20px; flex: 0 0 auto; color: var(--accent);
+            transition: opacity var(--dur-slow) var(--ease); }
+.mark:hover svg { opacity: .7; }
+.spacer { flex: 1; }
+.pill { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 600;
+        padding: .26rem .6rem; border-radius: var(--r-sm); border: 1px solid var(--line);
+        color: var(--text-2); background: var(--surface); white-space: nowrap; }
+.pill.live { color: var(--ok); border-color: color-mix(in oklab, var(--ok) 42%, var(--line));
+             background: var(--ok-soft); }
+.pill.demo { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 48%, var(--line));
+             background: var(--warn-soft); }
+.iconbtn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+           border-radius: var(--r-sm); border: 1px solid var(--line);
+           background: var(--surface); color: var(--text-2); cursor: pointer; font: inherit;
+           transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+                       transform var(--dur-fast) var(--ease); }
+.iconbtn:hover { background: var(--surface-2); color: var(--text); }
+.iconbtn:active { transform: scale(.92); }
+
+/* ---- hero ---- */
+.run { padding: var(--sp-7) 0 0; }
+.meta { font-family: var(--mono); font-size: var(--fs-xs); color: var(--text-3);
+        text-transform: uppercase; letter-spacing: .07em; margin-bottom: var(--sp-3); }
+.run h1 { font-family: var(--serif); font-size: var(--fs-xl); font-weight: 600;
+          letter-spacing: -.018em; text-wrap: balance; max-width: 26ch; }
+.run h1 em { font-style: normal; color: var(--accent); }
+.run > .wrap > p { color: var(--text-2); max-width: 66ch; margin: var(--sp-3) 0 0; }
+
+.rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1px; margin-top: var(--sp-6); background: var(--line-soft);
+        border: 1px solid var(--line-soft); border-radius: var(--r-md); overflow: hidden; }
+.cell { background: var(--surface); padding: var(--sp-4); }
+.cell dt { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em;
+           color: var(--text-3); font-weight: 600; margin: 0 0 .3rem; }
+.cell dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums;
+           font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
+.cell small { display: block; font-family: var(--sans); font-size: var(--fs-xs);
+              color: var(--text-3); font-weight: 400; margin-top: .3rem; line-height: 1.4; }
+
+.banner { display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+          border-radius: var(--r-md); border: 1px solid; font-size: var(--fs-sm);
+          margin-top: var(--sp-4); }
+.banner.warn { background: var(--warn-soft);
+               border-color: color-mix(in oklab, var(--warn) 42%, transparent); }
+.banner b { font-weight: 650; }
+
+section { padding: var(--sp-7) 0 0; }
+.sec-head { display: flex; align-items: baseline; gap: var(--sp-3);
+            margin-bottom: var(--sp-4); flex-wrap: wrap;
+            border-bottom: 1px solid var(--line-soft); padding-bottom: var(--sp-3); }
+.sec-head h2 { font-family: var(--serif); font-size: var(--fs-lg); font-weight: 600; }
+.sec-head p { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
+
+/* ---- verdict filter chips ---- */
+.filters { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.fbtn { font: inherit; font-size: var(--fs-xs); font-weight: 650; cursor: pointer;
+        padding: .32rem .7rem; border-radius: var(--r-full);
+        border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
+        transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+                    border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.fbtn:hover { border-color: color-mix(in oklab, var(--accent) 40%, var(--line)); }
+.fbtn:active { transform: scale(.96); }
+.fbtn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent);
+                             border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.fbtn .n { font-family: var(--mono); opacity: .75; margin-left: .3rem; }
+
+/* ---- finding card: stripe encodes the verdict ---- */
+.card { position: relative; background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--r-lg); margin-bottom: var(--sp-3); overflow: hidden;
+        box-shadow: var(--elev-1);
+        opacity: 0; transform: translateY(10px);
+        transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease),
+                    transform var(--dur) var(--ease), opacity var(--dur-slow) var(--ease); }
+.card.in { opacity: 1; transform: none; }
+.card.hidden-by-filter { display: none; }
+.card:hover { box-shadow: var(--elev-2); transform: translateY(-1px);
+              border-color: color-mix(in oklab, var(--accent) 22%, var(--line)); }
+.card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+                background: var(--text-3); }
+.card.t-critical::before { background: var(--critical); }
+.card.t-warn::before { background: var(--warn); }
+.card.t-info::before { background: var(--info); }
+.card.t-ok::before { background: var(--ok); }
+
+.head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-4);
+        padding: var(--sp-4) var(--sp-5) var(--sp-3) calc(var(--sp-5) - 3px);
+        align-items: start; }
+.rk { font-family: var(--mono); font-size: var(--fs-sm); font-weight: 600;
+      color: var(--text-3); padding-top: .18rem; font-variant-numeric: tabular-nums; }
+.card h3 { font-size: var(--fs-md); font-weight: 620; letter-spacing: -.011em; }
+.job { color: var(--text-2); font-size: var(--fs-sm); margin: .3rem 0 0; max-width: 70ch; }
+.chip { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 600;
+        white-space: nowrap; padding: .24rem .55rem; border-radius: var(--r-sm);
+        border: 1px solid; }
+.chip.critical { color: var(--critical); background: var(--critical-soft);
+                 border-color: color-mix(in oklab, var(--critical) 34%, transparent); }
+.chip.warn { color: var(--warn); background: var(--warn-soft);
+             border-color: color-mix(in oklab, var(--warn) 34%, transparent); }
+.chip.info { color: var(--info); background: var(--info-soft);
+             border-color: color-mix(in oklab, var(--info) 34%, transparent); }
+.chip.ok { color: var(--ok); background: var(--ok-soft);
+           border-color: color-mix(in oklab, var(--ok) 34%, transparent); }
+.chip.muted { color: var(--text-3); background: var(--surface-2); border-color: var(--line); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+         gap: var(--sp-4); padding: 0 var(--sp-5) var(--sp-4) calc(var(--sp-5) - 3px); }
+.fact dt { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .075em;
+           color: var(--text-3); font-weight: 600; margin: 0 0 .2rem; }
+.fact dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; }
+.fact dd em { font-style: normal; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.fact dd span { display: block; font-weight: 400; color: var(--text-3);
+                font-size: var(--fs-xs); margin-top: .15rem; line-height: 1.4; }
+.meter { height: 3px; border-radius: var(--r-full); background: var(--line);
+         overflow: hidden; margin-top: .4rem; }
+.meter i { display: block; height: 100%; background: var(--accent);
+           transform-origin: left; transform: scaleX(0);
+           transition: transform var(--dur-slow) var(--ease); }
+.card.in .meter i { transform: scaleX(var(--v, 0)); }
+
+.foot { border-top: 1px solid var(--line-soft);
+        padding: var(--sp-3) var(--sp-5) var(--sp-3) calc(var(--sp-5) - 3px);
+        display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap;
+        background: var(--surface-2); }
+.btn { font: inherit; font-size: var(--fs-sm); font-weight: 620; cursor: pointer;
+       padding: .38rem .85rem; border-radius: var(--r-sm); border: 1px solid var(--line);
+       background: var(--surface); color: var(--text);
+       transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease),
+                   border-color var(--dur-fast) var(--ease); }
+.btn:hover { background: var(--accent-soft);
+             border-color: color-mix(in oklab, var(--accent) 40%, var(--line)); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent); border-color: var(--accent);
+               color: oklch(99% 0 0); }
+.btn.primary:hover { filter: brightness(1.08); }
+.why { font-size: var(--fs-xs); color: var(--text-3); }
+
+/* ---- side panel ---- */
+.scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim);
+         opacity: 0; pointer-events: none; transition: opacity var(--dur-slow) var(--ease); }
+.scrim.show { opacity: 1; pointer-events: auto; }
+.panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 50;
+         width: min(600px, 94vw); background: var(--bg);
+         border-left: 1px solid var(--line); box-shadow: var(--elev-panel);
+         transform: translateX(105%);
+         transition: transform var(--dur-slow) var(--ease-panel);
+         display: flex; flex-direction: column; }
+.panel.open { transform: translateX(0); }
+.panel-head { display: flex; align-items: flex-start; gap: var(--sp-3);
+              padding: var(--sp-5); border-bottom: 1px solid var(--line-soft); }
+.panel-head .rk { font-size: var(--fs-md); }
+.panel-title { font-family: var(--serif); font-size: var(--fs-lg); font-weight: 600;
+               letter-spacing: -.014em; flex: 1; }
+.panel-body { overflow-y: auto; padding: var(--sp-5); flex: 1; }
+.h4 { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em;
+      font-weight: 600; color: var(--text-3); margin: var(--sp-5) 0 var(--sp-3); }
+.h4:first-child { margin-top: 0; }
+.quote { background: var(--surface); border: 1px solid var(--line-soft);
+         border-left: 3px solid var(--accent); border-radius: var(--r-sm);
+         padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3);
+         font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.qmeta { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap;
+         font-family: var(--mono); font-size: var(--fs-xs); color: var(--text-3);
+         margin-bottom: .3rem; }
+.stars { color: var(--warn); letter-spacing: .1em; }
+.redacted { border-left-color: var(--line); color: var(--text-3); font-style: italic; }
+.issue { display: block; background: var(--surface); border: 1px solid var(--line);
+         border-radius: var(--r-sm); padding: var(--sp-3) var(--sp-4);
+         text-decoration: none; color: inherit;
+         transition: border-color var(--dur-fast) var(--ease); }
+.issue:hover { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.issue-id { font-family: var(--mono); font-size: var(--fs-xs); color: var(--text-3);
+            margin-bottom: .25rem; }
+.tags { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-2); }
+.tag { font-family: var(--mono); font-size: var(--fs-xs); padding: .12rem .45rem;
+       border-radius: var(--r-full); background: var(--surface-2);
+       border: 1px solid var(--line); color: var(--text-3); }
+.note { font-size: var(--fs-sm); color: var(--text-2); margin: 0 0 var(--sp-3);
+        max-width: 70ch; }
+
+/* ---- tables / details ---- */
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--line-soft); }
+th { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .07em;
+     color: var(--text-3); font-weight: 600; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tbody tr { transition: background var(--dur-fast) var(--ease); }
+tbody tr:hover { background: var(--surface-2); }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm);
+          background: var(--surface); }
+details { border: 1px solid var(--line); border-radius: var(--r-md);
+          background: var(--surface); padding: var(--sp-4) var(--sp-5);
+          margin-bottom: var(--sp-3); }
+summary { cursor: pointer; font-weight: 620; font-size: var(--fs-sm); }
+details[open] summary { margin-bottom: var(--sp-3); }
+footer { margin-top: var(--sp-7); border-top: 1px solid var(--line-soft);
+         padding: var(--sp-5) 0 var(--sp-7); color: var(--text-3);
+         font-size: var(--fs-xs); }
+footer .wrap { max-width: 78ch; margin-left: auto; margin-right: auto; }
+
+@media (max-width: 640px) {
+  .head { grid-template-columns: auto 1fr; }
+  .head .chip { grid-column: 2; justify-self: start; }
+}
+@media print {
+  .bar, .scrim, .panel, .filters, .foot .btn { display: none !important; }
+  .card { break-inside: avoid; opacity: 1 !important; transform: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important;
+                           transition-duration: .01ms !important; }
+  .card { opacity: 1; transform: none; }
+  .meter i { transform: scaleX(var(--v, 0)); }
+}
+</style>
+
+<header class="bar"><div class="wrap bar-in">
+  <div class="mark"><svg viewBox="0 0 100 88" role="img" aria-label="The Silent Stakeholder"><path fill="currentColor" fill-rule="evenodd" d="M8 12 h84 a6 6 0 0 1 6 6 v40 a6 6 0 0 1 -6 6 h-46 l-16 16 v-16 h-22 a6 6 0 0 1 -6 -6 v-40 a6 6 0 0 1 6 -6 z M34 28 h34 a4 4 0 0 1 4 4 v14 a4 4 0 0 1 -4 4 h-14 l-9 9 v-9 h-11 a4 4 0 0 1 -4 -4 v-14 a4 4 0 0 1 4 -4 z"/></svg> The Silent Stakeholder</div>
+  <div class="spacer"></div>
+  <span class="pill" id="provenance"></span>
+  <button class="iconbtn" id="theme" aria-label="Toggle colour theme" title="Toggle colour theme">&#9681;</button>
+</div></header>
+
+<main>
+  <div class="run">
+    <div class="wrap">
+      <div class="meta" id="scope"></div>
+      <h1 id="verdict-line"></h1>
+      <p id="lede"></p>
+      <dl class="rail" id="rail"></dl>
+      <div id="banners"></div>
+    </div>
+  </div>
+
+  <section aria-label="Findings">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Findings</h2>
+        <p id="findings-sub"></p>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filter findings by verdict"></div>
+      <div id="findings"></div>
+    </div>
+  </section>
+
+  <section aria-label="Method and provenance">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>How to check us</h2>
+        <p>Every number above, and what qualifies it.</p>
+      </div>
+      <div id="method"></div>
+    </div>
+  </section>
+
+  <footer><div class="wrap" id="footer"></div></footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+  <div class="panel-head">
+    <div class="rk" id="panel-rk"></div>
+    <div class="panel-title" id="panel-title"></div>
+    <button class="iconbtn" id="panel-close" aria-label="Close evidence panel">&#10005;</button>
+  </div>
+  <div class="panel-body" id="panel-body"></div>
+</aside>
+
+<script id="payload" type="application/json">{"profile": "public", "withheldQuotes": 843, "mode": "deterministic_baseline", "demo": false, "generated": "2026-08-01T05:25:29.166008+00:00", "product": "wordpress-mobile/WordPress-Android", "analysisMode": "exploratory_snapshot", "counts": {"findings": 5, "candidates": 5, "signals": 2974, "roadmap": 774, "quotesValid": 843, "quotesChecked": 843}, "calibrated": false, "labels": 0, "llm": "disabled", "findings": [{"rank": 1, "id": "Gca5a5dec8d61", "title": "Dependable account and self-hosted access", "job": "When using the product, users need to open every authorized site without repeated authentication failures.", "state": "Not on the board", "tone": "critical", "explain": "No artifact in the inspected public scope addresses this.", "verified": 80, "cited": 80, "whyRank": "priority proxy 13.47 × evidence score 0.628 = 8.466; not a probability", "opportunity": 13.470444, "kano": "basic", "roadmap": {"id": "R1db2c9bdadde", "number": 17771, "title": "Site Picker screen duplicated instance in back stack", "state": "open", "url": "https://github.com/wordpress-mobile/WordPress-Android/issues/17771", "milestone": "", "labels": ["[Pri] Low", "[Type] Bug", "Site Management"]}, "proof": [{"id": "S006f338f950a", "span": null, "rating": 1.0, "date": "2017-01-02"}, {"id": "S00cc578c386e", "span": null, "rating": 1.0, "date": "2016-03-13"}, {"id": "S01cd878b9c7e", "span": null, "rating": 1.0, "date": "2017-02-25"}, {"id": "S0802e8f75efd", "span": null, "rating": 3.0, "date": "2016-02-28"}, {"id": "S0b019d539391", "span": null, "rating": 4.0, "date": "2017-01-20"}, {"id": "S0b076726e4aa", "span": null, "rating": 4.0, "date": "2017-04-07"}, {"id": "S0d36e7884698", "span": null, "rating": 2.0, "date": "2016-10-14"}, {"id": "S0e1b8e452586", "span": null, "rating": 1.0, "date": "2016-09-12"}, {"id": "S0efb346cf03f", "span": null, "rating": 2.0, "date": "2016-06-25"}, {"id": "S110876faf7a0", "span": null, "rating": 2.0, "date": "2017-03-20"}, {"id": "S16334d669526", "span": null, "rating": 1.0, "date": "2017-02-06"}, {"id": "S17417a7972f2", "span": null, "rating": 2.0, "date": "2016-02-26"}, {"id": "S1bc0cb0afcdd", "span": null, "rating": 2.0, "date": "2016-07-25"}, {"id": "S1bc575fb4d5d", "span": null, "rating": 3.0, "date": "2016-02-16"}, {"id": "S1c8dbfd5b2d3", "span": null, "rating": 1.0, "date": "2016-03-09"}, {"id": "S2294f52c0145", "span": null, "rating": 2.0, "date": "2017-04-07"}, {"id": "S25451171a702", "span": null, "rating": 3.0, "date": "2017-03-08"}, {"id": "S2a67ef814078", "span": null, "rating": 2.0, "date": "2016-03-12"}, {"id": "S2b999bb03505", "span": null, "rating": 3.0, "date": "2016-04-14"}, {"id": "S2cf99256848d", "span": null, "rating": 3.0, "date": "2016-09-04"}, {"id": "S2db466aa20e6", "span": null, "rating": 3.0, "date": "2016-09-23"}, {"id": "S2e1c9b9e8d7a", "span": null, "rating": 1.0, "date": "2016-02-22"}, {"id": "S2ef6352f7ad3", "span": null, "rating": 1.0, "date": "2016-11-04"}, {"id": "S341eccba04e5", "span": null, "rating": 3.0, "date": "2016-12-20"}, {"id": "S3bfc4562ddb3", "span": null, "rating": 1.0, "date": "2016-03-25"}, {"id": "S3c0ff4322094", "span": null, "rating": 1.0, "date": "2017-02-09"}, {"id": "S3dba0242aa21", "span": null, "rating": 2.0, "date": "2016-09-04"}, {"id": "S3f3facced532", "span": null, "rating": 1.0, "date": "2016-09-10"}, {"id": "S42985a1109d7", "span": null, "rating": 1.0, "date": "2016-05-02"}, {"id": "S42cf793362ae", "span": null, "rating": 1.0, "date": "2016-12-23"}, {"id": "S449ec8b25270", "span": null, "rating": 1.0, "date": "2017-02-10"}, {"id": "S4510c47a98cb", "span": null, "rating": 1.0, "date": "2016-08-01"}, {"id": "S499217b375f8", "span": null, "rating": 1.0, "date": "2016-11-12"}, {"id": "S49ca77670ecb", "span": null, "rating": 3.0, "date": "2016-08-03"}, {"id": "S4b36e305c7ef", "span": null, "rating": 1.0, "date": "2016-11-27"}, {"id": "S4f2effddd5be", "span": null, "rating": 1.0, "date": "2016-07-02"}, {"id": "S4fa9a956c1e8", "span": null, "rating": 1.0, "date": "2016-04-18"}, {"id": "S5051fb35bb0e", "span": null, "rating": 1.0, "date": "2016-10-21"}, {"id": "S51fe4f92155c", "span": null, "rating": 1.0, "date": "2017-04-09"}, {"id": "S56299de9bb59", "span": null, "rating": 3.0, "date": "2016-10-12"}, {"id": "S5905d1c6dc0e", "span": null, "rating": 1.0, "date": "2016-05-19"}, {"id": "S5d937a2160b7", "span": null, "rating": 1.0, "date": "2016-10-21"}, {"id": "S5e292868e730", "span": null, "rating": 1.0, "date": "2016-12-26"}, {"id": "S5e4b15f08d09", "span": null, "rating": 4.0, "date": "2016-03-10"}, {"id": "S5fd0126e40f7", "span": null, "rating": 2.0, "date": "2017-02-20"}, {"id": "S602b4617cdf1", "span": null, "rating": 1.0, "date": "2016-08-14"}, {"id": "S61c7e0ffc0d9", "span": null, "rating": 3.0, "date": "2016-05-06"}, {"id": "S62f9e73cfceb", "span": null, "rating": 2.0, "date": "2016-12-22"}, {"id": "S650164153bfa", "span": null, "rating": 1.0, "date": "2016-06-12"}, {"id": "S66d5466eb14b", "span": null, "rating": 2.0, "date": "2016-06-18"}, {"id": "S6bbe8b393322", "span": null, "rating": 4.0, "date": "2016-11-11"}, {"id": "S6c57d0fa73d7", "span": null, "rating": 1.0, "date": "2016-11-24"}, {"id": "S6fa6b512dd6a", "span": null, "rating": 1.0, "date": "2017-04-26"}, {"id": "S76698737f26a", "span": null, "rating": 2.0, "date": "2016-08-23"}, {"id": "S7af75e487559", "span": null, "rating": 3.0, "date": "2016-04-25"}, {"id": "S7bdd247d4568", "span": null, "rating": 1.0, "date": "2016-10-27"}, {"id": "S7cd85bcc4f93", "span": null, "rating": 2.0, "date": "2017-04-30"}, {"id": "S7d4e68aaf6d1", "span": null, "rating": 1.0, "date": "2017-04-07"}, {"id": "S7f73e2ed41d2", "span": null, "rating": 2.0, "date": "2016-10-28"}, {"id": "S895ee2df1bad", "span": null, "rating": 1.0, "date": "2017-02-20"}, {"id": "S8a61d265cf32", "span": null, "rating": 2.0, "date": "2016-10-27"}, {"id": "S8d728f08602d", "span": null, "rating": 1.0, "date": "2017-02-13"}, {"id": "S8e83f6f67bdb", "span": null, "rating": 1.0, "date": "2016-02-23"}, {"id": "S907214d20106", "span": null, "rating": 3.0, "date": "2016-06-07"}, {"id": "S90f7c4acb773", "span": null, "rating": 1.0, "date": "2016-04-02"}, {"id": "S91e0fe65e080", "span": null, "rating": 1.0, "date": "2016-06-09"}, {"id": "S9253e530d871", "span": null, "rating": 4.0, "date": "2016-11-19"}, {"id": "S95def38665db", "span": null, "rating": 3.0, "date": "2016-07-12"}, {"id": "S985166c43744", "span": null, "rating": 4.0, "date": "2016-03-17"}, {"id": "S996ac7c8e480", "span": null, "rating": 1.0, "date": "2016-10-22"}, {"id": "S9a5e31bfa202", "span": null, "rating": 4.0, "date": "2016-11-26"}, {"id": "S9c15c7a8e4bf", "span": null, "rating": 3.0, "date": "2016-06-01"}, {"id": "S9c2aa4a6954e", "span": null, "rating": 4.0, "date": "2016-08-22"}, {"id": "S9d2d1e237e76", "span": null, "rating": 2.0, "date": "2016-08-10"}, {"id": "Sa21db516ac4c", "span": null, "rating": 1.0, "date": "2016-12-22"}, {"id": "Sa3e6d7aad515", "span": null, "rating": 1.0, "date": "2016-11-28"}, {"id": "Sa5ea39497b36", "span": null, "rating": 1.0, "date": "2016-08-20"}, {"id": "Sa7197f0617e3", "span": null, "rating": 2.0, "date": "2016-03-26"}, {"id": "Sa7258bd9107c", "span": null, "rating": 1.0, "date": "2016-08-14"}, {"id": "Saf75b8397bac", "span": null, "rating": 1.0, "date": "2017-02-28"}], "stability": null, "weakest": {"factor": "verdict sits near the similarity gate", "why": "Best roadmap similarity is 0.345 against a low gate of 0.38. A gate shift of 0.035 would change this verdict, and the gate itself is an unfitted default.", "change": "adjudicated labels to fit the gate empirically"}, "counter": {"count": 8, "share": 0.1}, "borderline": true}, {"rank": 2, "id": "G56ecdc65e56d", "title": "Recoverable media uploads", "job": "When using the product, users need to upload media in the background and recover individual failures without restarting.", "state": "On the board, parked", "tone": "warn", "explain": "Acknowledged publicly but not scheduled.", "verified": 137, "cited": 137, "whyRank": "priority proxy 12.56 × evidence score 0.593 = 7.449; not a probability", "opportunity": 12.563115, "kano": "basic", "roadmap": {"id": "Rd1a748f25f44", "number": 13906, "title": "Slow thumbnail loading time when selecting media via the image block vs the media library", "state": "open", "url": "https://github.com/wordpress-mobile/WordPress-Android/issues/13906", "milestone": "", "labels": ["[Type] Enhancement", "Media", "Performance"]}, "proof": [{"id": "S0380e0eba024", "span": null, "rating": 3.0, "date": "2016-07-12"}, {"id": "S0397276e5acb", "span": null, "rating": 4.0, "date": "2016-07-24"}, {"id": "S0586a74e5429", "span": null, "rating": 2.0, "date": "2017-04-06"}, {"id": "S062fecdd2c70", "span": null, "rating": 1.0, "date": "2017-01-06"}, {"id": "S077c3d14ea1f", "span": null, "rating": 5.0, "date": "2016-02-17"}, {"id": "S079417136ddf", "span": null, "rating": 2.0, "date": "2016-07-18"}, {"id": "S088ec3109943", "span": null, "rating": 5.0, "date": "2016-11-21"}, {"id": "S09903b87991a", "span": null, "rating": 3.0, "date": "2016-06-02"}, {"id": "S0abd28c97bf5", "span": null, "rating": 3.0, "date": "2016-07-05"}, {"id": "S0e2ef19e37be", "span": null, "rating": 1.0, "date": "2016-07-23"}, {"id": "S0f80b596326f", "span": null, "rating": 3.0, "date": "2016-05-07"}, {"id": "S0fd3424be090", "span": null, "rating": 5.0, "date": "2017-01-17"}, {"id": "S10b1076ce88d", "span": null, "rating": 4.0, "date": "2017-03-10"}, {"id": "S1247f08092ad", "span": null, "rating": 1.0, "date": "2016-04-23"}, {"id": "S125b22e16f0a", "span": null, "rating": 2.0, "date": "2016-07-09"}, {"id": "S179c4a8a0910", "span": null, "rating": 3.0, "date": "2016-04-06"}, {"id": "S18a35ad47487", "span": null, "rating": 1.0, "date": "2016-03-28"}, {"id": "S197616f6dbac", "span": null, "rating": 1.0, "date": "2016-11-20"}, {"id": "S19cf53e8f21c", "span": null, "rating": 2.0, "date": "2016-07-08"}, {"id": "S1e6eb4e75aed", "span": null, "rating": 3.0, "date": "2016-11-14"}, {"id": "S2127fd3af413", "span": null, "rating": 1.0, "date": "2016-03-30"}, {"id": "S23f6d9335d83", "span": null, "rating": 3.0, "date": "2017-02-01"}, {"id": "S249a41116f89", "span": null, "rating": 1.0, "date": "2017-04-21"}, {"id": "S27ffa18ee01a", "span": null, "rating": 5.0, "date": "2017-04-17"}, {"id": "S2882a01d074d", "span": null, "rating": 1.0, "date": "2016-05-07"}, {"id": "S28f53efbb699", "span": null, "rating": 4.0, "date": "2016-09-03"}, {"id": "S29bacdd46b7f", "span": null, "rating": 2.0, "date": "2017-03-14"}, {"id": "S2a1afcf40302", "span": null, "rating": 1.0, "date": "2016-07-23"}, {"id": "S2a4d6b16a633", "span": null, "rating": 1.0, "date": "2016-08-29"}, {"id": "S2ab56b28c334", "span": null, "rating": 2.0, "date": "2016-12-26"}, {"id": "S2d2d0e757e2e", "span": null, "rating": 1.0, "date": "2016-08-04"}, {"id": "S2d74dd4f66ad", "span": null, "rating": 1.0, "date": "2016-05-24"}, {"id": "S2fb37d9802a4", "span": null, "rating": 4.0, "date": "2016-06-02"}, {"id": "S2ffcb64d0265", "span": null, "rating": 3.0, "date": "2016-09-11"}, {"id": "S3172ceb043a1", "span": null, "rating": 2.0, "date": "2016-09-13"}, {"id": "S325cba105141", "span": null, "rating": 1.0, "date": "2016-08-31"}, {"id": "S32681b7f88a4", "span": null, "rating": 1.0, "date": "2017-04-11"}, {"id": "S376a8756bd5b", "span": null, "rating": 1.0, "date": "2016-06-29"}, {"id": "S384a1653b344", "span": null, "rating": 2.0, "date": "2017-03-17"}, {"id": "S38e84cd243a5", "span": null, "rating": 3.0, "date": "2016-09-23"}, {"id": "S393e555fbdbc", "span": null, "rating": 3.0, "date": "2016-06-14"}, {"id": "S3acfae61d15f", "span": null, "rating": 3.0, "date": "2016-07-02"}, {"id": "S3bfacc160679", "span": null, "rating": 2.0, "date": "2016-06-06"}, {"id": "S3ee8036cffe1", "span": null, "rating": 4.0, "date": "2016-02-25"}, {"id": "S3f2355733548", "span": null, "rating": 3.0, "date": "2016-12-08"}, {"id": "S3fe9c3d2def9", "span": null, "rating": 3.0, "date": "2017-03-05"}, {"id": "S404a1f12aaab", "span": null, "rating": 5.0, "date": "2016-05-22"}, {"id": "S4102713d57dd", "span": null, "rating": 1.0, "date": "2016-09-27"}, {"id": "S410a567440e4", "span": null, "rating": 5.0, "date": "2017-01-20"}, {"id": "S412c938f54e9", "span": null, "rating": 1.0, "date": "2016-12-11"}, {"id": "S454cb71975af", "span": null, "rating": 1.0, "date": "2016-03-17"}, {"id": "S466c45e30f9f", "span": null, "rating": 5.0, "date": "2017-03-17"}, {"id": "S46af701c4232", "span": null, "rating": 2.0, "date": "2016-04-16"}, {"id": "S486f7a7fac31", "span": null, "rating": 3.0, "date": "2017-04-01"}, {"id": "S496d7be7d14e", "span": null, "rating": 3.0, "date": "2016-05-12"}, {"id": "S4c8ba3c13a49", "span": null, "rating": 1.0, "date": "2016-11-14"}, {"id": "S52e137a47759", "span": null, "rating": 4.0, "date": "2016-06-29"}, {"id": "S5757c7eb96f0", "span": null, "rating": 2.0, "date": "2016-07-01"}, {"id": "S575f3fc45cb1", "span": null, "rating": 3.0, "date": "2016-07-16"}, {"id": "S584371bb71a8", "span": null, "rating": 1.0, "date": "2017-02-25"}, {"id": "S599da5338cd4", "span": null, "rating": 1.0, "date": "2016-06-06"}, {"id": "S5a04f22135d2", "span": null, "rating": 3.0, "date": "2016-08-25"}, {"id": "S5a51cda6840e", "span": null, "rating": 5.0, "date": "2016-09-04"}, {"id": "S5bfc32f13934", "span": null, "rating": 1.0, "date": "2016-03-06"}, {"id": "S5d8c5e1085aa", "span": null, "rating": 2.0, "date": "2016-07-29"}, {"id": "S5dc2014755c3", "span": null, "rating": 1.0, "date": "2016-04-05"}, {"id": "S5ecf19a106e7", "span": null, "rating": 3.0, "date": "2016-07-23"}, {"id": "S5f95c964bf33", "span": null, "rating": 2.0, "date": "2016-08-04"}, {"id": "S5fe3a7b65fb7", "span": null, "rating": 3.0, "date": "2016-03-12"}, {"id": "S6025e3d652e5", "span": null, "rating": 1.0, "date": "2016-04-23"}, {"id": "S6109cb01025b", "span": null, "rating": 1.0, "date": "2016-06-10"}, {"id": "S611f3e98db32", "span": null, "rating": 2.0, "date": "2016-12-14"}, {"id": "S61bb6afef6be", "span": null, "rating": 2.0, "date": "2017-04-14"}, {"id": "S61fbc34ef2d6", "span": null, "rating": 2.0, "date": "2016-05-12"}, {"id": "S65ac8b681bf2", "span": null, "rating": 3.0, "date": "2017-01-05"}, {"id": "S66b3e179d416", "span": null, "rating": 1.0, "date": "2016-10-28"}, {"id": "S68205addbc72", "span": null, "rating": 5.0, "date": "2016-03-08"}, {"id": "S68725853002b", "span": null, "rating": 2.0, "date": "2016-05-24"}, {"id": "S695fd74a8c44", "span": null, "rating": 4.0, "date": "2017-04-28"}, {"id": "S69c32e114c89", "span": null, "rating": 1.0, "date": "2017-04-16"}, {"id": "S69cec26ad270", "span": null, "rating": 2.0, "date": "2016-10-31"}, {"id": "S6df7dffc14d9", "span": null, "rating": 4.0, "date": "2017-04-20"}, {"id": "S6f5553d60070", "span": null, "rating": 3.0, "date": "2016-02-20"}, {"id": "S704f8f43f036", "span": null, "rating": 3.0, "date": "2016-02-23"}, {"id": "S7224beb9d4e9", "span": null, "rating": 1.0, "date": "2017-04-03"}, {"id": "S72f0072d88e3", "span": null, "rating": 2.0, "date": "2017-01-12"}, {"id": "S73086610e946", "span": null, "rating": 1.0, "date": "2016-05-19"}, {"id": "S7338208ee21d", "span": null, "rating": 4.0, "date": "2017-04-30"}, {"id": "S75636482824d", "span": null, "rating": 3.0, "date": "2016-10-01"}, {"id": "S75ec9c1642b5", "span": null, "rating": 3.0, "date": "2016-03-19"}, {"id": "S75f7f46f4c79", "span": null, "rating": 1.0, "date": "2017-01-13"}, {"id": "S7624b67a5599", "span": null, "rating": 1.0, "date": "2016-03-29"}, {"id": "S7907afb8f0a8", "span": null, "rating": 2.0, "date": "2016-08-06"}, {"id": "S792e1ad9bed5", "span": null, "rating": 1.0, "date": "2017-04-07"}, {"id": "S7a2b1ba8c34f", "span": null, "rating": 2.0, "date": "2016-07-11"}, {"id": "S7b6e901e76f2", "span": null, "rating": 4.0, "date": "2016-12-17"}, {"id": "S7bb3dd3d4c1f", "span": null, "rating": 2.0, "date": "2016-10-14"}, {"id": "S7c72c0ab0dbc", "span": null, "rating": 1.0, "date": "2016-12-14"}, {"id": "S82fdca08469f", "span": null, "rating": 4.0, "date": "2016-04-25"}, {"id": "S83e67ec2482e", "span": null, "rating": 1.0, "date": "2016-11-27"}, {"id": "S84b5d45735ab", "span": null, "rating": 1.0, "date": "2016-06-21"}, {"id": "S8696a1391dcd", "span": null, "rating": 1.0, "date": "2017-01-28"}, {"id": "S8a6d7473475c", "span": null, "rating": 1.0, "date": "2016-08-23"}, {"id": "S8b70ac04ed4e", "span": null, "rating": 1.0, "date": "2016-04-18"}, {"id": "S8c752f10169a", "span": null, "rating": 1.0, "date": "2017-01-11"}, {"id": "S8ca3189abbb4", "span": null, "rating": 1.0, "date": "2016-08-15"}, {"id": "S8cfca23b9142", "span": null, "rating": 4.0, "date": "2017-04-06"}, {"id": "S93d02fb05b4a", "span": null, "rating": 1.0, "date": "2016-07-22"}, {"id": "S9482f64cc7f7", "span": null, "rating": 5.0, "date": "2016-11-27"}, {"id": "S98a593fd64ae", "span": null, "rating": 3.0, "date": "2017-04-12"}, {"id": "S9b7bb9c436d8", "span": null, "rating": 3.0, "date": "2016-06-12"}, {"id": "S9db46688a2d7", "span": null, "rating": 3.0, "date": "2016-05-24"}, {"id": "S9dedd3728663", "span": null, "rating": 2.0, "date": "2016-07-09"}, {"id": "Sa0c6623b36e3", "span": null, "rating": 2.0, "date": "2017-03-11"}, {"id": "Sa163068c652d", "span": null, "rating": 2.0, "date": "2016-07-25"}, {"id": "Sa38d5c682395", "span": null, "rating": 1.0, "date": "2016-07-07"}, {"id": "Sa4f3ad940b48", "span": null, "rating": 1.0, "date": "2016-12-01"}, {"id": "Sa76e28f710db", "span": null, "rating": 3.0, "date": "2016-06-05"}, {"id": "Saa9c77b5f395", "span": null, "rating": 3.0, "date": "2016-10-01"}, {"id": "Sab6960e72d53", "span": null, "rating": 3.0, "date": "2017-01-04"}, {"id": "Sade44d6df77c", "span": null, "rating": 1.0, "date": "2017-04-12"}, {"id": "Saf21c5b7a6a1", "span": null, "rating": 2.0, "date": "2016-05-11"}, {"id": "Sb295e9c8d30b", "span": null, "rating": 1.0, "date": "2016-05-05"}, {"id": "Sb8146651d250", "span": null, "rating": 1.0, "date": "2016-12-08"}, {"id": "Sb92269cc3912", "span": null, "rating": 1.0, "date": "2016-12-11"}, {"id": "Sc1636d8e8d03", "span": null, "rating": 3.0, "date": "2016-08-08"}, {"id": "Sc8f432a6e8e1", "span": null, "rating": 4.0, "date": "2016-06-30"}, {"id": "Scec6bc3cab8d", "span": null, "rating": 2.0, "date": "2016-04-18"}, {"id": "Scffaa426db25", "span": null, "rating": 3.0, "date": "2016-10-29"}, {"id": "Sd01402fc7e47", "span": null, "rating": 1.0, "date": "2016-07-27"}, {"id": "Sd720626e764f", "span": null, "rating": 3.0, "date": "2016-03-05"}, {"id": "Sda4992d904c5", "span": null, "rating": 1.0, "date": "2016-09-13"}, {"id": "Se6365c7ef4b4", "span": null, "rating": 2.0, "date": "2016-06-07"}, {"id": "Se72e73c3af6c", "span": null, "rating": 1.0, "date": "2016-11-03"}, {"id": "Sece274cb42cd", "span": null, "rating": 1.0, "date": "2016-07-01"}, {"id": "Sf7f165a2adcf", "span": null, "rating": 4.0, "date": "2016-04-14"}, {"id": "Sf88ca3ed0ae4", "span": null, "rating": 2.0, "date": "2016-07-12"}], "stability": null, "weakest": {"factor": "confidence is uncalibrated", "why": "No adjudicated labels exist for this run, so the evidence score is an ordering signal and not a probability.", "change": "adjudicated labels sufficient to fit a calibrator"}, "counter": {"count": 24, "share": 0.175182}, "borderline": false}, {"rank": 3, "id": "Gba11ffcbfd7c", "title": "Lossless drafting and publishing", "job": "When using the product, users need to preserve edits across drafting, syncing, and publishing transitions.", "state": "Not on the board", "tone": "critical", "explain": "No artifact in the inspected public scope addresses this.", "verified": 444, "cited": 444, "whyRank": "priority proxy 12.07 × evidence score 0.553 = 6.678; not a probability", "opportunity": 12.066865, "kano": "basic", "roadmap": {"id": "Rddeea0917754", "number": 23095, "title": "Jetpack Android app cannot upload media or display Media Library after logging in to some WordPress sites", "state": "open", "url": "https://github.com/wordpress-mobile/WordPress-Android/issues/23095", "milestone": "", "labels": ["JPOP Issue"]}, "proof": [{"id": "S000c0ccd3b5f", "span": null, "rating": 1.0, "date": "2016-06-25"}, {"id": "S0033ba57cf37", "span": null, "rating": 2.0, "date": "2016-09-08"}, {"id": "S00fb9eb02038", "span": null, "rating": 2.0, "date": "2017-03-11"}, {"id": "S014d0e7c14f5", "span": null, "rating": 3.0, "date": "2017-01-23"}, {"id": "S0181bbb55905", "span": null, "rating": 4.0, "date": "2016-07-14"}, {"id": "S01ad25a52bc9", "span": null, "rating": 3.0, "date": "2017-03-01"}, {"id": "S01bce50fb419", "span": null, "rating": 1.0, "date": "2016-06-28"}, {"id": "S020475726d04", "span": null, "rating": 1.0, "date": "2016-11-17"}, {"id": "S031845951d30", "span": null, "rating": 5.0, "date": "2016-10-21"}, {"id": "S03207c6a148e", "span": null, "rating": 1.0, "date": "2016-12-12"}, {"id": "S03996d5ba62e", "span": null, "rating": 5.0, "date": "2016-02-19"}, {"id": "S03b24eda6391", "span": null, "rating": 2.0, "date": "2017-03-18"}, {"id": "S03b375e3bcf6", "span": null, "rating": 1.0, "date": "2017-02-22"}, {"id": "S03b8228885ff", "span": null, "rating": 3.0, "date": "2017-04-03"}, {"id": "S03bbbaa297e1", "span": null, "rating": 1.0, "date": "2016-12-11"}, {"id": "S041677f12544", "span": null, "rating": 1.0, "date": "2016-07-02"}, {"id": "S0480f1abbbdf", "span": null, "rating": 2.0, "date": "2016-06-06"}, {"id": "S05518499e19e", "span": null, "rating": 3.0, "date": "2016-07-11"}, {"id": "S057832d40a39", "span": null, "rating": 5.0, "date": "2016-04-05"}, {"id": "S059784399611", "span": null, "rating": 3.0, "date": "2017-04-17"}, {"id": "S05d30e9b84f6", "span": null, "rating": 3.0, "date": "2017-01-10"}, {"id": "S05dde28b6241", "span": null, "rating": 1.0, "date": "2016-05-06"}, {"id": "S05fc3999ce33", "span": null, "rating": 3.0, "date": "2016-09-14"}, {"id": "S0631c409cb3e", "span": null, "rating": 1.0, "date": "2016-05-28"}, {"id": "S06702582409f", "span": null, "rating": 4.0, "date": "2016-08-08"}, {"id": "S06759239280b", "span": null, "rating": 3.0, "date": "2016-08-28"}, {"id": "S0759d0b1a583", "span": null, "rating": 1.0, "date": "2017-03-21"}, {"id": "S079a8a69d3c7", "span": null, "rating": 5.0, "date": "2017-02-17"}, {"id": "S082588bf9cc2", "span": null, "rating": 3.0, "date": "2016-11-27"}, {"id": "S0839ad5d8508", "span": null, "rating": 4.0, "date": "2016-12-16"}, {"id": "S08b840ac87b8", "span": null, "rating": 4.0, "date": "2016-07-09"}, {"id": "S08c40abb61e5", "span": null, "rating": 3.0, "date": "2016-08-02"}, {"id": "S0921c8a38117", "span": null, "rating": 3.0, "date": "2017-01-26"}, {"id": "S092d6bc44f49", "span": null, "rating": 5.0, "date": "2016-06-24"}, {"id": "S09a352bf6711", "span": null, "rating": 4.0, "date": "2016-03-16"}, {"id": "S09b7a7c0e4f1", "span": null, "rating": 1.0, "date": "2016-09-28"}, {"id": "S0a2c8ffddb23", "span": null, "rating": 1.0, "date": "2016-12-17"}, {"id": "S0ac6d1aa5e7d", "span": null, "rating": 4.0, "date": "2016-12-04"}, {"id": "S0bdedf61f934", "span": null, "rating": 3.0, "date": "2016-04-07"}, {"id": "S0be559bcf3c8", "span": null, "rating": 2.0, "date": "2016-07-10"}, {"id": "S0be82b9de519", "span": null, "rating": 2.0, "date": "2016-05-27"}, {"id": "S0bee631234c1", "span": null, "rating": 1.0, "date": "2016-11-22"}, {"id": "S0bf321d45df1", "span": null, "rating": 4.0, "date": "2016-12-04"}, {"id": "S0bfb4a93381b", "span": null, "rating": 1.0, "date": "2016-06-03"}, {"id": "S0c1451fa0f36", "span": null, "rating": 4.0, "date": "2016-10-06"}, {"id": "S0c7b638d9ad0", "span": null, "rating": 1.0, "date": "2016-12-31"}, {"id": "S0caea5437f8c", "span": null, "rating": 4.0, "date": "2016-06-13"}, {"id": "S0cd3fb9f9e75", "span": null, "rating": 2.0, "date": "2016-03-22"}, {"id": "S0d3c8c05495c", "span": null, "rating": 4.0, "date": "2017-02-06"}, {"id": "S0d697de64bb9", "span": null, "rating": 2.0, "date": "2017-03-29"}, {"id": "S0db38e80c20f", "span": null, "rating": 5.0, "date": "2016-06-23"}, {"id": "S0dc3265c2030", "span": null, "rating": 4.0, "date": "2016-06-30"}, {"id": "S0dd0c5d51281", "span": null, "rating": 1.0, "date": "2016-03-17"}, {"id": "S0dd425ac5dea", "span": null, "rating": 1.0, "date": "2016-08-04"}, {"id": "S0e220c145ceb", "span": null, "rating": 2.0, "date": "2016-04-23"}, {"id": "S0ee5146bf4c2", "span": null, "rating": 2.0, "date": "2017-04-20"}, {"id": "S0efdf0150a95", "span": null, "rating": 1.0, "date": "2016-10-04"}, {"id": "S0f06939e50da", "span": null, "rating": 2.0, "date": "2016-06-29"}, {"id": "S0f073627588b", "span": null, "rating": 2.0, "date": "2016-07-07"}, {"id": "S103cde3abb98", "span": null, "rating": 5.0, "date": "2017-02-11"}, {"id": "S10f881212025", "span": null, "rating": 1.0, "date": "2016-11-06"}, {"id": "S114885bd0e8a", "span": null, "rating": 4.0, "date": "2016-09-19"}, {"id": "S115f58ea77f3", "span": null, "rating": 1.0, "date": "2016-10-23"}, {"id": "S1160f09d2598", "span": null, "rating": 2.0, "date": "2016-09-27"}, {"id": "S117ef20c6a27", "span": null, "rating": 4.0, "date": "2016-06-03"}, {"id": "S11ddc767208a", "span": null, "rating": 2.0, "date": "2016-05-15"}, {"id": "S1279ecb46685", "span": null, "rating": 5.0, "date": "2016-11-23"}, {"id": "S12912dfb6def", "span": null, "rating": 4.0, "date": "2016-04-14"}, {"id": "S1292e93eb757", "span": null, "rating": 3.0, "date": "2016-06-30"}, {"id": "S1380cfa573ef", "span": null, "rating": 1.0, "date": "2016-05-30"}, {"id": "S1401eb65890e", "span": null, "rating": 3.0, "date": "2016-09-21"}, {"id": "S14266bf1310c", "span": null, "rating": 1.0, "date": "2016-08-16"}, {"id": "S14a6938e1780", "span": null, "rating": 4.0, "date": "2016-10-30"}, {"id": "S14b14c0325e3", "span": null, "rating": 1.0, "date": "2016-04-07"}, {"id": "S14d2db27aee3", "span": null, "rating": 2.0, "date": "2016-07-16"}, {"id": "S14e50ad7d07e", "span": null, "rating": 2.0, "date": "2016-05-09"}, {"id": "S1513fa6cdbf1", "span": null, "rating": 1.0, "date": "2016-02-21"}, {"id": "S1575c93c42a5", "span": null, "rating": 4.0, "date": "2016-08-02"}, {"id": "S15825d71face", "span": null, "rating": 2.0, "date": "2016-05-27"}, {"id": "S15a7dec37702", "span": null, "rating": 2.0, "date": "2016-05-11"}, {"id": "S162c461cadcb", "span": null, "rating": 4.0, "date": "2016-10-01"}, {"id": "S168ce0f8c7b1", "span": null, "rating": 5.0, "date": "2016-12-19"}, {"id": "S169e1e9c3e98", "span": null, "rating": 2.0, "date": "2016-04-28"}, {"id": "S170c28a57af7", "span": null, "rating": 3.0, "date": "2017-01-28"}, {"id": "S178add09c506", "span": null, "rating": 1.0, "date": "2016-05-20"}, {"id": "S17efaf27d1b5", "span": null, "rating": 1.0, "date": "2016-05-23"}, {"id": "S189525ed645e", "span": null, "rating": 1.0, "date": "2016-02-17"}, {"id": "S18f20ebf04d0", "span": null, "rating": 4.0, "date": "2016-11-17"}, {"id": "S19228f7558da", "span": null, "rating": 2.0, "date": "2016-10-24"}, {"id": "S193de905be85", "span": null, "rating": 5.0, "date": "2017-03-04"}, {"id": "S1a101e43ee85", "span": null, "rating": 3.0, "date": "2016-08-06"}, {"id": "S1ad2351c4974", "span": null, "rating": 5.0, "date": "2016-09-17"}, {"id": "S1bb153044e8d", "span": null, "rating": 1.0, "date": "2016-10-10"}, {"id": "S1bc53525217d", "span": null, "rating": 3.0, "date": "2016-12-15"}, {"id": "S1c99af7bc957", "span": null, "rating": 3.0, "date": "2017-02-04"}, {"id": "S1caf939d7081", "span": null, "rating": 4.0, "date": "2016-06-06"}, {"id": "S1cec094dd2c9", "span": null, "rating": 3.0, "date": "2016-03-09"}, {"id": "S1d39e5cc9e8d", "span": null, "rating": 1.0, "date": "2017-04-21"}, {"id": "S1dfd55be066c", "span": null, "rating": 1.0, "date": "2016-09-01"}, {"id": "S1e2554a97c2e", "span": null, "rating": 4.0, "date": "2016-07-12"}, {"id": "S1e62e4acd4ab", "span": null, "rating": 1.0, "date": "2017-04-06"}, {"id": "S1e6e1057d834", "span": null, "rating": 4.0, "date": "2016-08-14"}, {"id": "S1e99a4225ffb", "span": null, "rating": 5.0, "date": "2016-08-31"}, {"id": "S1ee4b057578c", "span": null, "rating": 1.0, "date": "2016-06-10"}, {"id": "S1f0677d968f1", "span": null, "rating": 3.0, "date": "2017-02-26"}, {"id": "S1f2bdba799a0", "span": null, "rating": 1.0, "date": "2017-02-14"}, {"id": "S1fdd80aaac40", "span": null, "rating": 1.0, "date": "2016-08-31"}, {"id": "S1ff9885641d6", "span": null, "rating": 5.0, "date": "2016-04-06"}, {"id": "S200d8aa2fee6", "span": null, "rating": 2.0, "date": "2017-02-16"}, {"id": "S209b9853dce2", "span": null, "rating": 1.0, "date": "2016-12-25"}, {"id": "S20fdc82954e8", "span": null, "rating": 4.0, "date": "2016-03-04"}, {"id": "S211e65add2fd", "span": null, "rating": 4.0, "date": "2016-11-28"}, {"id": "S213969f489a8", "span": null, "rating": 1.0, "date": "2016-08-05"}, {"id": "S214b3de9d72b", "span": null, "rating": 1.0, "date": "2017-01-11"}, {"id": "S21f0793113cc", "span": null, "rating": 1.0, "date": "2016-04-15"}, {"id": "S229611b2cf49", "span": null, "rating": 2.0, "date": "2016-07-02"}, {"id": "S229a6829a383", "span": null, "rating": 3.0, "date": "2016-06-21"}, {"id": "S22a8f5c8a4d8", "span": null, "rating": 5.0, "date": "2017-01-19"}, {"id": "S22d006d59d90", "span": null, "rating": 2.0, "date": "2017-04-03"}, {"id": "S23363255e083", "span": null, "rating": 4.0, "date": "2016-06-28"}, {"id": "S239ab8213859", "span": null, "rating": 3.0, "date": "2017-04-15"}, {"id": "S23cf52609c89", "span": null, "rating": 1.0, "date": "2016-09-27"}, {"id": "S2430eae32c7c", "span": null, "rating": 3.0, "date": "2016-08-05"}, {"id": "S245277f5f427", "span": null, "rating": 1.0, "date": "2016-11-06"}, {"id": "S245fcef6caaf", "span": null, "rating": 3.0, "date": "2017-01-28"}, {"id": "S24bfadac973e", "span": null, "rating": 2.0, "date": "2016-11-26"}, {"id": "S24ca87d784d4", "span": null, "rating": 3.0, "date": "2017-03-09"}, {"id": "S24f034410316", "span": null, "rating": 1.0, "date": "2016-04-05"}, {"id": "S251b465e34fd", "span": null, "rating": 3.0, "date": "2016-08-06"}, {"id": "S25577410111d", "span": null, "rating": 3.0, "date": "2016-10-05"}, {"id": "S25710093cf50", "span": null, "rating": 1.0, "date": "2016-11-11"}, {"id": "S2628c73770ae", "span": null, "rating": 3.0, "date": "2017-03-14"}, {"id": "S26332e82cd85", "span": null, "rating": 3.0, "date": "2016-02-20"}, {"id": "S263358f140ee", "span": null, "rating": 5.0, "date": "2016-03-15"}, {"id": "S2636832ef15e", "span": null, "rating": 2.0, "date": "2016-04-11"}, {"id": "S2716dddcc668", "span": null, "rating": 3.0, "date": "2016-06-26"}, {"id": "S2717df535231", "span": null, "rating": 3.0, "date": "2017-01-16"}, {"id": "S272d15dbfd83", "span": null, "rating": 4.0, "date": "2016-05-06"}, {"id": "S274e878fcfaa", "span": null, "rating": 4.0, "date": "2016-06-13"}, {"id": "S27de00d1ef15", "span": null, "rating": 1.0, "date": "2016-10-14"}, {"id": "S2815f8f3fe05", "span": null, "rating": 4.0, "date": "2017-04-06"}, {"id": "S284c3f11537c", "span": null, "rating": 3.0, "date": "2017-02-10"}, {"id": "S285c778201af", "span": null, "rating": 3.0, "date": "2016-09-24"}, {"id": "S287c5413b89f", "span": null, "rating": 3.0, "date": "2016-02-19"}, {"id": "S28b705547b86", "span": null, "rating": 4.0, "date": "2017-04-06"}, {"id": "S294b1b0bcc4e", "span": null, "rating": 1.0, "date": "2016-09-16"}, {"id": "S294c8f3b2cd1", "span": null, "rating": 2.0, "date": "2017-03-18"}, {"id": "S298cdcb42c52", "span": null, "rating": 5.0, "date": "2016-07-20"}, {"id": "S2a63560ceffd", "span": null, "rating": 1.0, "date": "2016-11-18"}, {"id": "S2a645090ac66", "span": null, "rating": 2.0, "date": "2017-02-26"}, {"id": "S2a997bf75e5f", "span": null, "rating": 1.0, "date": "2016-05-30"}, {"id": "S2ac22c28bcd2", "span": null, "rating": 1.0, "date": "2016-10-26"}, {"id": "S2b83b2f4996c", "span": null, "rating": 4.0, "date": "2016-07-26"}, {"id": "S2bd3cb37c99d", "span": null, "rating": 5.0, "date": "2016-12-23"}, {"id": "S2be392813cd9", "span": null, "rating": 1.0, "date": "2016-10-06"}, {"id": "S2bf63999d422", "span": null, "rating": 5.0, "date": "2016-06-28"}, {"id": "S2ca5fd88d23f", "span": null, "rating": 2.0, "date": "2016-11-29"}, {"id": "S2d70e1e9dc41", "span": null, "rating": 4.0, "date": "2016-06-05"}, {"id": "S2d8b491961b4", "span": null, "rating": 2.0, "date": "2016-11-23"}, {"id": "S2d969c9f86af", "span": null, "rating": 2.0, "date": "2016-07-29"}, {"id": "S2d9b529f3630", "span": null, "rating": 1.0, "date": "2016-07-22"}, {"id": "S2de3b7dcd88f", "span": null, "rating": 3.0, "date": "2017-02-11"}, {"id": "S2df40a4439f0", "span": null, "rating": 4.0, "date": "2016-09-17"}, {"id": "S2ed60dcb93cb", "span": null, "rating": 5.0, "date": "2016-09-17"}, {"id": "S2efd128a9172", "span": null, "rating": 5.0, "date": "2016-09-08"}, {"id": "S2f79ba3c9d1c", "span": null, "rating": 1.0, "date": "2016-09-19"}, {"id": "S2f7fc29be56e", "span": null, "rating": 4.0, "date": "2017-03-28"}, {"id": "S2faddadbc871", "span": null, "rating": 1.0, "date": "2016-07-29"}, {"id": "S2fbb2ddff9dd", "span": null, "rating": 1.0, "date": "2017-02-10"}, {"id": "S2fc3b9547e96", "span": null, "rating": 4.0, "date": "2016-07-12"}, {"id": "S30d91490dcc6", "span": null, "rating": 5.0, "date": "2016-08-24"}, {"id": "S3168be80e674", "span": null, "rating": 2.0, "date": "2017-02-08"}, {"id": "S31bab77e9af4", "span": null, "rating": 3.0, "date": "2016-05-20"}, {"id": "S31c185e73ca6", "span": null, "rating": 1.0, "date": "2016-03-31"}, {"id": "S31e48877595b", "span": null, "rating": 5.0, "date": "2016-06-23"}, {"id": "S321f895dddd5", "span": null, "rating": 5.0, "date": "2016-07-08"}, {"id": "S3278374c2f2e", "span": null, "rating": 4.0, "date": "2016-09-11"}, {"id": "S32e0833e1a9a", "span": null, "rating": 4.0, "date": "2016-08-02"}, {"id": "S340162c36cec", "span": null, "rating": 5.0, "date": "2016-04-27"}, {"id": "S3463d2bb5277", "span": null, "rating": 4.0, "date": "2016-11-17"}, {"id": "S3486d9dde956", "span": null, "rating": 5.0, "date": "2016-12-08"}, {"id": "S34936f2b6851", "span": null, "rating": 4.0, "date": "2016-08-08"}, {"id": "S349afc68dce8", "span": null, "rating": 1.0, "date": "2017-01-21"}, {"id": "S34f38b8d9e41", "span": null, "rating": 1.0, "date": "2016-05-08"}, {"id": "S35c75483c30b", "span": null, "rating": 4.0, "date": "2016-12-23"}, {"id": "S360be16daf3b", "span": null, "rating": 1.0, "date": "2016-08-19"}, {"id": "S362cb14ecfa0", "span": null, "rating": 5.0, "date": "2016-04-09"}, {"id": "S36410287492f", "span": null, "rating": 5.0, "date": "2016-07-15"}, {"id": "S366e39ba15cb", "span": null, "rating": 2.0, "date": "2017-02-10"}, {"id": "S366e7e605fa5", "span": null, "rating": 2.0, "date": "2017-04-12"}, {"id": "S368032b1b181", "span": null, "rating": 5.0, "date": "2017-01-29"}, {"id": "S369f5342b73d", "span": null, "rating": 4.0, "date": "2016-05-06"}, {"id": "S370dfec354bf", "span": null, "rating": 1.0, "date": "2016-12-29"}, {"id": "S373625795d84", "span": null, "rating": 1.0, "date": "2016-04-04"}, {"id": "S3745e6e18cbc", "span": null, "rating": 3.0, "date": "2016-03-28"}, {"id": "S37fbf78cc4e9", "span": null, "rating": 4.0, "date": "2016-03-30"}, {"id": "S38257f096b77", "span": null, "rating": 3.0, "date": "2016-10-26"}, {"id": "S3865922875d2", "span": null, "rating": 1.0, "date": "2016-03-12"}, {"id": "S38ca107a043b", "span": null, "rating": 3.0, "date": "2017-04-17"}, {"id": "S39ce2e02e2f2", "span": null, "rating": 4.0, "date": "2016-10-14"}, {"id": "S3aca6674dac0", "span": null, "rating": 1.0, "date": "2016-05-10"}, {"id": "S3b3f999fabbf", "span": null, "rating": 1.0, "date": "2016-04-23"}, {"id": "S3b6936c11aec", "span": null, "rating": 4.0, "date": "2016-08-17"}, {"id": "S3c675e5aab82", "span": null, "rating": 2.0, "date": "2017-03-21"}, {"id": "S3cb1334e7fc1", "span": null, "rating": 2.0, "date": "2016-12-24"}, {"id": "S3cd143b6d9ca", "span": null, "rating": 1.0, "date": "2016-10-17"}, {"id": "S3cee35715960", "span": null, "rating": 4.0, "date": "2016-09-18"}, {"id": "S3d485136385f", "span": null, "rating": 3.0, "date": "2017-04-12"}, {"id": "S3d57e9b152e3", "span": null, "rating": 2.0, "date": "2016-09-14"}, {"id": "S3d6aa5e261e8", "span": null, "rating": 4.0, "date": "2016-06-03"}, {"id": "S3e6f7da931a0", "span": null, "rating": 3.0, "date": "2016-03-01"}, {"id": "S3f31f1f6a132", "span": null, "rating": 3.0, "date": "2016-09-14"}, {"id": "S3f372337aed1", "span": null, "rating": 5.0, "date": "2016-10-11"}, {"id": "S3f68b80e2675", "span": null, "rating": 2.0, "date": "2017-03-17"}, {"id": "S3f6e96f7279f", "span": null, "rating": 1.0, "date": "2017-01-16"}, {"id": "S3f7a9f6a8d3a", "span": null, "rating": 2.0, "date": "2017-04-05"}, {"id": "S3fff3c358da6", "span": null, "rating": 4.0, "date": "2016-11-05"}, {"id": "S402410eed07a", "span": null, "rating": 2.0, "date": "2016-09-28"}, {"id": "S403eff8e250f", "span": null, "rating": 1.0, "date": "2017-03-21"}, {"id": "S405c448017d8", "span": null, "rating": 3.0, "date": "2016-06-19"}, {"id": "S4089d4dec772", "span": null, "rating": 4.0, "date": "2016-10-17"}, {"id": "S40e1bc22b2dc", "span": null, "rating": 2.0, "date": "2016-07-27"}, {"id": "S4142d6148592", "span": null, "rating": 3.0, "date": "2016-04-30"}, {"id": "S4147051c1485", "span": null, "rating": 2.0, "date": "2016-05-01"}, {"id": "S42f8e7adc0b4", "span": null, "rating": 4.0, "date": "2017-02-02"}, {"id": "S431c41999027", "span": null, "rating": 2.0, "date": "2016-11-05"}, {"id": "S43295ad23da2", "span": null, "rating": 1.0, "date": "2016-08-30"}, {"id": "S43e33d1499e0", "span": null, "rating": 1.0, "date": "2017-03-01"}, {"id": "S440ffa3c673c", "span": null, "rating": 1.0, "date": "2016-03-16"}, {"id": "S442797f15b0e", "span": null, "rating": 5.0, "date": "2016-08-22"}, {"id": "S44359284e3c5", "span": null, "rating": 1.0, "date": "2016-04-04"}, {"id": "S445c8c0772ae", "span": null, "rating": 2.0, "date": "2016-07-28"}, {"id": "S446ec225b435", "span": null, "rating": 4.0, "date": "2017-04-20"}, {"id": "S448e09ba7f5c", "span": null, "rating": 4.0, "date": "2016-04-13"}, {"id": "S4495a9821dbb", "span": null, "rating": 2.0, "date": "2016-11-25"}, {"id": "S44b7df64783d", "span": null, "rating": 1.0, "date": "2016-12-07"}, {"id": "S44e30eef0c31", "span": null, "rating": 2.0, "date": "2016-02-27"}, {"id": "S457ebfc39183", "span": null, "rating": 1.0, "date": "2016-05-24"}, {"id": "S463191cc06e9", "span": null, "rating": 5.0, "date": "2016-12-06"}, {"id": "S464561b6e523", "span": null, "rating": 2.0, "date": "2016-09-01"}, {"id": "S464cdae5124e", "span": null, "rating": 2.0, "date": "2016-07-29"}, {"id": "S46552c770dad", "span": null, "rating": 1.0, "date": "2016-11-05"}, {"id": "S46701369ac0e", "span": null, "rating": 1.0, "date": "2017-04-10"}, {"id": "S469e67a1736b", "span": null, "rating": 3.0, "date": "2016-02-18"}, {"id": "S46a4cabf5dac", "span": null, "rating": 3.0, "date": "2017-03-28"}, {"id": "S46aa9ecf9dd1", "span": null, "rating": 1.0, "date": "2016-11-03"}, {"id": "S46d9ce633cb2", "span": null, "rating": 4.0, "date": "2016-08-09"}, {"id": "S474638b43271", "span": null, "rating": 5.0, "date": "2016-04-17"}, {"id": "S47da417fdcaf", "span": null, "rating": 5.0, "date": "2016-07-01"}, {"id": "S48155634f323", "span": null, "rating": 1.0, "date": "2016-08-19"}, {"id": "S484e61095c5a", "span": null, "rating": 1.0, "date": "2016-12-06"}, {"id": "S488d8523de79", "span": null, "rating": 5.0, "date": "2017-03-31"}, {"id": "S48c4642047a6", "span": null, "rating": 5.0, "date": "2017-03-29"}, {"id": "S48e9bf99895f", "span": null, "rating": 4.0, "date": "2016-08-25"}, {"id": "S4a003c6d5179", "span": null, "rating": 4.0, "date": "2016-04-08"}, {"id": "S4a039ef2333d", "span": null, "rating": 3.0, "date": "2016-06-07"}, {"id": "S4a9d799d85e2", "span": null, "rating": 1.0, "date": "2017-03-19"}, {"id": "S4b03397f677f", "span": null, "rating": 2.0, "date": "2016-10-20"}, {"id": "S4b3766d63a33", "span": null, "rating": 4.0, "date": "2017-03-11"}, {"id": "S4c159d62a4c6", "span": null, "rating": 5.0, "date": "2016-10-31"}, {"id": "S4c8eba0c9718", "span": null, "rating": 4.0, "date": "2016-09-27"}, {"id": "S4ca5fba768e4", "span": null, "rating": 3.0, "date": "2016-09-08"}, {"id": "S4cececda3fea", "span": null, "rating": 5.0, "date": "2016-09-30"}, {"id": "S4d27ca944cc3", "span": null, "rating": 1.0, "date": "2017-04-05"}, {"id": "S4d9d4f32a23b", "span": null, "rating": 3.0, "date": "2016-08-17"}, {"id": "S4da702cf8ce8", "span": null, "rating": 5.0, "date": "2016-04-29"}, {"id": "S4da8502e8afa", "span": null, "rating": 3.0, "date": "2017-02-18"}, {"id": "S4dec02374dee", "span": null, "rating": 4.0, "date": "2016-08-01"}, {"id": "S4e53ae875f0e", "span": null, "rating": 1.0, "date": "2016-09-09"}, {"id": "S4eb5f330c370", "span": null, "rating": 4.0, "date": "2016-03-22"}, {"id": "S4ef633b7fa0d", "span": null, "rating": 1.0, "date": "2017-04-17"}, {"id": "S4f543e895b2e", "span": null, "rating": 1.0, "date": "2017-03-02"}, {"id": "S4f7e9068456b", "span": null, "rating": 1.0, "date": "2016-09-20"}, {"id": "S4f7fb58d04a5", "span": null, "rating": 2.0, "date": "2017-04-09"}, {"id": "S4fdd3e68c4ac", "span": null, "rating": 1.0, "date": "2016-08-24"}, {"id": "S5033799491f4", "span": null, "rating": 1.0, "date": "2016-12-12"}, {"id": "S5079eb2ef64d", "span": null, "rating": 2.0, "date": "2016-07-12"}, {"id": "S50cf0cd2af09", "span": null, "rating": 1.0, "date": "2017-02-13"}, {"id": "S50fd8bb47768", "span": null, "rating": 2.0, "date": "2017-02-17"}, {"id": "S51a925576f64", "span": null, "rating": 2.0, "date": "2016-07-11"}, {"id": "S51e9c100760e", "span": null, "rating": 5.0, "date": "2016-08-23"}, {"id": "S5208a8f9c4d7", "span": null, "rating": 5.0, "date": "2017-02-15"}, {"id": "S5232c9465a7e", "span": null, "rating": 1.0, "date": "2016-10-10"}, {"id": "S52799f3cd844", "span": null, "rating": 3.0, "date": "2016-04-28"}, {"id": "S52d6c89e8f8c", "span": null, "rating": 1.0, "date": "2017-04-19"}, {"id": "S52d92da2dd3b", "span": null, "rating": 1.0, "date": "2016-10-14"}, {"id": "S5359e919700c", "span": null, "rating": 2.0, "date": "2016-12-29"}, {"id": "S543e7a0f7938", "span": null, "rating": 4.0, "date": "2016-12-07"}, {"id": "S544bbaecba74", "span": null, "rating": 3.0, "date": "2016-11-08"}, {"id": "S5454f7b09dca", "span": null, "rating": 3.0, "date": "2016-06-16"}, {"id": "S547537ae69fb", "span": null, "rating": 5.0, "date": "2017-04-17"}, {"id": "S54755273c06e", "span": null, "rating": 1.0, "date": "2016-12-07"}, {"id": "S547577b1909e", "span": null, "rating": 1.0, "date": "2016-05-16"}, {"id": "S54c5fffe7ed8", "span": null, "rating": 1.0, "date": "2016-08-15"}, {"id": "S54d0392803ae", "span": null, "rating": 2.0, "date": "2016-02-29"}, {"id": "S5598f3b14eff", "span": null, "rating": 3.0, "date": "2016-07-28"}, {"id": "S55990b752a1f", "span": null, "rating": 1.0, "date": "2016-05-03"}, {"id": "S56b5130e8930", "span": null, "rating": 4.0, "date": "2016-07-28"}, {"id": "S56ca65f68faf", "span": null, "rating": 4.0, "date": "2017-02-01"}, {"id": "S5732fbb4a2cb", "span": null, "rating": 3.0, "date": "2016-11-02"}, {"id": "S57a5149d2a98", "span": null, "rating": 4.0, "date": "2016-06-30"}, {"id": "S58104a712995", "span": null, "rating": 1.0, "date": "2016-11-26"}, {"id": "S58ea8d188253", "span": null, "rating": 4.0, "date": "2016-10-06"}, {"id": "S59343bab2a75", "span": null, "rating": 1.0, "date": "2017-03-15"}, {"id": "S59821391ece9", "span": null, "rating": 2.0, "date": "2017-01-13"}, {"id": "S598b4c34925e", "span": null, "rating": 3.0, "date": "2017-03-06"}, {"id": "S59dee01e4da0", "span": null, "rating": 1.0, "date": "2016-09-20"}, {"id": "S5a33c8454659", "span": null, "rating": 4.0, "date": "2016-06-15"}, {"id": "S5a8fd757cfe5", "span": null, "rating": 5.0, "date": "2016-07-19"}, {"id": "S5ac66ef28297", "span": null, "rating": 5.0, "date": "2016-05-24"}, {"id": "S5b86eec1bad4", "span": null, "rating": 4.0, "date": "2016-05-30"}, {"id": "S5c0cd9be9aba", "span": null, "rating": 2.0, "date": "2017-03-15"}, {"id": "S5c1b8998961e", "span": null, "rating": 4.0, "date": "2017-03-04"}, {"id": "S5c4979b95335", "span": null, "rating": 1.0, "date": "2016-10-25"}, {"id": "S5c9f54a82a0f", "span": null, "rating": 4.0, "date": "2016-12-06"}, {"id": "S5cac81a4da7f", "span": null, "rating": 5.0, "date": "2017-01-10"}, {"id": "S5cf33724f33b", "span": null, "rating": 2.0, "date": "2017-02-16"}, {"id": "S5cfd8e5693b4", "span": null, "rating": 3.0, "date": "2016-10-24"}, {"id": "S5ecefc34815b", "span": null, "rating": 3.0, "date": "2017-02-04"}, {"id": "S5ee0f9adfa08", "span": null, "rating": 5.0, "date": "2016-05-19"}, {"id": "S5f9c9de9df12", "span": null, "rating": 3.0, "date": "2016-07-09"}, {"id": "S60edaa539af1", "span": null, "rating": 2.0, "date": "2016-11-24"}, {"id": "S610bd26b22c4", "span": null, "rating": 1.0, "date": "2016-08-20"}, {"id": "S613bca74afb3", "span": null, "rating": 1.0, "date": "2016-03-21"}, {"id": "S62eadd1938c9", "span": null, "rating": 4.0, "date": "2016-12-31"}, {"id": "S6394792209a9", "span": null, "rating": 1.0, "date": "2016-06-07"}, {"id": "S6476189a2712", "span": null, "rating": 3.0, "date": "2016-09-29"}, {"id": "S652e9979e88f", "span": null, "rating": 4.0, "date": "2016-08-24"}, {"id": "S65d35e450372", "span": null, "rating": 1.0, "date": "2016-07-15"}, {"id": "S662142ede37c", "span": null, "rating": 1.0, "date": "2016-08-24"}, {"id": "S679be3d00497", "span": null, "rating": 3.0, "date": "2016-04-09"}, {"id": "S69444f04169e", "span": null, "rating": 1.0, "date": "2017-04-08"}, {"id": "S698e81fa0feb", "span": null, "rating": 3.0, "date": "2016-10-14"}, {"id": "S6a22d459a37d", "span": null, "rating": 1.0, "date": "2016-09-26"}, {"id": "S6ac4085ded3f", "span": null, "rating": 4.0, "date": "2017-02-13"}, {"id": "S6b3cd73d6a51", "span": null, "rating": 5.0, "date": "2017-02-25"}, {"id": "S6da87ffa60e5", "span": null, "rating": 2.0, "date": "2016-05-16"}, {"id": "S6e7c77633846", "span": null, "rating": 1.0, "date": "2017-02-10"}, {"id": "S6edf2ba30f81", "span": null, "rating": 1.0, "date": "2016-07-18"}, {"id": "S700d4dcd2db5", "span": null, "rating": 2.0, "date": "2017-04-14"}, {"id": "S72b2494adb98", "span": null, "rating": 3.0, "date": "2016-05-05"}, {"id": "S7716f4ae282c", "span": null, "rating": 3.0, "date": "2016-10-15"}, {"id": "S772cd826c2c5", "span": null, "rating": 1.0, "date": "2017-01-18"}, {"id": "S7757118d1deb", "span": null, "rating": 3.0, "date": "2017-04-22"}, {"id": "S783ef47e7cce", "span": null, "rating": 4.0, "date": "2016-07-07"}, {"id": "S784dacacd67c", "span": null, "rating": 3.0, "date": "2017-04-30"}, {"id": "S786e9b230cc4", "span": null, "rating": 4.0, "date": "2016-07-03"}, {"id": "S78990f85700f", "span": null, "rating": 5.0, "date": "2017-02-04"}, {"id": "S7a121cb79a10", "span": null, "rating": 2.0, "date": "2016-09-28"}, {"id": "S7b7dc32268fd", "span": null, "rating": 1.0, "date": "2016-11-14"}, {"id": "S7ba04f83c3c0", "span": null, "rating": 3.0, "date": "2016-06-06"}, {"id": "S7c7caa004c34", "span": null, "rating": 3.0, "date": "2017-01-31"}, {"id": "S7d2352ec461c", "span": null, "rating": 3.0, "date": "2016-03-06"}, {"id": "S7db0500237dc", "span": null, "rating": 4.0, "date": "2016-10-12"}, {"id": "S7decde4aead2", "span": null, "rating": 2.0, "date": "2016-07-15"}, {"id": "S7ed99a986b5b", "span": null, "rating": 4.0, "date": "2016-06-27"}, {"id": "S817c4cc2de1f", "span": null, "rating": 1.0, "date": "2017-04-11"}, {"id": "S81f3b2716683", "span": null, "rating": 4.0, "date": "2017-04-11"}, {"id": "S820644090599", "span": null, "rating": 2.0, "date": "2016-09-23"}, {"id": "S842c04aca3c1", "span": null, "rating": 1.0, "date": "2016-12-07"}, {"id": "S84f2191e6696", "span": null, "rating": 2.0, "date": "2016-08-25"}, {"id": "S85996d9083cb", "span": null, "rating": 1.0, "date": "2016-03-29"}, {"id": "S85bc10a13296", "span": null, "rating": 2.0, "date": "2016-10-17"}, {"id": "S86fbda329c6e", "span": null, "rating": 4.0, "date": "2016-07-05"}, {"id": "S871823185849", "span": null, "rating": 2.0, "date": "2017-02-03"}, {"id": "S88f0313c424d", "span": null, "rating": 1.0, "date": "2016-09-30"}, {"id": "S897407a18bbb", "span": null, "rating": 5.0, "date": "2016-03-20"}, {"id": "S8c6c8fca9f16", "span": null, "rating": 4.0, "date": "2016-11-28"}, {"id": "S8fbff932a46e", "span": null, "rating": 1.0, "date": "2016-11-20"}, {"id": "S92fe9a4d99df", "span": null, "rating": 1.0, "date": "2016-04-27"}, {"id": "S932f77987299", "span": null, "rating": 3.0, "date": "2016-09-08"}, {"id": "S93810c31d2d5", "span": null, "rating": 4.0, "date": "2016-06-26"}, {"id": "S93b631b7702b", "span": null, "rating": 5.0, "date": "2017-02-21"}, {"id": "S93b86f7e3fbb", "span": null, "rating": 1.0, "date": "2016-06-08"}, {"id": "S94d34084acf0", "span": null, "rating": 1.0, "date": "2016-04-29"}, {"id": "S9581388e97c9", "span": null, "rating": 2.0, "date": "2016-12-01"}, {"id": "S95da50356eb9", "span": null, "rating": 5.0, "date": "2016-04-08"}, {"id": "S98c8165444ec", "span": null, "rating": 2.0, "date": "2017-02-10"}, {"id": "S9995669227f4", "span": null, "rating": 1.0, "date": "2016-02-28"}, {"id": "S9a95eda04353", "span": null, "rating": 5.0, "date": "2017-02-15"}, {"id": "S9bdaf814eff2", "span": null, "rating": 4.0, "date": "2016-09-08"}, {"id": "S9c504a99ac58", "span": null, "rating": 1.0, "date": "2016-04-16"}, {"id": "S9c743557d246", "span": null, "rating": 2.0, "date": "2016-04-24"}, {"id": "S9f587808759d", "span": null, "rating": 2.0, "date": "2016-09-14"}, {"id": "S9fefa70acee7", "span": null, "rating": 2.0, "date": "2017-01-26"}, {"id": "Sa07dd19beb84", "span": null, "rating": 1.0, "date": "2016-03-30"}, {"id": "Sa0d1aeb29dc7", "span": null, "rating": 1.0, "date": "2016-05-20"}, {"id": "Sa0e1f936f29c", "span": null, "rating": 5.0, "date": "2016-12-06"}, {"id": "Sa3402c60facb", "span": null, "rating": 5.0, "date": "2017-04-13"}, {"id": "Sa55306821497", "span": null, "rating": 1.0, "date": "2016-12-10"}, {"id": "Sa59619f75468", "span": null, "rating": 5.0, "date": "2016-04-30"}, {"id": "Sa5c6221906b4", "span": null, "rating": 1.0, "date": "2017-01-26"}, {"id": "Sa65f242d00a6", "span": null, "rating": 3.0, "date": "2016-06-16"}, {"id": "Sa883c413fc7c", "span": null, "rating": 5.0, "date": "2016-06-29"}, {"id": "Sa94b3683347c", "span": null, "rating": 3.0, "date": "2016-06-12"}, {"id": "Saae4d5081b7d", "span": null, "rating": 3.0, "date": "2016-09-09"}, {"id": "Sabd495551314", "span": null, "rating": 2.0, "date": "2016-11-28"}, {"id": "Saf251792cf43", "span": null, "rating": 4.0, "date": "2016-04-02"}, {"id": "Sb19439dbe67a", "span": null, "rating": 2.0, "date": "2016-10-22"}, {"id": "Sb2b1ba6049b6", "span": null, "rating": 3.0, "date": "2016-07-28"}, {"id": "Sb46a6917c207", "span": null, "rating": 3.0, "date": "2016-06-27"}, {"id": "Sb71b92144e32", "span": null, "rating": 1.0, "date": "2017-02-24"}, {"id": "Sb91be7c38cce", "span": null, "rating": 3.0, "date": "2016-03-07"}, {"id": "Sbab270196273", "span": null, "rating": 2.0, "date": "2017-02-24"}, {"id": "Sbdaa745cb036", "span": null, "rating": 3.0, "date": "2016-05-26"}, {"id": "Sbe8f7863881d", "span": null, "rating": 2.0, "date": "2016-12-19"}, {"id": "Sbfc154eb46a3", "span": null, "rating": 3.0, "date": "2017-04-05"}, {"id": "Sc20a58bff4f7", "span": null, "rating": 1.0, "date": "2017-01-07"}, {"id": "Sc3586f5e58ac", "span": null, "rating": 1.0, "date": "2016-10-05"}, {"id": "Sc366c7e3acfc", "span": null, "rating": 3.0, "date": "2016-04-14"}, {"id": "Sc4d44c87a9ee", "span": null, "rating": 2.0, "date": "2017-03-09"}, {"id": "Sc4d8b087cbb9", "span": null, "rating": 3.0, "date": "2016-05-29"}, {"id": "Sc7aa21e071ce", "span": null, "rating": 5.0, "date": "2017-02-23"}, {"id": "Sc7da7b5f77f2", "span": null, "rating": 3.0, "date": "2017-01-06"}, {"id": "Sc8888c907634", "span": null, "rating": 2.0, "date": "2016-08-24"}, {"id": "Sc92c7ccb2749", "span": null, "rating": 1.0, "date": "2016-09-17"}, {"id": "Sca27c0a5ff56", "span": null, "rating": 2.0, "date": "2016-10-16"}, {"id": "Scb5f67802a79", "span": null, "rating": 1.0, "date": "2016-05-22"}, {"id": "Scb6ecaaf213e", "span": null, "rating": 4.0, "date": "2016-08-26"}, {"id": "Scb826e0f67e9", "span": null, "rating": 3.0, "date": "2016-12-14"}, {"id": "Scd63e294f836", "span": null, "rating": 5.0, "date": "2016-04-26"}, {"id": "Sd03243527acf", "span": null, "rating": 3.0, "date": "2016-08-31"}, {"id": "Sd1d79e22c3d4", "span": null, "rating": 5.0, "date": "2016-03-13"}, {"id": "Sd324b88774a6", "span": null, "rating": 2.0, "date": "2017-02-14"}, {"id": "Sd38ed5d762cd", "span": null, "rating": 3.0, "date": "2016-09-13"}, {"id": "Sd3b5b8ff0872", "span": null, "rating": 4.0, "date": "2016-10-25"}, {"id": "Sd5326cf21063", "span": null, "rating": 2.0, "date": "2016-10-23"}, {"id": "Sd6d2f8e0cdf7", "span": null, "rating": 1.0, "date": "2016-11-20"}, {"id": "Sd71db57b7a5b", "span": null, "rating": 4.0, "date": "2016-12-19"}, {"id": "Sdca354fcf975", "span": null, "rating": 4.0, "date": "2016-04-19"}, {"id": "Sdf9d816d3dc8", "span": null, "rating": 1.0, "date": "2017-04-07"}, {"id": "Se047b312aeab", "span": null, "rating": 5.0, "date": "2016-09-26"}, {"id": "Se12dbd62dd5e", "span": null, "rating": 1.0, "date": "2016-08-23"}, {"id": "Se17a78c54fc4", "span": null, "rating": 4.0, "date": "2016-11-12"}, {"id": "Se183dfa38af1", "span": null, "rating": 5.0, "date": "2016-08-26"}, {"id": "Se375a1ae530f", "span": null, "rating": 1.0, "date": "2017-03-18"}, {"id": "Se5214afc1a7c", "span": null, "rating": 4.0, "date": "2016-05-19"}, {"id": "Se604ce6e5aee", "span": null, "rating": 3.0, "date": "2017-05-01"}, {"id": "Se819cc1b3967", "span": null, "rating": 1.0, "date": "2016-07-25"}, {"id": "Sea73b19c1e61", "span": null, "rating": 3.0, "date": "2017-02-20"}, {"id": "Seaf8e479b970", "span": null, "rating": 3.0, "date": "2016-02-27"}, {"id": "Sec582fcfedaa", "span": null, "rating": 1.0, "date": "2016-04-27"}, {"id": "Sf72be30ae48c", "span": null, "rating": 2.0, "date": "2016-08-28"}, {"id": "Sfab25cf12d76", "span": null, "rating": 3.0, "date": "2016-04-23"}], "stability": null, "weakest": {"factor": "a large minority of cited evidence disagrees", "why": "32% of the signals this gap cites read as positive about the same area. The need may be narrower than stated, or real for only a subset of users.", "change": "segmenting the evidence by user cohort or app version"}, "counter": {"count": 144, "share": 0.324324}, "borderline": false}, {"rank": 4, "id": "Gf12a34fe02f1", "title": "Flexible mobile formatting and customization", "job": "When using the product, users need to shape content and site presentation without leaving the mobile workflow.", "state": "On the board, parked", "tone": "warn", "explain": "Acknowledged publicly but not scheduled.", "verified": 40, "cited": 40, "whyRank": "priority proxy 10.10 × evidence score 0.586 = 5.924; not a probability", "opportunity": 10.102939, "kano": "basic", "roadmap": {"id": "Rfd5be6fa4e1a", "number": 16999, "title": "History: Initial revision is not recorded", "state": "open", "url": "https://github.com/wordpress-mobile/WordPress-Android/issues/16999", "milestone": "", "labels": ["[Pri] Medium", "[Type] Bug", "Posting/Editing", "Revisions / History"]}, "proof": [{"id": "S01ddcd5e444a", "span": null, "rating": 4.0, "date": "2016-06-08"}, {"id": "S0482cf34bae8", "span": null, "rating": 1.0, "date": "2016-10-29"}, {"id": "S057d0ce8d1b7", "span": null, "rating": 3.0, "date": "2017-01-20"}, {"id": "S0705e05c7333", "span": null, "rating": 2.0, "date": "2017-03-17"}, {"id": "S0791c2331069", "span": null, "rating": 2.0, "date": "2016-09-21"}, {"id": "S0944d111a67b", "span": null, "rating": 2.0, "date": "2016-03-10"}, {"id": "S0ad3790e1267", "span": null, "rating": 2.0, "date": "2017-04-22"}, {"id": "S0c5ec236b31d", "span": null, "rating": 3.0, "date": "2016-09-23"}, {"id": "S0ce747f7720a", "span": null, "rating": 4.0, "date": "2017-03-18"}, {"id": "S0d647addccc5", "span": null, "rating": 1.0, "date": "2016-04-10"}, {"id": "S0e84fc6aa48b", "span": null, "rating": 3.0, "date": "2016-11-26"}, {"id": "S0f5bf71aac2a", "span": null, "rating": 4.0, "date": "2016-08-04"}, {"id": "S103bd67ec2dc", "span": null, "rating": 1.0, "date": "2016-03-27"}, {"id": "S1176c59778ed", "span": null, "rating": 3.0, "date": "2016-09-03"}, {"id": "S1306dcb87e15", "span": null, "rating": 1.0, "date": "2016-05-24"}, {"id": "S164bdce76a63", "span": null, "rating": 2.0, "date": "2016-11-17"}, {"id": "S16c39732218f", "span": null, "rating": 3.0, "date": "2016-03-10"}, {"id": "S19d02a891d78", "span": null, "rating": 3.0, "date": "2016-05-05"}, {"id": "S1b03e913d4aa", "span": null, "rating": 3.0, "date": "2016-11-17"}, {"id": "S1baf30b8c7d9", "span": null, "rating": 1.0, "date": "2017-01-27"}, {"id": "S1d9d708e1b33", "span": null, "rating": 3.0, "date": "2017-01-23"}, {"id": "S1eee2fd49a39", "span": null, "rating": 3.0, "date": "2017-03-19"}, {"id": "S22079632c97b", "span": null, "rating": 1.0, "date": "2016-12-07"}, {"id": "S228bdc0358f7", "span": null, "rating": 1.0, "date": "2017-01-22"}, {"id": "S24ddd14c5a09", "span": null, "rating": 4.0, "date": "2016-04-16"}, {"id": "S26e6b8f8037b", "span": null, "rating": 2.0, "date": "2016-10-30"}, {"id": "S2b1502b28a3d", "span": null, "rating": 3.0, "date": "2017-03-10"}, {"id": "S2ef1f27348cb", "span": null, "rating": 1.0, "date": "2016-10-16"}, {"id": "S31a112b31baf", "span": null, "rating": 1.0, "date": "2016-08-22"}, {"id": "S323bdcbfe1e5", "span": null, "rating": 3.0, "date": "2017-02-11"}, {"id": "S360516518c53", "span": null, "rating": 1.0, "date": "2016-11-20"}, {"id": "S36c97b8751f6", "span": null, "rating": 2.0, "date": "2016-09-27"}, {"id": "S370a39e38551", "span": null, "rating": 2.0, "date": "2016-03-29"}, {"id": "S384ef858160b", "span": null, "rating": 1.0, "date": "2017-01-28"}, {"id": "S39879658d22b", "span": null, "rating": 2.0, "date": "2016-10-27"}, {"id": "S3a2661df659a", "span": null, "rating": 3.0, "date": "2017-03-10"}, {"id": "S3a9adfd0c6a8", "span": null, "rating": 2.0, "date": "2017-03-15"}, {"id": "S3bf88e1558e0", "span": null, "rating": 1.0, "date": "2016-12-24"}, {"id": "S3f1cd6cdc0ba", "span": null, "rating": 3.0, "date": "2016-07-09"}, {"id": "S40c3acedd5da", "span": null, "rating": 3.0, "date": "2017-01-12"}], "stability": null, "weakest": {"factor": "verdict sits near the similarity gate", "why": "Best roadmap similarity is 0.385 against a low gate of 0.38. A gate shift of 0.005 would change this verdict, and the gate itself is an unfitted default.", "change": "adjudicated labels to fit the gate empirically"}, "counter": {"count": 4, "share": 0.1}, "borderline": true}, {"rank": 5, "id": "G6ac89cf21433", "title": "Unambiguous multi-site management", "job": "When using the product, users need to identify and manage the correct site before changing content.", "state": "On the board, parked", "tone": "warn", "explain": "Acknowledged publicly but not scheduled.", "verified": 142, "cited": 142, "whyRank": "priority proxy 10.30 × evidence score 0.542 = 5.584; not a probability", "opportunity": 10.301674, "kano": "basic", "roadmap": {"id": "R86d3a4907563", "number": 10141, "title": "Remote Preview operation and Progress Dialog management", "state": "open", "url": "https://github.com/wordpress-mobile/WordPress-Android/issues/10141", "milestone": "", "labels": ["[Type] Enhancement"]}, "proof": [{"id": "S0099feee5beb", "span": null, "rating": 1.0, "date": "2016-09-19"}, {"id": "S01128f457505", "span": null, "rating": 4.0, "date": "2017-03-28"}, {"id": "S03de60a8c48c", "span": null, "rating": 4.0, "date": "2016-12-23"}, {"id": "S04dcd9f3a9ce", "span": null, "rating": 1.0, "date": "2016-08-10"}, {"id": "S05ccb36f6e56", "span": null, "rating": 2.0, "date": "2016-12-14"}, {"id": "S08d75b17933d", "span": null, "rating": 4.0, "date": "2016-08-05"}, {"id": "S090eb0b5dca4", "span": null, "rating": 4.0, "date": "2016-07-08"}, {"id": "S09ffe966a117", "span": null, "rating": 3.0, "date": "2017-04-07"}, {"id": "S0a1e9412d04c", "span": null, "rating": 4.0, "date": "2017-04-16"}, {"id": "S0a4e3f130f0a", "span": null, "rating": 1.0, "date": "2016-09-28"}, {"id": "S0c1c300acea4", "span": null, "rating": 4.0, "date": "2017-03-17"}, {"id": "S0c25aa6606b8", "span": null, "rating": 4.0, "date": "2016-03-07"}, {"id": "S0e1ca0a973af", "span": null, "rating": 1.0, "date": "2017-01-09"}, {"id": "S0e39f4e5bbd3", "span": null, "rating": 1.0, "date": "2016-09-25"}, {"id": "S0efa7fd65730", "span": null, "rating": 2.0, "date": "2016-06-04"}, {"id": "S1127b9aa4999", "span": null, "rating": 5.0, "date": "2016-12-19"}, {"id": "S133fb5405408", "span": null, "rating": 4.0, "date": "2016-09-22"}, {"id": "S15023bf5acee", "span": null, "rating": 5.0, "date": "2016-12-08"}, {"id": "S15f038202695", "span": null, "rating": 5.0, "date": "2017-03-15"}, {"id": "S168efc398906", "span": null, "rating": 4.0, "date": "2016-11-15"}, {"id": "S16eaa4473471", "span": null, "rating": 5.0, "date": "2016-09-03"}, {"id": "S173014ea5649", "span": null, "rating": 5.0, "date": "2016-12-16"}, {"id": "S19b9461c07a3", "span": null, "rating": 4.0, "date": "2016-06-27"}, {"id": "S1a9c4cd19e2d", "span": null, "rating": 3.0, "date": "2017-01-02"}, {"id": "S1dc8aeb44c11", "span": null, "rating": 2.0, "date": "2017-03-25"}, {"id": "S1fedf1b9ac89", "span": null, "rating": 3.0, "date": "2016-06-23"}, {"id": "S213eded14eb5", "span": null, "rating": 1.0, "date": "2017-01-13"}, {"id": "S215aff9030b3", "span": null, "rating": 2.0, "date": "2017-02-17"}, {"id": "S22f6a51d62bd", "span": null, "rating": 1.0, "date": "2016-08-09"}, {"id": "S25551060dfdf", "span": null, "rating": 2.0, "date": "2016-04-14"}, {"id": "S26060e03500f", "span": null, "rating": 5.0, "date": "2016-07-06"}, {"id": "S264964b79528", "span": null, "rating": 1.0, "date": "2017-01-14"}, {"id": "S2cf4c610bce3", "span": null, "rating": 3.0, "date": "2017-02-22"}, {"id": "S2f18356943d0", "span": null, "rating": 1.0, "date": "2016-11-02"}, {"id": "S2f2372a22c6e", "span": null, "rating": 1.0, "date": "2017-04-09"}, {"id": "S309150246461", "span": null, "rating": 1.0, "date": "2017-03-25"}, {"id": "S3254d4c23a21", "span": null, "rating": 3.0, "date": "2017-02-17"}, {"id": "S3417a4d66fbd", "span": null, "rating": 3.0, "date": "2016-04-11"}, {"id": "S3514953fcaeb", "span": null, "rating": 4.0, "date": "2016-12-08"}, {"id": "S36c8d39e182f", "span": null, "rating": 3.0, "date": "2016-04-12"}, {"id": "S371eb37cf4c5", "span": null, "rating": 3.0, "date": "2016-07-29"}, {"id": "S3c1931351c18", "span": null, "rating": 4.0, "date": "2016-12-10"}, {"id": "S3ec1cb5d46e5", "span": null, "rating": 1.0, "date": "2016-04-21"}, {"id": "S4069c575c42e", "span": null, "rating": 1.0, "date": "2016-11-21"}, {"id": "S413a42bc63d8", "span": null, "rating": 2.0, "date": "2016-12-08"}, {"id": "S42c2bd433b1e", "span": null, "rating": 1.0, "date": "2016-10-21"}, {"id": "S441d15073dba", "span": null, "rating": 1.0, "date": "2016-05-07"}, {"id": "S4439a6e977aa", "span": null, "rating": 3.0, "date": "2016-03-29"}, {"id": "S451b7679b17c", "span": null, "rating": 1.0, "date": "2016-02-19"}, {"id": "S4758458283e5", "span": null, "rating": 5.0, "date": "2016-03-08"}, {"id": "S4bfe60f7e8af", "span": null, "rating": 3.0, "date": "2016-04-29"}, {"id": "S503ce5adceea", "span": null, "rating": 3.0, "date": "2016-04-12"}, {"id": "S5048da9bc03c", "span": null, "rating": 4.0, "date": "2017-02-20"}, {"id": "S513a039a71d0", "span": null, "rating": 1.0, "date": "2016-08-04"}, {"id": "S526aa591d2b4", "span": null, "rating": 4.0, "date": "2016-09-14"}, {"id": "S54bd8060e2e3", "span": null, "rating": 4.0, "date": "2016-06-29"}, {"id": "S5a5a9bf67dc0", "span": null, "rating": 5.0, "date": "2017-02-01"}, {"id": "S5b4bc2be0835", "span": null, "rating": 3.0, "date": "2017-02-14"}, {"id": "S5d8978d77259", "span": null, "rating": 3.0, "date": "2016-04-17"}, {"id": "S5dc65b22406c", "span": null, "rating": 4.0, "date": "2016-08-18"}, {"id": "S5de67f05ffd1", "span": null, "rating": 5.0, "date": "2016-04-16"}, {"id": "S5de91cee209d", "span": null, "rating": 1.0, "date": "2016-02-27"}, {"id": "S606f471d2c8a", "span": null, "rating": 3.0, "date": "2016-09-14"}, {"id": "S60882445c1c7", "span": null, "rating": 1.0, "date": "2016-05-21"}, {"id": "S6183724c7414", "span": null, "rating": 1.0, "date": "2016-11-25"}, {"id": "S63b76d6a828e", "span": null, "rating": 1.0, "date": "2016-06-16"}, {"id": "S654884554521", "span": null, "rating": 3.0, "date": "2016-09-27"}, {"id": "S6639bcd7102d", "span": null, "rating": 1.0, "date": "2017-04-07"}, {"id": "S66efe6eeb69f", "span": null, "rating": 1.0, "date": "2016-04-24"}, {"id": "S69b4a9e59456", "span": null, "rating": 1.0, "date": "2016-03-05"}, {"id": "S6d113673d55e", "span": null, "rating": 3.0, "date": "2016-11-11"}, {"id": "S6d61b82b3b26", "span": null, "rating": 2.0, "date": "2016-06-05"}, {"id": "S6d89079f296a", "span": null, "rating": 4.0, "date": "2016-08-25"}, {"id": "S6e19526dcbd5", "span": null, "rating": 3.0, "date": "2016-08-24"}, {"id": "S701988b47b9a", "span": null, "rating": 1.0, "date": "2016-06-24"}, {"id": "S70e01346d832", "span": null, "rating": 3.0, "date": "2016-05-14"}, {"id": "S7227e4094e36", "span": null, "rating": 1.0, "date": "2016-12-30"}, {"id": "S741e21bd3cc9", "span": null, "rating": 3.0, "date": "2016-09-29"}, {"id": "S75e6707416af", "span": null, "rating": 1.0, "date": "2016-07-04"}, {"id": "S77892a487445", "span": null, "rating": 2.0, "date": "2016-07-21"}, {"id": "S78056ec1a420", "span": null, "rating": 5.0, "date": "2017-04-28"}, {"id": "S79032037f377", "span": null, "rating": 5.0, "date": "2016-09-06"}, {"id": "S7b6c033a9b84", "span": null, "rating": 1.0, "date": "2016-12-24"}, {"id": "S7c4f15a5a707", "span": null, "rating": 4.0, "date": "2017-04-14"}, {"id": "S80bd4afe2c7d", "span": null, "rating": 3.0, "date": "2016-05-18"}, {"id": "S819c1e980644", "span": null, "rating": 1.0, "date": "2016-12-21"}, {"id": "S81d187e4ef23", "span": null, "rating": 4.0, "date": "2016-12-22"}, {"id": "S8e33b30f3c8a", "span": null, "rating": 5.0, "date": "2017-01-31"}, {"id": "S9070242b0174", "span": null, "rating": 1.0, "date": "2016-05-15"}, {"id": "S90c5305ceabc", "span": null, "rating": 1.0, "date": "2017-04-05"}, {"id": "S91808b98ba4b", "span": null, "rating": 2.0, "date": "2017-03-05"}, {"id": "S93408040bb31", "span": null, "rating": 2.0, "date": "2016-02-26"}, {"id": "S947fb92ba92a", "span": null, "rating": 1.0, "date": "2016-04-04"}, {"id": "S987c7b713aea", "span": null, "rating": 5.0, "date": "2016-04-22"}, {"id": "S98b0bab4c6d7", "span": null, "rating": 4.0, "date": "2017-02-17"}, {"id": "S9ac3a0c77b1c", "span": null, "rating": 3.0, "date": "2016-12-16"}, {"id": "S9afdbe704ee7", "span": null, "rating": 3.0, "date": "2016-09-24"}, {"id": "S9b4ec6f752e0", "span": null, "rating": 2.0, "date": "2016-06-10"}, {"id": "S9b9a1f1f0c64", "span": null, "rating": 1.0, "date": "2016-05-27"}, {"id": "Sa0e79d916df2", "span": null, "rating": 4.0, "date": "2016-12-03"}, {"id": "Sa266f2889a07", "span": null, "rating": 2.0, "date": "2016-07-29"}, {"id": "Sa2779dfd2962", "span": null, "rating": 3.0, "date": "2016-03-21"}, {"id": "Sa3caca298dc4", "span": null, "rating": 5.0, "date": "2016-10-03"}, {"id": "Sa445e68b59dc", "span": null, "rating": 3.0, "date": "2017-05-02"}, {"id": "Sa4b56ba7799c", "span": null, "rating": 5.0, "date": "2016-10-06"}, {"id": "Sa4fd3dcfdda4", "span": null, "rating": 4.0, "date": "2016-03-02"}, {"id": "Sa702f3b1806d", "span": null, "rating": 2.0, "date": "2016-02-24"}, {"id": "Sa7e630cc903c", "span": null, "rating": 4.0, "date": "2016-03-22"}, {"id": "Saa5b90fd31a5", "span": null, "rating": 3.0, "date": "2016-03-11"}, {"id": "Sab7f2d781aee", "span": null, "rating": 3.0, "date": "2016-08-02"}, {"id": "Sad6efdaca48e", "span": null, "rating": 5.0, "date": "2016-10-12"}, {"id": "Sb061ef539186", "span": null, "rating": 3.0, "date": "2016-05-11"}, {"id": "Sb2f0160552f4", "span": null, "rating": 1.0, "date": "2017-01-20"}, {"id": "Sb397701dfc0f", "span": null, "rating": 3.0, "date": "2016-08-25"}, {"id": "Sb3ac2b458a72", "span": null, "rating": 1.0, "date": "2016-11-17"}, {"id": "Sb98b76877857", "span": null, "rating": 1.0, "date": "2016-08-27"}, {"id": "Sba1a05dfcd7a", "span": null, "rating": 4.0, "date": "2016-10-10"}, {"id": "Sbaedf2b05bda", "span": null, "rating": 4.0, "date": "2016-07-24"}, {"id": "Sbbb97126982a", "span": null, "rating": 2.0, "date": "2016-07-27"}, {"id": "Sbece491f6577", "span": null, "rating": 3.0, "date": "2016-07-11"}, {"id": "Sc40f7b53cda0", "span": null, "rating": 1.0, "date": "2017-03-28"}, {"id": "Sc58226f43ecf", "span": null, "rating": 1.0, "date": "2016-06-23"}, {"id": "Scd8aa0c4ea6c", "span": null, "rating": 3.0, "date": "2017-03-23"}, {"id": "Sd20830780a0b", "span": null, "rating": 5.0, "date": "2016-08-30"}, {"id": "Sd5be935129c5", "span": null, "rating": 2.0, "date": "2016-08-06"}, {"id": "Sd602bc87b846", "span": null, "rating": 3.0, "date": "2016-08-18"}, {"id": "Sd8782dd5911d", "span": null, "rating": 3.0, "date": "2016-09-12"}, {"id": "Sd8b76e5ea8d9", "span": null, "rating": 1.0, "date": "2016-07-27"}, {"id": "Sdcea292a3209", "span": null, "rating": 2.0, "date": "2016-09-11"}, {"id": "Sde0ba59fc734", "span": null, "rating": 3.0, "date": "2016-02-18"}, {"id": "Sde7349b7f31d", "span": null, "rating": 2.0, "date": "2016-12-20"}, {"id": "Sdf90e8f73a88", "span": null, "rating": 1.0, "date": "2016-05-30"}, {"id": "Se147ee0f3216", "span": null, "rating": 2.0, "date": "2016-07-31"}, {"id": "Se736fffb73e0", "span": null, "rating": 3.0, "date": "2016-11-17"}, {"id": "Seaac0e0eae2e", "span": null, "rating": 1.0, "date": "2016-07-03"}, {"id": "Sf063c0ac57b3", "span": null, "rating": 1.0, "date": "2016-09-17"}, {"id": "Sf12f6318e0f4", "span": null, "rating": 4.0, "date": "2016-06-26"}, {"id": "Sf300c7559e26", "span": null, "rating": 3.0, "date": "2016-08-19"}, {"id": "Sf358e82c94d4", "span": null, "rating": 2.0, "date": "2016-08-11"}, {"id": "Sf92291a1b93a", "span": null, "rating": 1.0, "date": "2016-07-29"}, {"id": "Sfed0d2839ac0", "span": null, "rating": 1.0, "date": "2016-10-04"}, {"id": "Sff45412f2deb", "span": null, "rating": 5.0, "date": "2017-01-09"}], "stability": null, "weakest": {"factor": "verdict sits near the similarity gate", "why": "Best roadmap similarity is 0.382 against a low gate of 0.38. A gate shift of 0.002 would change this verdict, and the gate itself is an unfitted default.", "change": "adjudicated labels to fit the gate empirically"}, "counter": {"count": 44, "share": 0.309859}, "borderline": true}], "inventory": [{"title": "Dependable account and self-hosted access", "state": "Not on the board", "cited": 80, "shipped": true}, {"title": "Recoverable media uploads", "state": "On the board, parked", "cited": 137, "shipped": true}, {"title": "Lossless drafting and publishing", "state": "Not on the board", "cited": 444, "shipped": true}, {"title": "Unambiguous multi-site management", "state": "On the board, parked", "cited": 142, "shipped": true}, {"title": "Flexible mobile formatting and customization", "state": "On the board, parked", "cited": 40, "shipped": true}], "stability": null}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("payload").textContent);
+
+  // Every value below reaches the page through textContent. Review text and
+  // issue titles are attacker-controlled -- the corpus is public and anyone
+  // can publish a review -- so nothing is ever assigned to innerHTML, and
+  // roadmap URLs were validated server-side (https + verified repo only).
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function pct(x) { return Math.round(x * 100) + "%"; }
+  function num(x) { return Number(x).toLocaleString(); }
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- theme ---- */
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem("ss-theme"); } catch (e) { saved = null; }
+  if (saved) root.setAttribute("data-theme", saved);
+  document.getElementById("theme").addEventListener("click", function () {
+    var now = root.getAttribute("data-theme");
+    var sysDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var next = now ? (now === "dark" ? "light" : "dark") : (sysDark ? "light" : "dark");
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("ss-theme", next); } catch (e) {}
+  });
+
+  /* ---- header ---- */
+  var prov = document.getElementById("provenance");
+  prov.textContent = D.demo ? "DEMO \u00b7 synthetic" : "REAL \u00b7 " + (D.mode || "unknown");
+  prov.className = "pill " + (D.demo ? "demo" : "live");
+
+  var scopeBits = [];
+  if (D.product) scopeBits.push(D.product);
+  if (D.analysisMode) scopeBits.push(D.analysisMode.replace(/_/g, " "));
+  if (D.generated) scopeBits.push(D.generated.slice(0, 10));
+  if (D.profile === "internal") scopeBits.push("internal export");
+  document.getElementById("scope").textContent = scopeBits.join("  \u00b7  ");
+
+  var C = D.counts;
+  var h1 = document.getElementById("verdict-line");
+  h1.appendChild(el("em", null, C.findings));
+  h1.appendChild(document.createTextNode(
+    (C.findings === 1 ? " need" : " needs") + " your roadmap does not cover."));
+
+  var byState = {};
+  D.findings.forEach(function (f) { byState[f.state] = (byState[f.state] || 0) + 1; });
+  var parts = Object.keys(byState).map(function (k) { return byState[k] + " " + k.toLowerCase(); });
+  document.getElementById("lede").textContent =
+    (parts.length ? parts.join(", ") + ". " : "") +
+    "Inferred from what users wrote, checked against every open and closed issue on the " +
+    "public roadmap, and traceable to the individual reviews behind each one.";
+
+  /* ---- stat rail with count-up ---- */
+  var railDefs = [
+    ["Findings", C.findings, "from " + num(C.candidates) + " candidate needs"],
+    ["Quotes verified", C.quotesValid,
+     C.quotesChecked ? "of " + num(C.quotesChecked) + " re-matched against source text"
+                     : "no verification record on this run"],
+    ["User signals read", C.signals, "deduplicated reviews"],
+    ["Roadmap compared", C.roadmap, "open and closed issues and milestones"]
+  ];
+  var counters = [];
+  railDefs.forEach(function (row) {
+    var d = el("div", "cell");
+    d.appendChild(el("dt", null, row[0]));
+    var dd = el("dd");
+    var value = el("span", null, reduced ? num(row[1]) : "0");
+    dd.appendChild(value);
+    dd.appendChild(el("small", null, row[2]));
+    d.appendChild(dd);
+    document.getElementById("rail").appendChild(d);
+    counters.push({ node: value, target: Number(row[1]) });
+  });
+  function runCounters() {
+    if (reduced) return;
+    var t0 = null, dur = 700;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var k = Math.min((ts - t0) / dur, 1);
+      var easeOut = 1 - Math.pow(1 - k, 3);
+      counters.forEach(function (c) {
+        c.node.textContent = num(Math.round(c.target * easeOut));
+      });
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  runCounters();
+
+  /* ---- banners ---- */
+  var banners = document.getElementById("banners");
+  function banner(boldText, rest) {
+    var b = el("div", "banner warn"), t = el("div");
+    t.appendChild(el("b", null, boldText));
+    t.appendChild(document.createTextNode(rest));
+    b.appendChild(t); banners.appendChild(b);
+  }
+  if (D.demo) {
+    banner("Synthetic demo data. ",
+      "These are fixtures for interface and contract testing, not product findings.");
+  }
+  if (C.quotesChecked && C.quotesValid < C.quotesChecked) {
+    banner((C.quotesChecked - C.quotesValid) + " quote checks failed. ",
+      "Those quotes are withheld from every screen here and from exported drafts.");
+  }
+  if (D.withheldQuotes > 0) {
+    banner("Public export: " + num(D.withheldQuotes) + " verified quotes withheld. ",
+      "The review corpus has no confirmed redistribution licence, so verbatim text stays in " +
+      "the run artifact. Signal IDs and verification counts remain. Regenerate with " +
+      "--profile internal for the live walkthrough.");
+  }
+
+  document.getElementById("findings-sub").textContent =
+    "Ranked by evidence \u00d7 opportunity. Open any finding to read the evidence behind it.";
+
+  /* ---- side panel ---- */
+  var panel = document.getElementById("panel");
+  var scrim = document.getElementById("scrim");
+  var panelBody = document.getElementById("panel-body");
+  var panelTitle = document.getElementById("panel-title");
+  var panelRk = document.getElementById("panel-rk");
+  var closeBtn = document.getElementById("panel-close");
+  var lastOpener = null;
+
+  function closePanel() {
+    panel.classList.remove("open");
+    scrim.classList.remove("show");
+    document.body.classList.remove("panel-open");
+    if (lastOpener) { lastOpener.focus(); lastOpener = null; }
+  }
+  scrim.addEventListener("click", closePanel);
+  closeBtn.addEventListener("click", closePanel);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && panel.classList.contains("open")) closePanel();
+  });
+
+  function openPanel(f, opener) {
+    lastOpener = opener || null;
+    panelRk.textContent = String(f.rank).padStart(2, "0");
+    panelTitle.textContent = f.title;
+    panelBody.textContent = "";
+
+    var chip = el("span", "chip " + f.tone, f.state);
+    panelBody.appendChild(chip);
+    if (f.job) panelBody.appendChild(el("p", "note", f.job)).style.marginTop = "0.8rem";
+    if (f.explain) panelBody.appendChild(el("p", "note", f.explain));
+
+    if (f.whyRank) {
+      panelBody.appendChild(el("p", "h4", "Why this rank"));
+      panelBody.appendChild(el("p", "note", f.whyRank));
+    }
+
+    panelBody.appendChild(el("p", "h4",
+      "What users wrote \u00b7 " + f.verified + " of " + f.cited + " cited signals verified"));
+    if (!f.proof.length) {
+      panelBody.appendChild(el("p", "note",
+        "No verified quote is available for this finding. A quote appears only after its span " +
+        "is matched against the immutable source text."));
+    } else {
+      // Quotes live in their own box so "show more" can append to the END of the
+      // list rather than after the note and button that follow it.
+      var quoteBox = el("div");
+      panelBody.appendChild(quoteBox);
+      var renderQuote = function (p) {
+        var meta = el("div", "qmeta");
+        meta.appendChild(el("span", null, p.id));
+        if (p.rating) {
+          meta.appendChild(el("span", "stars",
+            "\u2605".repeat(Math.max(0, Math.min(5, p.rating)))));
+        }
+        if (p.date) meta.appendChild(el("span", null, p.date));
+        meta.appendChild(el("span", null, "verified"));
+        quoteBox.appendChild(meta);
+        if (p.span) {
+          quoteBox.appendChild(el("div", "quote", p.span));
+        } else {
+          quoteBox.appendChild(el("div", "quote redacted",
+            "Quote withheld in the public export (unresolved corpus licence). The signal ID " +
+            "above resolves to the verified span in the run artifact."));
+        }
+      };
+      f.proof.slice(0, 12).forEach(renderQuote);
+      if (f.proof.length > 12) {
+        var qnote = el("p", "note",
+          "Showing 12 of " + f.proof.length + " verified quotes. Every cited ID is in the run " +
+          "artifact; excerpts are capped because the review corpus has an unresolved licence.");
+        var qmore = el("button", "btn", "Show all " + f.proof.length + " quotes");
+        qmore.type = "button";
+        qmore.addEventListener("click", function () {
+          // Same renderer, so the redaction branch still fires on revealed rows:
+          // a public export must keep withholding text after expansion.
+          f.proof.slice(12).forEach(renderQuote);
+          qnote.textContent = "Showing all " + f.proof.length + " verified quotes.";
+          qmore.remove();
+        });
+        panelBody.appendChild(qnote);
+        panelBody.appendChild(qmore);
+      }
+    }
+
+    panelBody.appendChild(el("p", "h4", "Closest record on the roadmap"));
+    if (f.roadmap) {
+      var a = el(f.roadmap.url ? "a" : "div", "issue");
+      if (f.roadmap.url) {
+        a.href = f.roadmap.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      }
+      a.appendChild(el("div", "issue-id",
+        (f.roadmap.number ? "#" + f.roadmap.number + "  \u00b7  " : "") + f.roadmap.state));
+      a.appendChild(el("div", null, f.roadmap.title || "Record not present in artifact"));
+      if (f.roadmap.labels.length) {
+        var tags = el("div", "tags");
+        f.roadmap.labels.forEach(function (l) { tags.appendChild(el("span", "tag", l)); });
+        a.appendChild(tags);
+      }
+      panelBody.appendChild(a);
+    } else {
+      panelBody.appendChild(el("p", "note", "No roadmap record was close enough to cite."));
+    }
+
+    panelBody.appendChild(el("p", "h4", "What would change our mind"));
+    var said = false;
+    if (f.weakest) {
+      panelBody.appendChild(el("p", "note", f.weakest.factor + " \u2014 " + f.weakest.why));
+      if (f.weakest.change) {
+        panelBody.appendChild(el("p", "note", "What would change it: " + f.weakest.change));
+      }
+      said = true;
+    }
+    if (f.counter) {
+      panelBody.appendChild(el("p", "note", f.counter.count
+        ? f.counter.count + " cited signal(s) read as positive about this area ("
+          + pct(f.counter.share) + " of the evidence)."
+        : "No cited signal contradicts this need."));
+      said = true;
+    }
+    if (!said) panelBody.appendChild(el("p", "note", "Not recorded for this finding."));
+
+    panel.classList.add("open");
+    scrim.classList.add("show");
+    document.body.classList.add("panel-open");
+    panelBody.scrollTop = 0;
+    closeBtn.focus();
+  }
+
+  /* ---- findings ---- */
+  var host = document.getElementById("findings");
+  D.findings.forEach(function (f) {
+    var card = el("article", "card t-" + f.tone);
+    card.setAttribute("data-state", f.state);
+
+    var head = el("div", "head");
+    head.appendChild(el("div", "rk", String(f.rank).padStart(2, "0")));
+    var mid = el("div");
+    mid.appendChild(el("h3", null, f.title));
+    if (f.job) mid.appendChild(el("p", "job", f.job));
+    head.appendChild(mid);
+    head.appendChild(el("span", "chip " + f.tone, f.state));
+    card.appendChild(head);
+
+    var facts = el("dl", "facts");
+    function fact(label, value, sub, meter) {
+      var d = el("div", "fact");
+      d.appendChild(el("dt", null, label));
+      var dd = el("dd");
+      dd.appendChild(el("em", null, value));
+      if (sub) dd.appendChild(el("span", null, sub));
+      if (meter !== undefined) {
+        var m = el("div", "meter"), i = el("i");
+        i.style.setProperty("--v", meter);
+        m.appendChild(i); dd.appendChild(m);
+      }
+      d.appendChild(dd); facts.appendChild(d);
+    }
+
+    var band = f.verified === 0 ? "Unverified"
+             : (f.verified >= 50 && f.verified === f.cited) ? "Strong"
+             : f.verified >= 10 ? "Moderate" : "Limited";
+    fact("Evidence", band, f.verified + " of " + f.cited + " cited signals verified",
+         f.cited ? Math.min(f.verified / f.cited, 1) : 0);
+
+    if (f.stability) {
+      var sBand = f.stability.survival >= 0.9 ? "Reproducible"
+                : f.stability.survival >= 0.6 ? "Mostly stable" : "Fragile";
+      fact("Resampling", sBand + " " + pct(f.stability.survival),
+           "reappears when the corpus is resampled", f.stability.survival);
+    }
+
+    fact("Opportunity",
+         f.opportunity >= 12 ? "High" : f.opportunity >= 8 ? "Moderate" : "Low",
+         f.kano ? f.kano + " need" : "unmet-need score", Math.min(f.opportunity / 20, 1));
+
+    if (f.roadmap) {
+      fact("Roadmap record",
+           f.roadmap.number ? "#" + f.roadmap.number : f.roadmap.id,
+           f.roadmap.state
+             ? f.roadmap.state + (f.roadmap.milestone ? " \u00b7 " + f.roadmap.milestone
+                                                      : " \u00b7 no milestone")
+             : "");
+    } else {
+      fact("Roadmap record", "none", "nothing in the inspected scope");
+    }
+    card.appendChild(facts);
+
+    var foot = el("div", "foot");
+    var btn = el("button", "btn primary", "Open the evidence");
+    btn.addEventListener("click", function () { openPanel(f, btn); });
+    foot.appendChild(btn);
+    foot.appendChild(el("span", "why", f.explain));
+    if (f.borderline) foot.appendChild(el("span", "chip warn", "borderline"));
+    card.appendChild(foot);
+
+    host.appendChild(card);
+  });
+
+  /* ---- verdict filter chips ---- */
+  var filterHost = document.getElementById("filters");
+  var states = Object.keys(byState);
+  var active = "";
+  function applyFilter() {
+    Array.prototype.forEach.call(document.querySelectorAll(".card"), function (c) {
+      var show = !active || c.getAttribute("data-state") === active;
+      c.classList.toggle("hidden-by-filter", !show);
+    });
+    Array.prototype.forEach.call(filterHost.children, function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-state") === active));
+    });
+  }
+  function filterButton(label, state, count) {
+    var b = el("button", "fbtn", label);
+    b.setAttribute("data-state", state);
+    b.setAttribute("aria-pressed", "false");
+    b.appendChild(el("span", "n", String(count)));
+    b.addEventListener("click", function () {
+      active = (active === state) ? "" : state;
+      applyFilter();
+    });
+    filterHost.appendChild(b);
+  }
+  if (states.length > 1) {
+    filterButton("All", "", D.findings.length);
+    states.forEach(function (s) { filterButton(s, s, byState[s]); });
+    applyFilter();
+  }
+
+  /* ---- staggered reveal: walks the eye down the ranking ---- */
+  var cards = document.querySelectorAll(".card");
+  if (!("IntersectionObserver" in window) || reduced) {
+    Array.prototype.forEach.call(cards, function (c) { c.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e, i) {
+        if (!e.isIntersecting) return;
+        var t = e.target;
+        setTimeout(function () { t.classList.add("in"); }, i * 50);
+        io.unobserve(t);
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+    Array.prototype.forEach.call(cards, function (c) { io.observe(c); });
+  }
+
+  /* ---- method ---- */
+  var method = document.getElementById("method");
+  function detail(summaryText, build) {
+    var d = el("details");
+    d.appendChild(el("summary", null, summaryText));
+    build(d);
+    method.appendChild(d);
+  }
+
+  detail("Is the confidence number a probability?", function (d) {
+    if (D.calibrated) {
+      d.appendChild(el("p", "note",
+        "This run reports cross-fitted calibrated probabilities from " + D.labels +
+        " human labels."));
+    } else {
+      d.appendChild(el("p", "note",
+        "No \u2014 and we do not print one. This run carries " + D.labels +
+        " human labels, so nothing on this page appears as a confidence percentage. " +
+        "Findings are ranked by an evidence score, and each card reports what was " +
+        "actually checked instead."));
+      d.appendChild(el("p", "note",
+        "To make it a probability: label at least 100 need/roadmap pairs blind, then fit " +
+        "cross-fitted Platt scaling. Isotonic is not selected below 1,000 labels. Labels " +
+        "must come from a human who has not seen the verdicts; the pipeline refuses to " +
+        "fabricate them, because a made-up probability is worse than an honest score."));
+    }
+  });
+
+  detail("How a verdict is decided", function (d) {
+    [["Aimed at the wrong thing",
+      "Decided first. Each need is split into two equal-size, non-overlapping word probes " +
+      "\u2014 words unique to the reported symptom, words unique to the job. It fires only " +
+      "when a roadmap record covers most of the symptom words while nothing covers most of " +
+      "the job words."],
+     ["Not on the board",
+      "The closest roadmap record's similarity falls below the configured floor."],
+     ["On the board, parked", "A record matches, but carries low priority signal."]
+    ].forEach(function (row) {
+      var p = el("p", "note");
+      p.appendChild(el("b", null, row[0] + " \u2014 "));
+      p.appendChild(document.createTextNode(row[1]));
+      d.appendChild(p);
+    });
+    d.appendChild(el("p", "note",
+      "Only the ambiguous middle goes to a language model, and it must cite a roadmap ID " +
+      "and an exact quote to be accepted. No model assigns rank or severity."));
+  });
+
+  function table(container, headers, rows) {
+    var wrap = el("div", "scroll"), t = el("table");
+    var thead = el("thead"), hr = el("tr");
+    headers.forEach(function (h, i) { hr.appendChild(el("th", i ? "n" : null, h)); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      r.forEach(function (c, i) { tr.appendChild(el("td", i ? "n" : null, c)); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); container.appendChild(wrap);
+  }
+
+  if (D.stability) {
+    detail("Does each finding survive resampling?", function (d) {
+      d.appendChild(el("p", "note",
+        D.stability.iterations + " subsamples at " + pct(D.stability.fraction) +
+        " of the corpus, without replacement, re-running need inference each time. " +
+        "This is the one measure here that genuinely separates findings, and it uses " +
+        "no human labels."));
+      table(d, ["Finding", "Reappears", "Same signals"],
+        D.findings.filter(function (f) { return f.stability; }).map(function (f) {
+          return [f.title, pct(f.stability.survival), pct(f.stability.jaccard)];
+        }));
+      d.appendChild(el("p", "note",
+        "The columns answer different questions. Reappears asks whether the need is a " +
+        "property of the corpus or of one draw. Same signals asks whether the evidence " +
+        "behind it is the same evidence \u2014 a need can come back every time on a " +
+        "different set of reviews."));
+    });
+  }
+
+  detail("Every candidate need this run produced (" + D.inventory.length + ")", function (d) {
+    d.appendChild(el("p", "note",
+      "Including the ones that did not make the cut. A need below the cut was cut for a " +
+      "recorded reason, not dropped quietly."));
+    table(d, ["Need", "Reads as", "Signals", "In findings"],
+      D.inventory.slice().sort(function (a, b) {
+        return (b.shipped - a.shipped) || (b.cited - a.cited);
+      }).map(function (r) {
+        return [r.title, r.state, num(r.cited), r.shipped ? "yes" : "\u2014"];
+      }));
+  });
+
+  detail("Scope, and what we are not claiming", function (d) {
+    d.appendChild(el("p", "note",
+      "Public GitHub issues are a planning proxy, not proof of intent. Absence from the " +
+      "inspected public scope is reported as \u201cno matching artifact in the inspected " +
+      "public scope\u201d \u2014 never as \u201cthe team ignored this\u201d. Reviews in " +
+      "this corpus are historical; a current roadmap snapshot cannot prove a historical " +
+      "need was ignored today, and no line on this page claims it."));
+    if (D.llm) d.appendChild(el("p", "note",
+      "Language model backend on this run: " + D.llm + "."));
+  });
+
+  document.getElementById("footer").textContent =
+    "Generated from run artifacts" + (D.generated ? " of " + D.generated : "") +
+    ". Every figure resolves to a file in the run directory. Review text is " +
+    "licence-restricted \u2014 cite signal IDs rather than redistributing quotes.";
+})();
+</script>
