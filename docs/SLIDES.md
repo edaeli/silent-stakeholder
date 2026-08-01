@@ -73,9 +73,10 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
-Real run, this pass: `src.ingest` + `src.run analyze --embedding hashing --mode exploratory_snapshot`
-against the actual WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap items)
-independently match `docs/status/BLOCK-C.md` exactly, confirming determinism across two machines.
+Real run, the **full-history packet** (`docs/status/BLOCK-C.md` P0.2): `src.run analyze
+--embedding hashing --mode historical_archive_check --as-of 2026-08-01T00:00:00Z` over
+**2,974 signals x 9,206 roadmap items — every open AND closed issue**, 14,126 PRs dropped.
+Open-only scope could never answer "maybe they fixed it in a closed issue"; this scope can.
 Output stays local and uncommitted (`CLAUDE.md` data boundary); the table below is aggregate facts
 and public roadmap text only, never a raw review quote.
 
@@ -84,20 +85,24 @@ and public roadmap text only, never a raw review quote.
 | Rank | Verdict | Need | Closest public roadmap match |
 |---|---|---|---|
 | 1 | IGNORED | Dependable account and self-hosted access | #17771 "Site Picker screen duplicated instance in back stack" (open, `[Pri] Low`) |
-| 2 | IGNORED | Lossless drafting and publishing | #23095 "Jetpack Android app cannot upload media or display Media Library..." (open, no milestone) |
-| 3 | UNDER-PRIORITIZED | Recoverable media uploads | #13906 "Slow thumbnail loading time when selecting media..." (open, no milestone, >1yr) |
-| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | #16999 "History: Initial revision is not recorded" (open, `[Pri] Medium`) |
-| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #10141 "Remote Preview operation and Progress Dialog management" (open, no milestone, >1yr) |
+| 2 | **MISUNDERSTOOD** | Lossless drafting and publishing | **#3913 "Can't schedule a saved draft" (closed)** — covers the symptom, misses the job |
+| 3 | UNDER-PRIORITIZED | Recoverable media uploads | #5265 "FluxC - Media - Failed uploads ... stay UPLOADING" (**closed**; low tier from ingest metadata) |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | #7382 "Post list: Error when coming back from empty Editor" (**closed**; low tier from ingest metadata) |
+| 5 | IGNORED | Unambiguous multi-site management | #62 "Add the ability to search Posts and Pages" (closed, explicit high-priority label; ambiguous band -> midpoint rule) |
 
 **Why #1:** highest opportunity score of the five (13.28) with no material public coverage — closest
 match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume story.
 
-> **On rows 4 and 5 — disclose this before you are asked.** #16999 carries an explicit `[Pri] Medium`
-> label, yet we report it as the match for an UNDER-PRIORITIZED verdict. Our priority parser does not
-> read bracketed labels (`has_explicit_priority: false` in the artifact), so the tier was derived from
-> "no milestone" and "open > 1 year" instead. Tracked in
-> `docs/contracts/REQ-main-6-bracketed-priority-labels.md`. The verdict may still be right, but the
-> label is evidence against it and we show it rather than dropping the column.
+> **Rank 2 is the finding to lead with.** The roadmap *did* touch this area — and closed it.
+> #3913 covers 2 of 3 terms distinctive to the reported **symptom** (68% of IDF mass: `save`,
+> `chang`) while **no candidate in all 9,206 items** covers a majority of the **job**'s terms
+> (best 18%; missing `preserve`, `transition`). Same measure, same 50% cutoff on both sides,
+> margin 49% over the 10% floor. That is the definition of MISUNDERSTOOD, decided by the
+> deterministic gate on the biggest scope we have — not by a model, not on the demo fixture.
+>
+> **Rows 3 and 4 — disclose before asked.** Their closest artifacts are **closed**; the low tier
+> comes from ingest priority metadata. Say it as: "the symptom area was worked and closed;
+> current reviews still show the friction." Both surfaces print the match state.
 
 **Ranking is decomposable — open it if asked.** Rank score is `evidence × priority`, both recorded
 per gap, so any ordering opens into arithmetic in the app's *Why this rank* tab rather than being
@@ -107,22 +112,23 @@ when the two disagree — competitors that let a model assign rank have nothing 
 
 > ### 📌 Every number below resolves from the **pinned release packet**
 >
-> `docs/status/BLOCK-C.md` P0.1, pinned by the lead: `HashingEmbedder`, LLM **disabled**,
-> `data/processed/wordpress-open`, `--as-of 2026-08-01T00:00:00Z`.
-> **5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED / 0 MISUNDERSTOOD · uncalibrated.**
-> Independently reproduced by block-d at `149ee85` — exact match.
+> `docs/status/BLOCK-C.md` **P0.2**, pinned by the lead: `HashingEmbedder`, LLM **disabled**,
+> `data/processed/wordpress-all-reprocessed-20260801` (hashes in the pin table),
+> `--mode historical_archive_check --as-of 2026-08-01T00:00:00Z`.
+> **5 gaps · 2 IGNORED / 1 MISUNDERSTOOD / 2 UNDER-PRIORITIZED · 795/795 quotes verified ·
+> uncalibrated.** The open-only P0.1 packet (2/3/0) remains quotable **only** as the
+> open-scope sensitivity companion.
 >
 > No slide or defense line may quote a count or verdict from any other run. The earlier
 > **6-gap 3/3/0** shape predates the REQ-E-03/E-08 fixes and the junk-need kill: **do not quote it.**
 > The rejected LLM-run verdicts and the old 34-need figures are not release facts.
 
-**Full verdict split (5 needs):** 2 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
-`docs/status/BLOCK-C.md`'s pool-10 measurement independently. The closest gap to MISUNDERSTOOD
-("Dependable account…") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
-50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
-not a near-miss. Full pool-sensitivity table in §5.
+**Full verdict split (5 needs):** 2 IGNORED / **1 MISUNDERSTOOD** / 2 UNDER-PRIORITIZED — all
+three verdict types on the shipped run. On the open-only companion the same need reads IGNORED
+(0 MISUNDERSTOOD), which is itself the point: closing the symptom without the job is invisible
+until the closed history is in scope. Full pool-sensitivity table in §5.
 
-**Real, verified MISUNDERSTOOD illustration (demo corpus):** block-d's `src.run analyze` run over
+**Second MISUNDERSTOOD illustration (demo corpus, keep as backup):** block-d's `src.run analyze` run over
 synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict — "Recoverable media uploads"
 matched to a roadmap item that only warns about a failed upload (100% symptom-term coverage, 0%
 job-term coverage, both measured the same way). Hand-checked and agreed with in

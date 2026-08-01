@@ -162,6 +162,7 @@ def build_payload(artifacts: Path) -> dict[str, Any]:
                 "explain": explain,
                 "verified": len(proof),
                 "cited": len(cited),
+                "whyRank": str(first(gap, "why_rank", default="") or ""),
                 "opportunity": float(first(gap, "opportunity_score", default=0.0)),
                 "kano": str(first(gap, "kano_class", default="") or ""),
                 "roadmap": (
@@ -787,6 +788,10 @@ footer { margin-top: var(--sp-7); border-top: 1px solid var(--line-soft);
     cols.appendChild(left);
 
     var right = el("div");
+    if (f.whyRank) {
+      right.appendChild(el("p", "h4", "Why this rank"));
+      right.appendChild(el("p", "note", f.whyRank));
+    }
     right.appendChild(el("p", "h4", "What would change our mind"));
     if (f.weakest) {
       right.appendChild(el("p", "note", f.weakest.factor + " \\u2014 " + f.weakest.why));

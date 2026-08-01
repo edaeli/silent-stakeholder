@@ -251,7 +251,19 @@ _FRAMING_TOKEN_RE = re.compile(r"[a-z][a-z0-9'-]+")
 # "every", "always", "never", "again" -- negation and repetition words carry
 # real framing signal in user needs.
 _FRAMING_STOPWORDS = frozenset(
-    ["a", "about", "above", "after", "all", "also", "am", "an", "and", "any", "are", "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but", "by", "could", "did", "do", "does", "doing", "down", "during", "each", "few", "for", "from", "further", "get", "gets", "had", "has", "have", "having", "he", "her", "here", "hers", "him", "his", "how", "i", "if", "in", "into", "is", "it", "its", "just", "me", "more", "most", "my", "no", "nor", "not", "now", "of", "off", "on", "once", "only", "or", "other", "our", "out", "over", "own", "same", "she", "should", "so", "some", "such", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this", "those", "through", "to", "too", "under", "until", "up", "very", "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will", "with", "would", "you", "your", "yours"]
+    [
+        "a", "about", "above", "after", "all", "also", "am", "an", "and", "any", "are",
+        "as", "at", "be", "because", "been", "before", "being", "below", "between", "both",
+        "but", "by", "could", "did", "do", "does", "doing", "down", "during", "each", "few",
+        "for", "from", "further", "get", "gets", "had", "has", "have", "having", "he",
+        "her", "here", "hers", "him", "his", "how", "i", "if", "in", "into", "is", "it",
+        "its", "just", "me", "more", "most", "my", "no", "nor", "not", "now", "of", "off",
+        "on", "once", "only", "or", "other", "our", "out", "over", "own", "same", "she",
+        "should", "so", "some", "such", "than", "that", "the", "their", "them", "then",
+        "there", "these", "they", "this", "those", "through", "to", "too", "under", "until",
+        "up", "very", "was", "we", "were", "what", "when", "where", "which", "while", "who",
+        "whom", "why", "will", "with", "would", "you", "your", "yours"
+    ]
 )
 
 # REQ-E-08: the list above covers the common prepositions but missed a long
@@ -291,7 +303,12 @@ _CLOSED_CLASS_STOPWORDS = frozenset(
 # Tokens the need templates inject into nearly every symptom/jtbd string.
 # Left in place they would dominate probes by accident of phrasing.
 _TEMPLATE_TOKENS = frozenset(
-    ["app", "application", "apps", "feature", "features", "hypothesis", "issue", "issues", "need", "needed", "needs", "problem", "problems", "product", "report", "reported", "reports", "reliable", "reliably", "use", "used", "user", "users", "uses", "using", "want", "wanted", "wants"]
+    [
+        "app", "application", "apps", "feature", "features", "hypothesis", "issue",
+        "issues", "need", "needed", "needs", "problem", "problems", "product", "report",
+        "reported", "reports", "reliable", "reliably", "use", "used", "user", "users",
+        "uses", "using", "want", "wanted", "wants"
+    ]
 )
 
 # Longest-first; a suffix is stripped only when at least four characters
@@ -525,10 +542,8 @@ def evaluate_framing(
     # makes the negative claim checkable from the output instead of requiring a
     # by-hand audit. One extra pass over an already-built term-set list.
     corpus_job_cov, corpus_job_matched, corpus_job_index = 0.0, [], None
-    for index in range(len(roadmap_term_sets)):
-        coverage, matched = term_coverage(
-            job_probe, roadmap_term_sets[index], df=df, total=total
-        )
+    for index, term_set in enumerate(roadmap_term_sets):
+        coverage, matched = term_coverage(job_probe, term_set, df=df, total=total)
         if coverage > corpus_job_cov:
             corpus_job_cov, corpus_job_matched, corpus_job_index = coverage, matched, index
     result["job_coverage_corpus"] = round(corpus_job_cov, 6)

@@ -81,7 +81,7 @@ def test_verify_gaps_canonicalizes_fuzzy_quote_and_can_only_be_downgraded():
     }
 
     class Skeptic:
-        def critique(self, **kwargs):
+        def critique(self, **_kwargs):
             return {
                 "verdict": "WEAK",
                 "rationale": "The roadmap evidence addresses only one failure mode.",
@@ -102,4 +102,3 @@ def test_verify_gaps_canonicalizes_fuzzy_quote_and_can_only_be_downgraded():
     canonical = verified[0]["evidence"]["quotes"][0]
     assert canonical["span"] in SIGNALS[0]["text"]
     assert canonical["start"] is not None
-

@@ -230,7 +230,7 @@ def test_merger_reusing_a_need_in_two_groups_is_rejected():
 
 def test_fabricating_merger_cannot_inject_evidence_into_the_output():
     class FabricatingMerger:
-        def propose_groups(self, *, needs, allowed_need_ids, temperature):
+        def propose_groups(self, *, needs, allowed_need_ids, temperature):  # pylint: disable=unused-argument
             return {
                 "groups": [
                     {

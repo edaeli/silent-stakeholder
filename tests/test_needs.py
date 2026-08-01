@@ -63,7 +63,7 @@ def test_infer_needs_is_stable_grounded_and_second_order():
 
 def test_hallucinated_extractor_ids_are_rejected_and_offline_fallback_is_used():
     class BadExtractor:
-        def extract(self, **kwargs):
+        def extract(self, **_kwargs):
             return {
                 "latent_need": "Reliable export",
                 "jtbd_statement": "When exporting, save reliably.",
@@ -95,4 +95,3 @@ def test_odi_opportunity_formula():
     assert opportunity_score(8, 3) == 13
     assert opportunity_score(8, 9) == 8
     assert opportunity_score(99, -3) == 20
-
