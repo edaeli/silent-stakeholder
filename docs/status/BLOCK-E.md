@@ -77,6 +77,44 @@ for two people.
 
 # Detailed log below (newest first)
 
+## 📊 Bootstrap cluster stability added — and it disagrees with our lineup
+
+40 subsamples at 80%, real `infer_needs`, embeddings memoised. The first
+label-free measure in this project that **actually discriminates**: it spans
+**0.28–1.00**, where four of eight confidence features are flat constants.
+`docs/CLUSTER_STABILITY.md`.
+
+| need | survival | jaccard |
+|---|---|---|
+| Dependable account · **Lossless drafting** · Recoverable media · Unambiguous multi-site | **100%** | 0.18–0.39 |
+| Responsive, crash-free | 95% | 0.23 |
+| **Actionable engagement notifications** | **28%** | 0.03 |
+| *(not shipped)* **Flexible mobile formatting** | **55%** | — |
+
+**1. The headline gap survived all 40 resamples.** Together with the four
+red-team attacks it is now the most stress-tested claim we have.
+
+**2. ⚠️ A shipped need is mostly noise, and an unshipped one beats it.**
+*"Actionable engagement notifications"* survives 28% with Jaccard 0.03 — when it
+reappears it is built from different signals. Meanwhile *"Flexible mobile
+formatting"*, which this config does **not** ship, appears in **55%**. That
+independently confirms `RECALL_AUDIT.md` by a completely different route — there
+it was 48 uncited reviews and a hashing-run need; here it emerges unprompted from
+resampling. Recommend dropping the 28% need from the presented set; it is rank
+#6 of 6, so it costs nothing.
+
+**3. Membership churns — "398 signals" is soft.** Jaccard 0.18–0.39 against a
+~0.80 ceiling at this subsample fraction. Mechanism is visible in the artifact:
+`merged_need_count: 10` with `max_signals_per_cluster: 40`, so the 398 are ten
+merged clusters and *which* ones merge is sample-sensitive. **Say "roughly 400
+reviews".** The 398 quotes are individually verified — that part is exact — but a
+different draw gives a different set.
+
+**Ask for the lead:** add survival as a shipped confidence feature. Label-free,
+varies 0.28–1.00 across needs — more than any current feature — and answers a
+question judges actually ask. `src/confidence.py`, so raised not made.
+
+
 ## 🧮 Label-free significance test — the coverage arithmetic cannot certify the verdict
 
 Asked whether "accuracy" depends only on Gemini. It doesn't — the verdict is a

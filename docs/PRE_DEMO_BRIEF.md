@@ -83,9 +83,11 @@ one.)* Random **disjoint** subsets score **0.993**; individual reviews 0.573.
 Averaging short text collapses everything toward the mean, so every real pair is
 *below* the random floor — more separated than chance.
 
-**"You missed formatting/layout."** Yes — 48 uncited reviews cluster on it. Our
-hashing config surfaces it; the stronger embedder we're showing surfaces two
-different needs instead. We know where it sits and can show the reviews.
+**"You missed formatting/layout."** Yes, and we can quantify it: 48 uncited
+reviews cluster on it, our hashing config surfaces it as a need, and it emerges
+unprompted in **55% of resamples** — **more often than one need we do ship**
+(*"Actionable engagement notifications"*, 28%). Two independent methods, same
+conclusion. We know exactly where it sits.
 
 **"Your top need cites 13% of the corpus."** The core draft/publish vocabulary is
 in ~237 of the 398. Say that, don't defend all 398 equally.
@@ -104,6 +106,13 @@ closed 'failed to reproduce' the same day #10292 was filed."* Full test:
 
 **"What did you miss?"** 64.3% of the friction population is cited, and **83% of
 what isn't belongs to themes already in the top five.**
+
+**"How do you know these needs are real and not artifacts of your sample?"**
+*(Strongest new answer you have.)* Resampled the corpus 40 times at 80%. The
+headline gap reappeared in **all 40**. Two caveats to volunteer: *"Actionable
+engagement notifications"* survives only **28%** — treat it as noise, not a
+finding — and membership churns, so say **"roughly 400 reviews"**, not "398".
+`docs/CLUSTER_STABILITY.md`.
 
 **"Isn't your need-naming hardcoded to WordPress?"** Only the *offline* fallback
 is. The model path sends the cluster's own text plus cluster-derived aspects —
