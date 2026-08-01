@@ -77,6 +77,34 @@ for two people.
 
 # Detailed log below (newest first)
 
+## 🔁 Rebuilt the labelling worklist — v1 was a bad set, and I caught it by using it
+
+Started labelling and stopped three rows in. **v1 sampled distractors uniformly
+from all 774 roadmap items**, so nearly every one was trivially `none` — six real
+matches and twenty-four gimmes. That is precisely what `labeling-protocol` warns
+against: a set of obvious rows teaches nothing about the ambiguous middle, which
+is the only region where labels carry information.
+
+**v2 draws distractors from cosine ranks 2–50** using the pipeline's own text
+builders and embedder. Cosine spread **0.548–0.749, median 0.622** (v1: near
+zero). The model's real match is now camouflaged among plausible near-misses.
+
+Also regenerated against `out/wp-current` — the previous worklist had **0 of 6
+need IDs matching the current run**, the exact per-run-ID trap documented in
+`LABEL_PIPELINE_CONTRACT.md`. Labelling it would have bound to nothing.
+
+**The answer key now writes outside the repository.** The stale v1 key is still
+committed at `eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` and is now both a
+contamination hazard *and* wrong — it answers a worklist that no longer exists.
+Not deleted; that is the owner's call.
+
+**Note on who can label what.** The repo owner is contaminated for all three
+MISUNDERSTOOD rows and for the six matched worklist pairs — I discussed every one
+of them in conversation before any labelling started. That sheet needs a teammate
+who has not read this analysis. Block-e declined to fill reviewer fields at all:
+the rehearsal was practice, but a label file asserts a human judged it.
+
+
 ## 🔎 Verification sweep (#9, #10) — three passes, one real demo-killer
 
 Asked whether there are a lot of problems. Went and checked rather than guessed.
