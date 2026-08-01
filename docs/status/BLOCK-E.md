@@ -4,6 +4,26 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## 📄 `docs/PRE_DEMO_BRIEF.md` — one page, read that instead
+
+Honest assessment: `docs/` now holds 28 files and 11 `REQ-E` contracts, a lot of
+it mine from today. Nobody is reading eight audit documents at 11:30, so another
+audit is now worth less than making the existing ones usable.
+
+Consolidated everything into **one page**: the single blocking decision (with a
+recommendation — `sentence-transformers`, and why), the pin-and-launch command,
+the headline gap and how to open it, the four attacks it survived, five hostile
+questions with one-line answers, an explicit **do-not** list, and an owners table
+for what is still open. Depth links at the bottom for anything that goes deeper.
+
+Also appended **ready-to-paste §4 text** to `REQ-E-02`, since block-d has been
+quiet and the deck still shows the stale hashing run. It is now a copy-paste
+rather than a task — with a warning not to paste it if the lead picks a different
+configuration.
+
+Nothing new upstream this pass; `REQ-E-05`, `E-06` and `E-11` are all still
+untouched.
+
 ## 🔍 Recall audit — the half of the rubric nobody had measured (`docs/RECALL_AUDIT.md`)
 
 Every audit so far was precision-side. Nobody had asked *what did we miss*, and
