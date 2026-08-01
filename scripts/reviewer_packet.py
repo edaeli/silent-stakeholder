@@ -27,13 +27,21 @@ FORBIDDEN_KEYS = {
     "review_text", "signals",
 }
 FORBIDDEN_KEY_PARTS = {"signal", "quote", "evidence", "raw_review", "confidence", "similarity"}
-PAIR_KEYS = {
+V1_TOP_KEYS = {"schema_version", "instructions", "pairs"}
+V2_TOP_KEYS = {"schema_version", "instructions", "distractor_policy", "run", "pairs"}
+V1_PAIR_KEYS = {
     "pair_id", "need_id", "latent_need", "jtbd", "symptom", "roadmap_id",
     "roadmap_title", "roadmap_body", "roadmap_labels", "roadmap_milestone",
     "roadmap_priority", "reviewer1", "reviewer2", "adjudicated_verdict",
     "adjudicated_notes",
 }
-REVIEW_KEYS = {"need_supported", "public_artifact_match", "public_claim_defensible", "verdict", "notes"}
+V2_PAIR_KEYS = {
+    "pair_id", "need_id", "latent_need", "jtbd", "symptom", "roadmap_id",
+    "roadmap_title", "roadmap_body", "roadmap_priority", "roadmap_milestone",
+    "reviewer1", "reviewer2", "adjudicated_verdict", "adjudicated_notes",
+}
+V1_REVIEW_KEYS = {"need_supported", "public_artifact_match", "public_claim_defensible", "verdict", "notes"}
+V2_REVIEW_KEYS = {"coverage", "verdict", "notes"}
 LABEL_KEYS = {
     "gap_id", "need_id", "roadmap_id", "need_supported", "public_artifact_match",
     "public_claim_defensible", "verdict", "adjudicated", "notes",
@@ -46,6 +54,15 @@ PROTECTED_NAMES = {
 
 class PacketError(Exception):
     pass
+
+
+def _warn_v2_calibration_limit() -> None:
+    print(
+        "WARNING: WORKLIST SCHEMA 2.0 DOES NOT COLLECT need_supported OR "
+        "public_claim_defensible; THIS PACKET ALONE CANNOT SUBSTANTIATE "
+        "CALIBRATION READINESS, REGARDLESS OF LABEL COUNT.",
+        file=sys.stderr,
+    )
 
 
 def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -112,16 +129,29 @@ def _check_forbidden(value: Any, location: str = "$") -> None:
             _check_forbidden(item, f"{location}[{index}]")
 
 
-def validate_worklist(doc: Any, *, require_blank: bool) -> list[dict[str, Any]]:
-    if not isinstance(doc, dict) or set(doc) != {"schema_version", "instructions", "pairs"}:
-        raise PacketError("worklist must contain only schema_version, instructions, and pairs")
-    if doc["schema_version"] != "1.0" or not isinstance(doc["pairs"], list) or not doc["pairs"]:
-        raise PacketError("worklist schema_version must be 1.0 and pairs must be non-empty")
+def validate_worklist(doc: Any, *, require_blank: bool) -> tuple[str, list[dict[str, Any]]]:
+    if not isinstance(doc, dict):
+        raise PacketError("worklist must be an object")
+    schema = doc.get("schema_version")
+    if schema == "1.0":
+        top_keys = V1_TOP_KEYS
+        pair_keys = V1_PAIR_KEYS
+        review_keys = V1_REVIEW_KEYS
+    elif schema == "2.0":
+        top_keys = V2_TOP_KEYS
+        pair_keys = V2_PAIR_KEYS
+        review_keys = V2_REVIEW_KEYS
+    else:
+        raise PacketError("worklist schema_version must be 1.0 or 2.0")
+    if set(doc) != top_keys:
+        raise PacketError(f"worklist schema {schema} has missing or unexpected top-level fields")
+    if not isinstance(doc["pairs"], list) or not doc["pairs"]:
+        raise PacketError("worklist pairs must be a non-empty list")
     seen_pair_ids: set[str] = set()
     seen_pairs: set[tuple[str, str]] = set()
     for index, pair in enumerate(doc["pairs"]):
         where = f"pairs[{index}]"
-        if not isinstance(pair, dict) or set(pair) != PAIR_KEYS:
+        if not isinstance(pair, dict) or set(pair) != pair_keys:
             raise PacketError(f"{where} has missing or unexpected fields")
         identity = (str(pair["pair_id"]), str(pair["need_id"]), str(pair["roadmap_id"]))
         if not re.fullmatch(r"P\d+", identity[0]) or not re.fullmatch(r"N\w+", identity[1]) or not re.fullmatch(r"R\w+", identity[2]):
@@ -135,20 +165,25 @@ def validate_worklist(doc: Any, *, require_blank: bool) -> list[dict[str, Any]]:
         seen_pairs.add(pair_key)
         for reviewer in ("reviewer1", "reviewer2"):
             row = pair[reviewer]
-            if not isinstance(row, dict) or set(row) != REVIEW_KEYS:
+            if not isinstance(row, dict) or set(row) != review_keys:
                 raise PacketError(f"{where}.{reviewer} has missing or unexpected fields")
             if require_blank and any(value not in (None, "") for value in row.values()):
                 raise PacketError(f"{where}.{reviewer} is pre-filled; export requires a blind sheet")
-            if any(row[field] is not None and type(row[field]) is not bool for field in ("need_supported", "public_claim_defensible")):
-                raise PacketError(f"{where}.{reviewer} has an invalid boolean")
-            if row["public_artifact_match"] not in MATCHES | {None} or row["verdict"] not in VERDICTS | {None} or not isinstance(row["notes"], str):
-                raise PacketError(f"{where}.{reviewer} has an invalid enum or notes value")
+            if schema == "1.0":
+                if any(row[field] is not None and type(row[field]) is not bool for field in ("need_supported", "public_claim_defensible")):
+                    raise PacketError(f"{where}.{reviewer} has an invalid boolean")
+                if row["public_artifact_match"] not in MATCHES | {None}:
+                    raise PacketError(f"{where}.{reviewer} has an invalid public_artifact_match")
+            elif row["coverage"] not in MATCHES | {None}:
+                raise PacketError(f"{where}.{reviewer} has an invalid coverage")
+            if row["verdict"] not in VERDICTS | {None} or not isinstance(row["notes"], str):
+                raise PacketError(f"{where}.{reviewer} has an invalid verdict or notes value")
         if pair["adjudicated_verdict"] not in VERDICTS | {None} or not isinstance(pair["adjudicated_notes"], str):
             raise PacketError(f"{where} has an invalid adjudication value")
         if require_blank and any(pair[key] not in (None, "") for key in ("adjudicated_verdict", "adjudicated_notes")):
             raise PacketError(f"{where} contains pre-filled adjudication")
     _check_forbidden(doc)
-    return doc["pairs"]
+    return schema, doc["pairs"]
 
 
 def _validate_blind(value: Any, *, require_blank: bool, location: str = "$") -> None:
@@ -403,9 +438,9 @@ def worklist_binding(
             "roadmap_priority": _roadmap_priority(item),
         }
         for field, expected in expected_roadmap.items():
-            if pair[field] != expected:
+            if field in pair and pair[field] != expected:
                 raise PacketError(f"worklist {roadmap_id} field {field} drifted from roadmap.json")
-        if len(embedded_body) > 400 or body[: len(embedded_body)] != embedded_body:
+        if embedded_body != body[:400]:
             raise PacketError(f"worklist {roadmap_id} roadmap_body drifted from roadmap.json")
     worklist_pairs = {(str(pair["need_id"]), str(pair["roadmap_id"])) for pair in pairs}
     matched = worklist_pairs & gap_pairs
@@ -418,7 +453,7 @@ def command_export(args: argparse.Namespace) -> int:
     gaps_path, needs_path, roadmap_path, manifest_path = _run_paths(args)
     worklist, blind = load_json(args.worklist), load_json(args.blind)
     _reject_protected_path(args.instructions)
-    pairs = validate_worklist(worklist, require_blank=True)
+    schema, pairs = validate_worklist(worklist, require_blank=True)
     _check_forbidden(blind)
     _validate_blind(blind, require_blank=True)
     gaps = artifact_rows(gaps_path, "gaps")
@@ -448,6 +483,8 @@ def command_export(args: argparse.Namespace) -> int:
         f"exported blind reviewer packet to {destination}; "
         f"worklist matched={len(matched_pairs)} unmatched={unmatched}"
     )
+    if schema == "2.0":
+        _warn_v2_calibration_limit()
     return 0
 
 
@@ -460,7 +497,7 @@ def command_validate(args: argparse.Namespace) -> int:
         raise PacketError("returned packet must contain exactly the four exported files")
     returned_worklist = load_json(packet / "labeling_worklist.json")
     returned_blind = load_json(packet / "misunderstood_adjudication_blind.json")
-    validate_worklist(returned_worklist, require_blank=False)
+    schema, _ = validate_worklist(returned_worklist, require_blank=False)
     _check_forbidden(returned_blind)
     _validate_blind(returned_blind, require_blank=False)
     blind_total, blind_ready, blind_adjudicated = blind_counts(returned_blind)
@@ -526,7 +563,9 @@ def command_validate(args: argparse.Namespace) -> int:
     unexpected_pairs = seen - expected_pairs if not mismatches else set()
     protocol_errors: list[str] = []
     decision_fields = (
-        "need_supported", "public_artifact_match", "public_claim_defensible", "verdict"
+        ("need_supported", "public_artifact_match", "public_claim_defensible", "verdict")
+        if schema == "1.0"
+        else ("coverage", "verdict")
     )
     for pair in sorted(expected_pairs | seen):
         worklist_row = packet_pairs.get(pair)
@@ -548,6 +587,18 @@ def command_validate(args: argparse.Namespace) -> int:
             protocol_errors.append(
                 f"{pair} label verdict {label['verdict']} != {adjudicated_verdict}"
             )
+        if schema == "2.0" and label is not None:
+            coverage1 = worklist_row["reviewer1"]["coverage"]
+            coverage2 = worklist_row["reviewer2"]["coverage"]
+            if (
+                coverage1 is not None
+                and coverage1 == coverage2
+                and label["public_artifact_match"] != coverage1
+            ):
+                protocol_errors.append(
+                    f"{pair} label public_artifact_match "
+                    f"{label['public_artifact_match']} != agreed reviewer coverage {coverage1}"
+                )
     print(
         f"labels={len(labels)} expected={len(expected_pairs)} "
         f"expected_covered={len(expected_pairs & matched_pairs)} "
@@ -560,17 +611,20 @@ def command_validate(args: argparse.Namespace) -> int:
         for pair, row in labels_by_pair.items()
         if pair in matched_pairs
     }
-    if len(matched_pairs) < 100:
-        print(
-            f"WARNING: calibration is not ready: {len(matched_pairs)} matched labels < 100",
-            file=sys.stderr,
-        )
-    if len(outcomes) < 2:
-        print(
-            "WARNING: calibration is not ready: matched labels do not contain both "
-            "public_claim_defensible outcomes",
-            file=sys.stderr,
-        )
+    if schema == "2.0":
+        _warn_v2_calibration_limit()
+    else:
+        if len(matched_pairs) < 100:
+            print(
+                f"WARNING: calibration is not ready: {len(matched_pairs)} matched labels < 100",
+                file=sys.stderr,
+            )
+        if len(outcomes) < 2:
+            print(
+                "WARNING: calibration is not ready: matched labels do not contain both "
+                "public_claim_defensible outcomes",
+                file=sys.stderr,
+            )
     if args.salvage_report:
         current_titles: dict[tuple[str, str], list[str]] = {}
         for gap in gaps:

@@ -152,3 +152,18 @@ python scripts/audit_ingest.py data/processed/wordpress-all-20260801 `
 - Process gate remains external: `.githooks/pre-commit` is tracked as `100644`
   and this clone has no `core.hooksPath`, so the integration lead must apply
   REQ-A-05 before claiming automatic ownership/protected-data enforcement.
+- Safely resynced after the next shared-main pin (`origin/main ee9cb58`; local
+  merge `f4bc0b8`). Main changed the worklist to schema 2.0, so the reviewer
+  tool now validates both the exact v1 and v2 shapes. The independent v1/v2
+  matrix passes export, complete return, partial-return refusal, and v2 agreed-
+  coverage drift refusal; v2 emits a prominent warning that it does not collect
+  the calibrator's `public_claim_defensible` target.
+- Added `REQ-A-06` after reconciling the new worklist with the release pin. The
+  file declares `out/wp-current` and sentence-transformers need IDs, while the
+  canonical release is hashing/LLM-disabled at `714db83` or later. Its human
+  instructions also still describe v1 fields. It must be regenerated from the
+  exact pinned run and its intended agreement-versus-calibration schema must be
+  made consistent before human work begins. The stale committed answer key was
+  neither opened nor copied.
+- Post-merge verification remains green: 196 passed, three expected UI xfails,
+  Ruff and `compileall` clean, and the authenticated all-state comparison PASS.
