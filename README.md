@@ -326,9 +326,10 @@ Findings from the 2026-07-31 audits (`release-evidence` returned BLOCKED, `artif
 returned NO-GO). Evidence integrity, calibration language, UI visibility, reproducibility and data
 protection all passed.
 
-Every item below was **re-checked individually on 2026-08-01** against the canonical packet
-(`run_manifest.generated_at 2026-07-31T22:59:51Z`; 5 gaps, 2 IGNORED / 3 UNDER-PRIORITIZED /
-0 MISUNDERSTOOD). Neither gate has been re-run since the audit, so this is a set of point checks,
+Every item below was **re-checked individually on 2026-08-01** against the then-canonical
+open-scope packet (`run_manifest.generated_at 2026-07-31T22:59:51Z`; 5 gaps, 2/3/0). The pin has
+since moved to the **full-history P0.2 packet** (2,974 signals x 9,206 open+closed roadmap items;
+5 gaps · 2 IGNORED / 1 MISUNDERSTOOD / 2 UNDER-PRIORITIZED; hashes in `docs/status/BLOCK-C.md`). Neither gate has been re-run since the audit, so this is a set of point checks,
 not a fresh PASS — treat the gates as still BLOCKED / NO-GO until they are actually re-run.
 
 ### Still open

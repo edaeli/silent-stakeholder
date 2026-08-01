@@ -574,7 +574,8 @@ def test_subsamples_never_duplicate_a_signal() -> None:
 
 def test_stability_rejects_arguments_that_would_produce_a_meaningless_number() -> None:
     signals = _stability_signals(5)
-    infer = lambda rows: [_stability_need("n", [str(r["id"]) for r in rows])]  # noqa: E731
+    def infer(rows):
+        return [_stability_need("n", [str(r["id"]) for r in rows])]
 
     with pytest.raises(ValueError):
         bootstrap_stability(signals, infer, iterations=0)
@@ -591,6 +592,9 @@ def test_stability_never_presents_itself_as_a_probability() -> None:
 
     signals = _stability_signals(20)
     report = bootstrap_stability(
-        signals, lambda rows: [_stability_need("n", [str(r["id"]) for r in rows])], iterations=4, seed=2
+        signals,
+        lambda rows: [_stability_need("n", [str(r["id"]) for r in rows])],
+        iterations=4,
+        seed=2,
     )
     assert "not a calibrated probability" in report["note"]

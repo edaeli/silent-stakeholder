@@ -376,7 +376,9 @@ def _calibration_labels(
             f"found {len(scores)}"
         )
     if len(set(outcomes)) < 2:
-        raise PipelineError("calibration labels must contain both defensible and non-defensible gaps")
+        raise PipelineError(
+            "calibration labels must contain both defensible and non-defensible gaps"
+        )
     return scores, outcomes, matched_ids
 
 
@@ -714,7 +716,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     doctor_parser.add_argument("--live", action="store_true")
 
-    analyze_parser = subparsers.add_parser("analyze", help="run all analytical stages from cached inputs")
+    analyze_parser = subparsers.add_parser(
+        "analyze", help="run all analytical stages from cached inputs"
+    )
     analyze_parser.add_argument("--input-dir", type=Path, default=ROOT / "out")
     analyze_parser.add_argument("--out-dir", type=Path, default=ROOT / "out")
     analyze_parser.add_argument(
@@ -722,7 +726,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("hashing", "auto", "sentence-transformers"),
         default="hashing",
     )
-    analyze_parser.add_argument("--llm", action="store_true", help="enable configured Gemini inference")
+    analyze_parser.add_argument(
+        "--llm", action="store_true", help="enable configured Gemini inference"
+    )
     analyze_parser.add_argument("--labels", type=Path)
     analyze_parser.add_argument("--min-calibration-labels", type=int, default=100)
     analyze_parser.add_argument("--top-k", type=int, choices=range(3, 6), default=5)
@@ -787,7 +793,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(manifest["calibration"].get("status", "calibrated"))
         return 0
     except (PipelineError, ArtifactIOError, LLMError, OSError, ValueError) as exc:
-        parser.exit(2, f"pipeline error: {exc}\n")
+        sys.stderr.write(f"pipeline error: {exc}\n")
+        return 2
 
 
 if __name__ == "__main__":

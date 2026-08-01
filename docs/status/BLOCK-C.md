@@ -1,6 +1,51 @@
 # BLOCK C — status (lead)
 
-## 📌 P0.1 DECISION — the canonical release packet (pinned by the lead)
+## 📌 P0.2 RE-PIN — full-history packet (pinned by the lead, 2026-08-01, final)
+
+The open-only scope was the packet's weakest point: a judge asks "maybe they
+fixed it in a closed issue," and open-only data cannot answer. Block-a's
+all-state ingest can. Same reviews, same code, same thresholds — the roadmap
+side grows from 774 open items to **9,206** (774 open + 8,432 closed, 14,126
+PRs dropped), and the packet becomes:
+
+| Field | Pinned value |
+|---|---|
+| Input | `data/processed/wordpress-all-reprocessed-20260801` — 2,974 signals × **9,206** roadmap items, `state_scope: all` |
+| `signals_sha256` | `9bbc1301543a580c853aad04ef5f3ce772d4277f7f5d5a1034536ae896f6d9f6` *(identical to P0.1 — same reviews)* |
+| `roadmap_sha256` | `e6e5a52e1a99f69e04804ffa8371f6e9c5b8b9fd8cf6e8936386fcc91e278299` |
+| Provenance | snapshot retrieved 2026-07-31T22:31Z, reprocessed 22:36Z with the REQ-main-6 parser (1,660 priorities parsed) |
+| Command | `analyze --embedding hashing --mode historical_archive_check --as-of 2026-08-01T00:00:00Z` (LLM disabled) |
+| **Result shape** | **5 gaps · 2 IGNORED / 1 MISUNDERSTOOD / 2 UNDER-PRIORITIZED · 795/795 quotes verified · uncalibrated** |
+
+**The headline gap now fires MISUNDERSTOOD on real data.** With closed issues
+in scope, rank 2 — *Lossless drafting and publishing*, 484 signals, 40/40
+resampling survival — matches **closed #3913 "Can't schedule a saved draft"**:
+that item covers 2 of 3 terms distinctive to the reported *symptom* (68% of IDF
+mass: `save`, `chang`) while **no candidate** covers a majority of the *job*'s
+terms (best 18%; missing `preserve`, `transition`). Same measure, same 50%
+cutoff both sides; margin 49% clears the REQ-E-03 floor. All three verdict
+types now appear on the shipped run, decided by the deterministic gate — not an
+LLM, not the demo fixture.
+
+Disclosures that ride with this packet, stated before they are asked:
+- **Ranks 3 and 4 match closed issues** (#5265, #7382) and still read
+  UNDER-PRIORITIZED from ingest priority metadata. The honest sentence is "the
+  symptom area was worked and closed, current reviews still show the friction" —
+  say the match state out loud; both surfaces print `[closed]`.
+- **Rank 5 is a midpoint call.** Similarity 0.408 sits in the ambiguous band
+  and its nearest record (#62) carries an explicit high-priority label, so the
+  low-priority branch is closed and, with the adjudicator offline, the
+  ambiguous band falls to the IGNORED side of the midpoint. Recorded in the
+  gap's own metadata.
+- Ranks and scores are unchanged from P0.1 (`13.2754` etc.); only verdicts
+  moved, because verdicts are the part that reads the roadmap's state and
+  history.
+
+The **open-scope P0.1 packet below stays as the sensitivity companion** — it is
+the answer to "what does the picture look like on open work only," and its
+0-MISUNDERSTOOD split is quotable *only* as that.
+
+## 📌 P0.1 DECISION — superseded by P0.2 above; kept as the open-scope companion
 
 Three real-run stories have circulated (hashing/offline, sentence-transformers,
 flash-lite LLM) with different counts and verdicts. As of now exactly **one** is

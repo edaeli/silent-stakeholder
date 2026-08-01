@@ -74,3 +74,13 @@ disable =
     # would fail CI on files across three other lanes. Tracked in REQ-E-13; re-enable
     # once E501 is added to ruff's select list and the overruns are wrapped.
     line-too-long,
+
+[TYPECHECK]
+# Pydantic replaces class-level FieldInfo descriptors with real values at
+# instantiation; pylint sees the descriptor. A framework fact, not a code smell.
+ignored-classes = FieldInfo
+
+[BASIC]
+# Defaults plus the Streamlit module-scope flow variables in app.py: a script
+# page runs at module level, so pylint reads every assignment as a constant.
+good-names = i, j, k, ex, Run, _, df, exc, draft, best
