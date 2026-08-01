@@ -4,6 +4,37 @@
 Update it at every commit: it is the only way the other agents and the lead find
 out what you did, because nobody sees your branch until a merge train.
 
+## ✅ Task #11 — REQ-C-02's central claim verified, with one qualifier
+
+The claim that makes `REQ-E-01` survivable on stage — *"the LLM path has no
+WordPress prior"* — had never been checked, only asserted and repeated. Checked
+read-only; verification appended to `REQ-C-02`.
+
+**It holds.** `GeminiNeedExtractor.extract` sends only the cluster's own review
+text plus `aspects`, and `aspects` is not a back door — `_cluster_aspects` is
+document frequency over the cluster's own tokens. `_OFFLINE_DOMAINS` reaches the
+prompt nowhere.
+
+**One qualifier.** `offline = _offline_extract(...)` is computed unconditionally
+and used as the **default**; the LLM result only replaces it *if candidates
+survive*. So the fallback is **per cluster, not per run** — if every sample for
+one cluster fails, that need silently keeps its WordPress-prior name inside an
+otherwise model-derived run. Realistic trigger: free-tier quota exhaustion partway
+through, which is what `llm-quota-triage` exists for.
+
+**But it is detectable, and the instrumentation is better than I expected:**
+`llm_observed.status` has a `partial` value for exactly this, and every need
+carries `metadata.inference` (`gemini` / `offline`) plus `llm_failures`.
+
+So the stage claim needs precision, and is *stronger* for it: *"the model path
+has no product prior, and we can tell you per need which path produced it."*
+Checkable beats sweeping. Added to the brief's Q&A.
+
+**Open ask, for whoever holds `out/wordpress-llm/`:** report
+`llm_observed.status` and the count of needs with `inference == "offline"` before
+that run is quoted. If it is `partial`, the deck's "26 needs with `--llm`" needs
+a qualifier. Block-e cannot check — that run is not on this machine.
+
 ## 📄 `docs/PRE_DEMO_BRIEF.md` — one page, read that instead
 
 Honest assessment: `docs/` now holds 28 files and 11 `REQ-E` contracts, a lot of

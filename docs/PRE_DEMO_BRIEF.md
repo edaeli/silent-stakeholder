@@ -86,6 +86,13 @@ in ~237 of the 398. Say that, don't defend all 398 equally.
 **"What did you miss?"** 64.3% of the friction population is cited, and **83% of
 what isn't belongs to themes already in the top five.**
 
+**"Isn't your need-naming hardcoded to WordPress?"** Only the *offline* fallback
+is. The model path sends the cluster's own text plus cluster-derived aspects —
+verified, no product table reaches the prompt. And we can tell you per need which
+path produced it: `metadata.inference`. *(Caveat: a `--llm` run falls back per
+cluster when samples fail, so check `llm_observed.status` isn't `partial` before
+quoting that run — see `REQ-C-02`.)*
+
 ---
 
 ## 5. Do not

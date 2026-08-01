@@ -67,3 +67,81 @@ That is a stronger position than a quiet single-corpus demo, and it is checkable
    curating a second corpus by hand, which is precisely the competitor defect
    we are criticising, and it would make the table's product-specificity worse
    rather than better while hiding it.
+
+---
+
+## Verification of this contract's central claim (block-e, 2026-08-01)
+
+REQ-C-02's defence — *"The LLM path does not use this table at all…
+`GeminiNeedExtractor` derives the need, JTBD, and symptom from the cluster's own
+text, so it has no WordPress-specific prior"* — is what makes `REQ-E-01`
+survivable on stage. It had never been checked; it was asserted from reading and
+then repeated. Checked now, read-only.
+
+**It holds, with one qualifier worth stating precisely.**
+
+### ✅ The prompt carries no product prior
+
+`GeminiNeedExtractor.extract` (`src/needs.py:224`) sends exactly two things: the
+cluster's own review text keyed by signal ID, and `aspects`. `_OFFLINE_DOMAINS`
+appears nowhere in it.
+
+And `aspects` is not a back door — `_cluster_aspects` (`src/needs.py:531`) is
+plain document-frequency over the cluster's own tokens, filtered by stopwords and
+sentiment lists. Nothing domain-derived. So the claim is true at the level it was
+made.
+
+### ⚠️ But a `--llm` run can still contain offline-named needs
+
+`src/needs.py:1202-1225`:
+
+```python
+offline = _offline_extract(cluster, aspects, analyses)   # always computed
+chosen = offline                                          # offline is the DEFAULT
+if extractor is not None:
+    ...
+    if candidates:
+        chosen, agreement = _select_consensus(candidates)
+    else:
+        self_consistency = 0.0                            # chosen STAYS offline
+```
+
+The fallback is **per cluster, not per run**. If every sample for one cluster
+fails, that need silently keeps its `_OFFLINE_DOMAINS` name while the rest of the
+run is model-derived. The realistic trigger is free-tier quota exhaustion partway
+through — exactly what `llm-quota-triage` exists for — which would leave early
+clusters model-named and later ones carrying the WordPress prior.
+
+So *"the model path has no such prior"* is true of the path and **not** guaranteed
+of the run.
+
+### ✅ And it is detectable — the instrumentation is already there
+
+| level | field | values |
+|---|---|---|
+| run | `llm_observed.status` (`src/run.py:97`) | `not_requested` · `requested_but_no_calls` · **`partial`** · `ok` |
+| need | `metadata.inference` | `gemini` · `offline` |
+| need | `metadata.llm_failures`, `self_consistency` | counts per cluster |
+
+`partial` exists precisely for this case. Nothing is hidden — it simply has to be
+read.
+
+### The stage claim, corrected — and it is stronger this way
+
+> *"The model path derives each need from its cluster's own text with no product
+> prior; the WordPress vocabulary lives only in the offline fallback. And we can
+> tell you per need which path produced it — `metadata.inference`."*
+
+Checkable beats sweeping.
+
+### One ask, for whoever holds `out/wordpress-llm/`
+
+Report two numbers before that run is quoted:
+
+1. `run_manifest.json` → `llm_observed.status`
+2. count of needs with `metadata.inference == "offline"`
+
+If the status is `partial`, the deck's *"26 needs with `--llm`"* framing needs a
+qualifier, because some of those 26 are offline frames carrying the very prior
+this contract says the model path avoids. Block E cannot check — that run is not
+on this machine.
