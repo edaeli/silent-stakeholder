@@ -4,6 +4,14 @@ Find the three to five latent user needs that a product's public roadmap appears
 under-prioritize, or misunderstand—each with inspectable evidence IDs, checked quotes, an explicit
 time scope, and a defensible ranking mechanism.
 
+**[▶ Defence deck — 3-minute talk + Q&A](https://claude.ai/code/artifact/fe1db5d5-0a95-44d8-a621-fb5d3f0627de)**
+· [Study guide (EN)](https://claude.ai/code/artifact/966f3797-ff86-4d75-a8c5-49ef2f5d3d7f)
+· [Ուսումնական ուղեցույց (HY)](https://claude.ai/code/artifact/9a3e0879-4ac7-4424-a2c3-afa74f27a7e0)
+
+Six slides timed to three minutes, with speaker notes, a live timer and the eight questions a judge
+actually asks. Present from `out/report-public.html` (`--profile public`): same numbers, proof panel
+intact, review text withheld so the file is safe to hand over.
+
 This repository is now a runnable implementation of `PLAN.md`, not only an architecture proposal.
 It includes:
 
