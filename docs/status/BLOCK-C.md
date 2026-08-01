@@ -15,6 +15,7 @@ PRs dropped), and the packet becomes:
 | `roadmap_sha256` | `e6e5a52e1a99f69e04804ffa8371f6e9c5b8b9fd8cf6e8936386fcc91e278299` |
 | Provenance | snapshot retrieved 2026-07-31T22:31Z, reprocessed 22:36Z with the REQ-main-6 parser (1,660 priorities parsed) |
 | Command | `analyze --embedding hashing --mode historical_archive_check --as-of 2026-08-01T00:00:00Z` (LLM disabled) |
+| **Code commit** | **`bbf9eab` or later** — verified by a clean re-run at exactly `bbf9eab`: `top_gaps.json` byte-equivalent to the pinned packet. The original packet was produced with the lint-sweep edits still uncommitted; this check is what makes that irrelevant |
 | **Result shape** | **5 gaps · 2 IGNORED / 1 MISUNDERSTOOD / 2 UNDER-PRIORITIZED · 795/795 quotes verified · uncalibrated** |
 
 **The headline gap now fires MISUNDERSTOOD on real data.** With closed issues
