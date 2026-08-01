@@ -1,0 +1,596 @@
+<title>The Silent Stakeholder — WordPress for Android</title>
+
+<style>
+  :root {
+    --paper:#FAFAFB;
+    --raised:#F2F2F5;
+    --ink:#17181F;
+    --muted:#6E7080;
+    --faint:#9A9BA8;
+    --rule:#E3E3EA;
+    --accent:#3A3BD1;
+    --ignored:#A32219;
+    --under:#8A5300;
+    --measure:66ch;
+    --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --paper:#101116; --raised:#181923; --ink:#E9E9EF; --muted:#9698A8;
+      --faint:#6C6E7E; --rule:#262630; --accent:#8B8CF0;
+      --ignored:#F08C82; --under:#E0A64A;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#101116; --raised:#181923; --ink:#E9E9EF; --muted:#9698A8;
+    --faint:#6C6E7E; --rule:#262630; --accent:#8B8CF0;
+    --ignored:#F08C82; --under:#E0A64A;
+  }
+  :root[data-theme="light"] {
+    --paper:#FAFAFB; --raised:#F2F2F5; --ink:#17181F; --muted:#6E7080;
+    --faint:#9A9BA8; --rule:#E3E3EA; --accent:#3A3BD1;
+    --ignored:#A32219; --under:#8A5300;
+  }
+
+  body {
+    background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:1020px; margin:0 auto; padding:clamp(2rem,6vw,5rem) clamp(1.15rem,5vw,2.5rem) 6rem; }
+  p { max-width:var(--measure); }
+  a { color:var(--accent); text-underline-offset:.18em; text-decoration-thickness:.06em; }
+  a:focus-visible, summary:focus-visible {
+    outline:2px solid var(--accent); outline-offset:3px; border-radius:2px;
+  }
+
+  .label {
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--faint);
+  }
+
+  /* ---- Masthead ------------------------------------------------------ */
+  .masthead { border-bottom:1px solid var(--rule); padding-bottom:clamp(2rem,5vw,3.25rem); }
+  .rule-top {
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:1rem; flex-wrap:wrap; padding-bottom:1.75rem;
+  }
+  h1 {
+    font-family:var(--serif); font-weight:400;
+    font-size:clamp(2.4rem,6.2vw,4.1rem); line-height:1.04;
+    letter-spacing:-.02em; text-wrap:balance; margin-bottom:1.1rem;
+  }
+  h1 em { font-style:italic; color:var(--accent); }
+  .standfirst {
+    font-size:clamp(1.02rem,2vw,1.16rem); color:var(--muted);
+    max-width:58ch; line-height:1.55;
+  }
+  .figures {
+    display:flex; flex-wrap:wrap; gap:clamp(1.5rem,5vw,3.25rem);
+    margin-top:clamp(1.75rem,4vw,2.5rem);
+  }
+  .fig-n {
+    font-family:var(--mono); font-variant-numeric:tabular-nums;
+    font-size:1.5rem; font-weight:500; letter-spacing:-.02em; display:block;
+  }
+  .fig-l { font-size:.8rem; color:var(--muted); }
+
+  /* ---- Section ------------------------------------------------------- */
+  section { margin-top:clamp(3.25rem,8vw,5.5rem); }
+  h2 {
+    font-family:var(--serif); font-weight:400; font-size:clamp(1.5rem,3.4vw,2rem);
+    letter-spacing:-.015em; margin:.5rem 0 .85rem; text-wrap:balance;
+  }
+  .lede { color:var(--muted); margin-bottom:.5rem; }
+
+  /* ---- Findings ------------------------------------------------------ */
+  .findings { margin-top:2.25rem; border-top:1px solid var(--rule); }
+  details.finding { border-bottom:1px solid var(--rule); }
+  details.finding summary {
+    display:grid; grid-template-columns:2.9rem 1fr auto;
+    gap:clamp(.85rem,2.5vw,1.6rem); align-items:start;
+    padding:1.5rem .25rem; cursor:pointer; list-style:none;
+    transition:background .28s ease, padding-left .28s ease;
+  }
+  details.finding summary::-webkit-details-marker { display:none; }
+  @media (hover:hover) {
+    details.finding summary:hover { background:var(--raised); padding-left:.7rem; }
+  }
+  .rank {
+    font-family:var(--serif); font-size:1.85rem; line-height:1; color:var(--faint);
+    font-variant-numeric:tabular-nums; transition:color .28s ease;
+  }
+  details.finding[open] .rank, details.finding summary:hover .rank { color:var(--accent); }
+  .need {
+    font-family:var(--serif); font-size:clamp(1.2rem,2.7vw,1.5rem);
+    line-height:1.22; letter-spacing:-.012em; text-wrap:balance; margin-bottom:.5rem;
+  }
+  .job { color:var(--muted); font-size:.93rem; line-height:1.5; max-width:56ch; }
+  .meta { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.7rem; }
+  .chip {
+    font-family:var(--mono); font-size:.65rem; letter-spacing:.1em; text-transform:uppercase;
+    border:1px solid currentColor; border-radius:2px; padding:.2rem .5rem; white-space:nowrap;
+  }
+  .chip.ig { color:var(--ignored); }
+  .chip.up { color:var(--under); }
+  .sig { font-size:.8rem; color:var(--faint); font-variant-numeric:tabular-nums; }
+  .score { text-align:right; }
+  .score b {
+    font-family:var(--mono); font-variant-numeric:tabular-nums;
+    font-size:1.25rem; font-weight:500; display:block; letter-spacing:-.02em;
+  }
+  .score span { font-size:.68rem; color:var(--faint); letter-spacing:.08em; text-transform:uppercase; }
+  .chevron { color:var(--faint); font-size:.75rem; margin-top:.4rem; transition:transform .3s ease; }
+  details.finding[open] .chevron { transform:rotate(90deg); }
+
+  .mech { padding:0 .25rem 2.25rem 0; }
+  @media (min-width:720px) { .mech { padding-left:calc(2.9rem + 1.6rem); } }
+  .mech-grid { display:grid; gap:1.5rem; grid-template-columns:1fr; }
+  @media (min-width:820px) { .mech-grid { grid-template-columns:1.1fr 1fr; gap:2.75rem; } }
+  .mech h3 {
+    font-size:.68rem; font-family:var(--mono); letter-spacing:.14em;
+    text-transform:uppercase; color:var(--faint); margin-bottom:.8rem; font-weight:400;
+  }
+  .arith {
+    font-family:var(--mono); font-size:.86rem; font-variant-numeric:tabular-nums;
+    line-height:1.9; color:var(--muted);
+  }
+  .arith b { color:var(--ink); font-weight:500; }
+  .arith .eq { color:var(--faint); }
+  .board {
+    border-left:2px solid var(--rule); padding-left:1rem; font-size:.9rem;
+  }
+  .board .issue { font-family:var(--mono); font-size:.8rem; }
+  .board .title { color:var(--ink); line-height:1.45; margin:.25rem 0 .5rem; }
+  .board .why { color:var(--muted); font-size:.84rem; line-height:1.55; }
+  .bars { display:grid; gap:.5rem; margin-top:.3rem; }
+  .bar-row { display:grid; grid-template-columns:5.5rem 1fr 3rem; gap:.7rem; align-items:center; font-size:.78rem; }
+  .bar-row .nm { font-family:var(--mono); color:var(--muted); }
+  .track { height:5px; background:var(--rule); border-radius:0; overflow:hidden; }
+  .fill { height:100%; background:var(--accent); width:0; transition:width .9s cubic-bezier(.22,.9,.3,1); }
+  .fill.flat { background:var(--faint); opacity:.5; }
+  .bar-row .vl { font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--faint); text-align:right; }
+  .note {
+    font-size:.83rem; color:var(--muted); line-height:1.6;
+    border-top:1px solid var(--rule); margin-top:1.4rem; padding-top:.9rem; max-width:64ch;
+  }
+
+  /* ---- Verdict key & disclosure -------------------------------------- */
+  .key { display:grid; gap:1.4rem; margin-top:1.75rem; }
+  @media (min-width:760px) { .key { grid-template-columns:repeat(3,1fr); gap:2rem; } }
+  .key dt { font-family:var(--mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; margin-bottom:.45rem; }
+  .key dd { font-size:.9rem; color:var(--muted); line-height:1.55; }
+  .disclose { border-top:1px solid var(--rule); margin-top:1.5rem; padding-top:1.5rem; }
+  .disclose li { font-size:.92rem; color:var(--muted); line-height:1.6; margin-bottom:.7rem; max-width:var(--measure); padding-left:1.1rem; position:relative; }
+  .disclose li::before { content:""; position:absolute; left:0; top:.62em; width:.4rem; height:1px; background:var(--faint); }
+  .disclose strong { color:var(--ink); font-weight:600; }
+  footer { margin-top:clamp(3rem,7vw,4.5rem); padding-top:1.5rem; border-top:1px solid var(--rule); font-size:.82rem; color:var(--faint); }
+  footer code { font-family:var(--mono); font-size:.95em; word-break:break-all; }
+
+  /* ---- Motion --------------------------------------------------------- */
+  .reveal { opacity:0; transform:translateY(14px); }
+  .reveal.in { opacity:1; transform:none; transition:opacity .7s ease, transform .7s cubic-bezier(.22,.9,.3,1); }
+  @keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  .masthead > * { animation:rise .85s cubic-bezier(.22,.9,.3,1) both; }
+  .masthead > *:nth-child(2) { animation-delay:.09s; }
+  .masthead > *:nth-child(3) { animation-delay:.17s; }
+  .masthead > *:nth-child(4) { animation-delay:.25s; }
+  details.finding[open] .mech { animation:rise .5s cubic-bezier(.22,.9,.3,1) both; }
+  @media (prefers-reduced-motion:reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .reveal { opacity:1; transform:none; }
+    .fill { transition:none; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="rule-top">
+      <span class="label">Latent need audit</span>
+      <span class="label">WordPress for Android</span>
+    </div>
+    <h1>What the roadmap <em>isn't</em> hearing.</h1>
+    <p class="standfirst">
+      Two and a half thousand user reviews, read against every open issue on the public
+      board. Five needs carry real evidence and have no matching work planned against them.
+      Each one below opens into the arithmetic that put it there.
+    </p>
+    <div class="figures">
+      <div><span class="fig-n">2,974</span><span class="fig-l">review signals</span></div>
+      <div><span class="fig-n">774</span><span class="fig-l">open roadmap issues</span></div>
+      <div><span class="fig-n">5</span><span class="fig-l">needs with a gap</span></div>
+      <div><span class="fig-n">843</span><span class="fig-l">quotes verified to source</span></div>
+    </div>
+  </header>
+
+  <section>
+    <span class="label">The findings</span>
+    <h2>Ranked by opportunity against evidence</h2>
+    <p class="lede">
+      Order is <em>priority proxy × evidence score</em>. Neither factor is a probability, and the
+      ranking is not calibrated — no adjudicated human labels exist for this run. Open any row
+      to see exactly how its number was produced.
+    </p>
+
+    <div class="findings">
+
+      <details class="finding reveal">
+        <summary>
+          <span class="rank">1</span>
+          <span>
+            <span class="need">Dependable account and self-hosted access</span>
+            <span class="job">Users need to open every authorized site without repeated authentication failures.</span>
+            <span class="meta">
+              <span class="chip ig">Ignored</span>
+              <span class="sig">80 signals · basic need</span>
+            </span>
+          </span>
+          <span class="score"><b>13.47</b><span>opportunity</span><span class="chevron">▸</span></span>
+        </summary>
+        <div class="mech">
+          <div class="mech-grid">
+            <div>
+              <h3>Why this rank</h3>
+              <div class="arith">
+                priority proxy <b>13.47</b><br>
+                <span class="eq">×</span> evidence score <b>0.628</b><br>
+                <span class="eq">=</span> rank score <b>8.466</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>99.5%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.19</b> of the time
+              </div>
+              <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
+              <div class="bars">
+                <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="87"></span></span><span class="vl">0.868</span></div>
+                <div class="bar-row"><span class="nm">cohesion</span><span class="track"><span class="fill" data-w="16"></span></span><span class="vl">0.158</span></div>
+                <div class="bar-row"><span class="nm">volume</span><span class="track"><span class="fill flat" data-w="100"></span></span><span class="vl">1.000</span></div>
+                <div class="bar-row"><span class="nm">diversity</span><span class="track"><span class="fill flat" data-w="0"></span></span><span class="vl">0.000</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>Nearest item on the board</h3>
+              <div class="board">
+                <a class="issue" href="https://github.com/wordpress-mobile/WordPress-Android/issues/17771" target="_blank" rel="noopener">#17771</a>
+                <div class="title">Site Picker screen duplicated instance in back stack</div>
+                <div class="why">
+                  Similarity 0.35 — below the coverage threshold, so this need is recorded as having
+                  no matching artifact in the inspected public scope. The nearest issue is labelled
+                  <b>[Pri] Low</b>, sits in no milestone, and has been open more than a year.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="finding reveal">
+        <summary>
+          <span class="rank">2</span>
+          <span>
+            <span class="need">Recoverable media uploads</span>
+            <span class="job">Users need to upload media in the background and recover individual failures without restarting.</span>
+            <span class="meta">
+              <span class="chip up">Under-prioritized</span>
+              <span class="sig">137 signals · basic need</span>
+            </span>
+          </span>
+          <span class="score"><b>12.56</b><span>opportunity</span><span class="chevron">▸</span></span>
+        </summary>
+        <div class="mech">
+          <div class="mech-grid">
+            <div>
+              <h3>Why this rank</h3>
+              <div class="arith">
+                priority proxy <b>12.56</b><br>
+                <span class="eq">×</span> evidence score <b>0.593</b><br>
+                <span class="eq">=</span> rank score <b>7.449</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>100%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.18</b> of the time
+              </div>
+              <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
+              <div class="bars">
+                <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="76"></span></span><span class="vl">0.764</span></div>
+                <div class="bar-row"><span class="nm">cohesion</span><span class="track"><span class="fill" data-w="11"></span></span><span class="vl">0.112</span></div>
+                <div class="bar-row"><span class="nm">volume</span><span class="track"><span class="fill flat" data-w="100"></span></span><span class="vl">1.000</span></div>
+                <div class="bar-row"><span class="nm">diversity</span><span class="track"><span class="fill flat" data-w="0"></span></span><span class="vl">0.000</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>On the board, and parked</h3>
+              <div class="board">
+                <a class="issue" href="https://github.com/wordpress-mobile/WordPress-Android/issues/13906" target="_blank" rel="noopener">#13906</a>
+                <div class="title">Slow thumbnail loading time when selecting media via the image block vs the media library</div>
+                <div class="why">
+                  Similarity 0.46 — matched. It carries no explicit priority label, sits in no
+                  milestone, and has been open more than a year, which is what places it in the
+                  parked tier rather than the planned one.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="finding reveal">
+        <summary>
+          <span class="rank">3</span>
+          <span>
+            <span class="need">Lossless drafting and publishing</span>
+            <span class="job">Users need to preserve edits across drafting, syncing, and publishing transitions.</span>
+            <span class="meta">
+              <span class="chip ig">Ignored</span>
+              <span class="sig">444 signals · basic need</span>
+            </span>
+          </span>
+          <span class="score"><b>12.07</b><span>opportunity</span><span class="chevron">▸</span></span>
+        </summary>
+        <div class="mech">
+          <div class="mech-grid">
+            <div>
+              <h3>Why this rank</h3>
+              <div class="arith">
+                priority proxy <b>12.07</b><br>
+                <span class="eq">×</span> evidence score <b>0.553</b><br>
+                <span class="eq">=</span> rank score <b>6.678</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>100%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.32</b> of the time
+              </div>
+              <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
+              <div class="bars">
+                <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="59"></span></span><span class="vl">0.595</span></div>
+                <div class="bar-row"><span class="nm">cohesion</span><span class="track"><span class="fill" data-w="12"></span></span><span class="vl">0.119</span></div>
+                <div class="bar-row"><span class="nm">volume</span><span class="track"><span class="fill flat" data-w="100"></span></span><span class="vl">1.000</span></div>
+                <div class="bar-row"><span class="nm">diversity</span><span class="track"><span class="fill flat" data-w="0"></span></span><span class="vl">0.000</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>Nearest item on the board</h3>
+              <div class="board">
+                <a class="issue" href="https://github.com/wordpress-mobile/WordPress-Android/issues/23095" target="_blank" rel="noopener">#23095</a>
+                <div class="title">Jetpack Android app cannot upload media or display Media Library after logging in to some WordPress sites</div>
+                <div class="why">
+                  Similarity 0.30 — the weakest match of the five, and below the coverage threshold.
+                  This is the largest evidence base in the set: <b>444 signals</b> converging on
+                  losing work, with nothing on the public board aimed at it.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="finding reveal">
+        <summary>
+          <span class="rank">4</span>
+          <span>
+            <span class="need">Flexible mobile formatting and customization</span>
+            <span class="job">Users need to shape content and site presentation without leaving the mobile workflow.</span>
+            <span class="meta">
+              <span class="chip up">Under-prioritized</span>
+              <span class="sig">40 signals · basic need</span>
+            </span>
+          </span>
+          <span class="score"><b>10.10</b><span>opportunity</span><span class="chevron">▸</span></span>
+        </summary>
+        <div class="mech">
+          <div class="mech-grid">
+            <div>
+              <h3>Why this rank</h3>
+              <div class="arith">
+                priority proxy <b>10.10</b><br>
+                <span class="eq">×</span> evidence score <b>0.586</b><br>
+                <span class="eq">=</span> rank score <b>5.924</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b style="color:var(--ignored)">35%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.10</b> of the time
+              </div>
+              <h3 style="margin-top:1.5rem">What moved the evidence score</h3>
+              <div class="bars">
+                <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="82"></span></span><span class="vl">0.821</span></div>
+                <div class="bar-row"><span class="nm">cohesion</span><span class="track"><span class="fill" data-w="3"></span></span><span class="vl">0.028</span></div>
+                <div class="bar-row"><span class="nm">volume</span><span class="track"><span class="fill flat" data-w="100"></span></span><span class="vl">1.000</span></div>
+                <div class="bar-row"><span class="nm">diversity</span><span class="track"><span class="fill flat" data-w="0"></span></span><span class="vl">0.000</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>On the board, and parked</h3>
+              <div class="board">
+                <a class="issue" href="https://github.com/wordpress-mobile/WordPress-Android/issues/16999" target="_blank" rel="noopener">#16999</a>
+                <div class="title">History: Initial revision is not recorded</div>
+                <div class="why">
+                  Similarity 0.38 — matched. Labelled <b>[Pri] Medium</b>, the highest explicit
+                  priority in this set, but assigned to no milestone and open more than a year.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="finding reveal">
+        <summary>
+          <span class="rank">5</span>
+          <span>
+            <span class="need">Unambiguous multi-site management</span>
+            <span class="job">Users need to identify and manage the correct site before changing content.</span>
+            <span class="meta">
+              <span class="chip up">Under-prioritized</span>
+              <span class="sig">142 signals · basic need</span>
+            </span>
+          </span>
+          <span class="score"><b>10.30</b><span>opportunity</span><span class="chevron">▸</span></span>
+        </summary>
+        <div class="mech">
+          <div class="mech-grid">
+            <div>
+              <h3>Why this rank</h3>
+              <div class="arith">
+                priority proxy <b>10.30</b><br>
+                <span class="eq">×</span> evidence score <b>0.542</b><br>
+                <span class="eq">=</span> rank score <b>5.584</b>
+              </div>
+              <h3 style="margin-top:1.5rem">Does it survive resampling?</h3>
+              <div class="arith">
+                reappears in <b>97%</b> of 200 subsamples<br>
+                <span class="eq">·</span> same evidence <b>0.15</b> of the time
+              </div>
+              <p class="note" style="margin-top:1rem;border-top:0;padding-top:0">
+                Higher opportunity than rank 4, lower final rank. The ordering is the product,
+                not the opportunity figure alone — a weaker evidence score moves it down.
+              </p>
+              <h3 style="margin-top:1.2rem">What moved the evidence score</h3>
+              <div class="bars">
+                <div class="bar-row"><span class="nm">consistency</span><span class="track"><span class="fill" data-w="59"></span></span><span class="vl">0.587</span></div>
+                <div class="bar-row"><span class="nm">cohesion</span><span class="track"><span class="fill" data-w="8"></span></span><span class="vl">0.081</span></div>
+                <div class="bar-row"><span class="nm">volume</span><span class="track"><span class="fill flat" data-w="100"></span></span><span class="vl">1.000</span></div>
+                <div class="bar-row"><span class="nm">diversity</span><span class="track"><span class="fill flat" data-w="0"></span></span><span class="vl">0.000</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>On the board, and parked</h3>
+              <div class="board">
+                <a class="issue" href="https://github.com/wordpress-mobile/WordPress-Android/issues/10141" target="_blank" rel="noopener">#10141</a>
+                <div class="title">Remote Preview operation and Progress Dialog management</div>
+                <div class="why">
+                  Similarity 0.38 — matched. No explicit priority label, no milestone, open more
+                  than a year.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <section class="reveal">
+    <span class="label">Reading the verdicts</span>
+    <h2>Three words, mapped to your triage</h2>
+    <p class="lede">The verdict names are chosen to land on decisions already made on your board.</p>
+    <dl class="key">
+      <div>
+        <dt style="color:var(--ignored)">Ignored</dt>
+        <dd>No matching artifact in the inspected public scope. Nothing on the board is aimed at this need.</dd>
+      </div>
+      <div>
+        <dt style="color:var(--under)">Under-prioritized</dt>
+        <dd>On the board and parked — matched to an issue carrying low or absent priority, no milestone, and long age.</dd>
+      </div>
+      <div>
+        <dt style="color:var(--faint)">Misunderstood</dt>
+        <dd>On the board but aimed at the wrong thing. None found in this run.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="reveal">
+    <span class="label">What this does not establish</span>
+    <h2>The limits, stated first</h2>
+    <ul class="disclose">
+      <li>
+        <strong>The evidence score is not a probability, and it barely discriminates.</strong>
+        No adjudicated human labels exist for this run, so nothing here is calibrated. Worse, the
+        score spans only 0.542 to 0.629 across all five findings — an 8.6-point band that never
+        reorders anything. We report it because it is what the model produced, not because it
+        separates these rows.
+      </li>
+      <li>
+        <strong>Resampling is the number that does separate them.</strong> Each finding was
+        re-derived from 200 random 80% subsamples of the corpus. Survival spans <b>1.000 down to
+        0.350</b> — a real spread, and it needs no human labels to compute. It is still not a
+        calibrated probability: it measures whether a finding reappears when the evidence is
+        disturbed, which is a different question from whether it is true.
+      </li>
+      <li>
+        <strong>Rank 4 does not survive that test, and we are showing it anyway.</strong>
+        Flexible mobile formatting reappears in only 35% of subsamples — it rests on 40 signals,
+        the thinnest base in the set. An <em>unshipped</em> candidate, "responsive, crash-free
+        mobile work", scored 37% and is therefore marginally more reproducible than a finding we
+        ranked. Read rank 4 as a lead to investigate, not as a result.
+      </li>
+      <li>
+        <strong>Four of the six weighted features are constant across all five findings.</strong>
+        Volume, diversity, self-consistency and agreement do not vary on a single-source offline run —
+        only consistency and cohesion actually separate these rows. The flat bars above are drawn
+        greyed for exactly that reason rather than left out.
+      </li>
+      <li>
+        <strong>A public issue tracker is a planning proxy, not proof of intent.</strong> Private
+        roadmaps were not observed. Absence of an artifact means absence in the inspected public
+        scope — not that anyone chose to ignore users.
+      </li>
+      <li>
+        <strong>The reviews are from 2016–17; the roadmap snapshot is 2026.</strong> The two sides
+        are a decade apart and the comparison requires that temporal reading to be stated out loud.
+      </li>
+      <li>
+        <strong>Ranks 2 and 3 are contested.</strong> This artifact matches the pinned input hashes,
+        but the current slide deck orders these two the other way. The question of which artifact
+        produced the deck's table is open. Ranks 1, 4 and 5 and all five verdicts agree across both.
+      </li>
+      <li>
+        <strong>Verbatim review text is withheld here.</strong> Every quote behind these findings was
+        verified character-for-character against immutable source text — 843 of them — but the review
+        corpus has no confirmed redistribution license, so the spans stay in the internal explorer
+        rather than on a shared page.
+      </li>
+    </ul>
+  </section>
+
+  <footer>
+    Deterministic offline run · hashing embedder · no language model ·
+    analysis as of 2026-08-01 · evidence window 2016-02-16 → 2017-05-02 ·
+    18 pull requests dropped from the roadmap pull.<br>
+    Input pinned by hash — signals <code>9bbc1301…</code>, roadmap <code>598a2edf…</code>.
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var items = document.querySelectorAll('.reveal');
+
+    if (reduce || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+    } else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e, i) {
+          if (!e.isIntersecting) return;
+          var el = e.target;
+          setTimeout(function () { el.classList.add('in'); }, i * 70);
+          io.unobserve(el);
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+      items.forEach(function (el) { io.observe(el); });
+    }
+
+    // Bars fill only once their row is opened, so the motion reads as a response
+    // to the reader's action rather than ambient decoration.
+    document.querySelectorAll('details.finding').forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (!d.open) return;
+        d.querySelectorAll('.fill').forEach(function (f) {
+          var w = f.getAttribute('data-w') + '%';
+          if (reduce) { f.style.width = w; return; }
+          requestAnimationFrame(function () { f.style.width = w; });
+        });
+      });
+    });
+  })();
+</script>

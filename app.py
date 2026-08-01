@@ -695,6 +695,65 @@ if isinstance(scope.get("evidence_window"), dict):
 if any(scope_values):
     st.caption("Scope: " + " · ".join(str(value) for value in scope_values if value))
 
+def corpus_evidence(terms: set[str]) -> dict[str, Any]:
+    """Scan the raw signal corpus for a judge's terms and say where each hit went.
+
+    The ranked list is five needs drawn from 843 of 2,974 signals, so "we missed
+    it" is almost never the true answer to a challenge -- the signals usually
+    exist and were either absorbed into a need or dropped before one formed.
+    This reports which, from immutable source text, so the answer is checkable
+    on screen in the seconds a live question allows.
+    """
+
+    empty = {
+        "matched": 0, "cited": 0, "uncovered": 0, "uncovered_rating": 0.0,
+        "by_need": [], "examples": [],
+    }
+    if not terms:
+        return empty
+
+    cited_by: dict[str, str] = {}
+    for candidate in all_gaps:
+        evidence = candidate.get("evidence") if isinstance(candidate.get("evidence"), dict) else {}
+        ids = evidence.get("signal_ids") or candidate.get("supporting_signal_ids") or []
+        for signal_id in ids:
+            cited_by.setdefault(str(signal_id), gap_title(candidate))
+
+    counts: dict[str, int] = {}
+    uncovered: list[dict[str, Any]] = []
+    matched = 0
+    for row in signals:
+        text = str(row.get("text") or "")
+        if not any(term in text.lower() for term in terms):
+            continue
+        matched += 1
+        owner = cited_by.get(str(first(row, "id", "signal_id", default="")))
+        if owner:
+            counts[owner] = counts.get(owner, 0) + 1
+        else:
+            uncovered.append(row)
+
+    ratings = [float(row.get("rating") or 0.0) for row in uncovered if row.get("rating")]
+    # Worst-rated first: if we failed to cluster something, the angriest
+    # unclustered signals are the ones a judge is most likely to be holding.
+    uncovered.sort(key=lambda row: float(row.get("rating") or 5.0))
+    return {
+        "matched": matched,
+        "cited": matched - len(uncovered),
+        "uncovered": len(uncovered),
+        "uncovered_rating": (sum(ratings) / len(ratings)) if ratings else 0.0,
+        "by_need": sorted(counts.items(), key=lambda pair: -pair[1]),
+        "examples": [
+            {
+                "id": str(first(row, "id", "signal_id", default="")),
+                "rating": float(row.get("rating") or 0.0),
+                "text": str(row.get("text") or ""),
+            }
+            for row in uncovered[:3]
+        ],
+    }
+
+
 findings_tab, proof_tab, method_tab = st.tabs(["Findings", "Proof", "Method & provenance"])
 
 # --------------------------------------------------------------------------
@@ -1037,6 +1096,51 @@ with proof_tab:
                 f"**Recall miss, measured.** No generated need shares this vocabulary — best "
                 f"term overlap across all {len(all_gaps)} needs is {best:.0%}. We record this as "
                 "a miss rather than improvising an evidence trace for it."
+            )
+
+        # A miss against five needs is not the same as a miss against the corpus.
+        # Only 843 of 2,974 signals support a shipped need, so the honest answer to
+        # "you missed this" is usually "here is what we hold on it, and where it
+        # went" -- which is checkable -- rather than "we missed it", which is not.
+        corpus = corpus_evidence(terms)
+        if corpus["matched"]:
+            st.markdown("##### What the corpus actually holds on that")
+            st.caption(
+                f"{corpus['matched']} of {len(signals)} signals mention these terms. "
+                "This is a raw lexical scan of immutable source text, not a generated claim."
+            )
+            columns = st.columns(3)
+            columns[0].metric("Mention the terms", corpus["matched"])
+            columns[1].metric("Already cited by a need", corpus["cited"])
+            columns[2].metric("Uncovered", corpus["uncovered"])
+            if corpus["by_need"]:
+                st.caption(
+                    "Absorbed into: "
+                    + " · ".join(
+                        f"{name} ({count})" for name, count in corpus["by_need"]
+                    )
+                )
+            if corpus["uncovered"]:
+                st.caption(
+                    f"{corpus['uncovered']} uncovered, mean rating "
+                    f"{corpus['uncovered_rating']:.1f}/5. A low mean is friction we did not "
+                    "cluster into a need; a high mean is praise the friction filter drops by "
+                    "design. Either way it is measured, not asserted."
+                )
+                for row in corpus["examples"]:
+                    # Built as one pre-escaped string: nesting an f-string inside
+                    # html.escape() would still put a raw interpolation inside an
+                    # unsafe_allow_html call, which is exactly what we forbid.
+                    attribution = f"{row['id']} · rated {row['rating']:.0f}/5"
+                    st.markdown(
+                        f"<span class='sigid'>{html.escape(attribution)}</span>",
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(quote_html(row["text"]), unsafe_allow_html=True)
+        elif query:
+            st.caption(
+                f"No signal in the {len(signals)}-signal corpus contains these terms either. "
+                "The evidence for this need is absent from our inputs, not merely unranked."
             )
 
 # --------------------------------------------------------------------------
