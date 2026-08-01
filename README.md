@@ -125,14 +125,27 @@ OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false KMP_DUPLICATE_LIB_OK=TRUE \
 
 Always check the exit code; a silent 139 is easy to mistake for success.
 
-### Sensitivity run — sentence-transformers, superseded (2026-07-31, commit `33b3e1e`)
+### Sensitivity run — sentence-transformers, superseded twice (2026-07-31, commit `33b3e1e`)
 
 > **This is not the shipped result.** The canonical release packet is the **hashing/offline** run
 > pinned in `docs/status/BLOCK-C.md`: 5 gaps · 2 `IGNORED` / 3 `UNDER-PRIORITIZED` /
-> **0 `MISUNDERSTOOD`**. The table below is the sentence-transformers *sensitivity* measurement,
-> and it is also **pre-`824853e`** — taken before the junk-need filter, which is why it shows six
-> needs where the current code produces five. Quote it only to show that the backend moves verdicts
-> (see the section above), never as the result.
+> **0 `MISUNDERSTOOD`** — reproduced from `data/processed/wordpress-open` on 2026-08-01
+> (`run_manifest.generated_at 2026-07-31T22:59:51Z`). The table below is the
+> **sentence-transformers** *sensitivity* measurement. Quote it only to show that the backend moves
+> verdicts (see the section above), never as the result.
+>
+> It is stale on two independent axes, and both matter when reading it:
+>
+> 1. **Pre-`824853e`** — taken before the junk-need filter, which is why it shows six needs where
+>    the current code produces five.
+> 2. **Pre-`367771d`** (`REQ-E-03`, coverage-margin fix, now in `main`) — this removed one of the
+>    two `MISUNDERSTOOD` verdicts, the weak one decided by a 4.8-point margin on generic login
+>    vocabulary. Block E measured the sentence-transformers path after that fix at **1
+>    `MISUNDERSTOOD` / 5 `UNDER-PRIORITIZED`**; that figure is theirs and has not been
+>    independently re-run here, because the sentence-transformers path needs
+>    `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` to load without a network (see below).
+>
+> Neither figure changes the shipped packet, which is hashing and reports **0 `MISUNDERSTOOD`**.
 
 Two independent runs of the command above produced byte-identical `needs/gaps/top_gaps/verification`
 artifacts, and `run_manifest.json` pins `pipeline_config_sha256` matching the working tree.
@@ -235,6 +248,26 @@ So pin it explicitly rather than trusting the picker:
 $env:FIRECODE_OUTPUT_DIR="out"          # or the exact run you intend to show
 .\.venv\Scripts\python -m streamlit run app.py
 ```
+
+### ⚠️ The `sentence-transformers` live re-run needs two more variables offline
+
+Tested with all outbound network blocked: `--embedding sentence-transformers`
+**crashes** even with the model already cached, because the HuggingFace hub is
+contacted on load —
+
+```
+RuntimeError: Cannot send a request, as the client has been closed.
+```
+
+Conference wifi failing is exactly the scenario the offline path exists for, so
+set these for any demo re-run:
+
+```powershell
+$env:HF_HUB_OFFLINE="1"; $env:TRANSFORMERS_OFFLINE="1"
+```
+
+With them the same run completes in **12 s** (faster than online, no hub check).
+`--embedding hashing` needs neither and completes in **3 s**.
 
 Verified in a dress rehearsal (`docs/DEMO_DRESS_REHEARSAL.md`): the app starts
 and serves in about a second, and the live re-run is **4 s** on the hashing

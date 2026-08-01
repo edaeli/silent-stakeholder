@@ -1,5 +1,17 @@
 # REQ-E-02 — `SLIDES.md` and `MISUNDERSTOOD_REVIEW.md` are stale; they are now block-d's files
 
+> ## ⚠️ PARTIALLY APPLIED by block-e, 2026-08-01, out of lane with owner authorisation
+>
+> `docs/SLIDES.md` §4 now opens with a self-contained **"CURRENT — use this"**
+> block: the real top-5 from `out/wp-current`, per-gap match quality, and an
+> honest decomposition of what the ranking is actually computed from. **Nothing
+> was deleted** — block-d's three stacked correction notices are preserved below
+> it under "Superseded history".
+>
+> Still block-d's to do: `docs/MISUNDERSTOOD_REVIEW.md` (untouched by block-e),
+> and deciding whether to collapse the superseded history now that a current
+> block exists.
+
 **Raised by:** Block E · **To:** Block D · **Severity:** medium (accuracy of the deck)
 
 Per the updated ownership table in `CLAUDE.md`, `docs/SLIDES.md` and
@@ -93,3 +105,43 @@ For the deck: the honest line is now **"one MISUNDERSTOOD on the real corpus,
 and here is why the second one was removed by a rule we tightened after review
 found it weak."** That is a better story than two verdicts, because it shows the
 review loop changing the output rather than decorating it.
+
+---
+
+## Ready-to-paste replacement for §4, if that helps it actually happen
+
+Block-d has been quiet and the demo is close, so here is the section as text
+rather than as a description of what to change. Assumes the
+`sentence-transformers` configuration (see `docs/PRE_DEMO_BRIEF.md` §1).
+
+> ## 4. Top-gap walkthrough
+>
+> Real run, `out/wp-current`: 2,974 signals from WordPress-for-Android reviews
+> against 774 open GitHub issues. Fresh — manifest hashes match the checkout.
+> **6 needs · 5 UNDER-PRIORITIZED · 1 MISUNDERSTOOD.**
+>
+> **The headline gap — `Ge8ce84f342e3`, "Lossless drafting and publishing."**
+> Job: *preserve edits across drafting, syncing and publishing transitions.*
+> Matched to open issue **#10292**, titled *"**Perceived** content loss when
+> users **mistakenly** overwrite published posts with drafts."*
+>
+> The roadmap diagnoses real data loss as user misperception. The users' job is a
+> reliability guarantee. Same subject, opposite diagnosis — and the misframing is
+> quotable from the roadmap's own title, not inferred by us.
+>
+> Coverage: symptom terms **67.1%**, job terms **19.0%** — same measure, same
+> cutoff, both sides. 398 supporting quotes, every one verified as an exact
+> substring of the stored review text.
+>
+> **It has a date.** Issue #10187 — the same reproduction steps — was closed as
+> *"Failed to reproduce"* on 2019-07-26. #10292 was filed **the same day**, with
+> the reframed title. We can show both.
+>
+> **We attacked it four ways and it held:** no closed issue addresses the job;
+> 398/398 quotes trace to the original published corpus; 0 of 774 roadmap items
+> cover the job (not just the 10 in the retrieval pool); and the cluster is not an
+> over-merged umbrella (cohesion 0.806, mid-range; no clean sub-split).
+
+Numbers verifiable from `out/wp-current/gaps.json` and the audits listed in
+`docs/PRE_DEMO_BRIEF.md`. Do not paste this over §4 if the lead picks a
+configuration other than `sentence-transformers` — the counts change.

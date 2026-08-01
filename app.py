@@ -34,9 +34,33 @@ def records(payload: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
     return []
 
 
+def load_manifest(directory: Path) -> dict[str, Any]:
+    """Read a run manifest, treating unreadable as *unknown* rather than raising.
+
+    Provenance is a safety signal, so it has to degrade instead of crashing: a
+    live re-run interrupted mid-write leaves truncated JSON, and the explorer
+    must then show the DEMO banner rather than a traceback in front of judges.
+
+    Deliberately NOT applied to data artifacts. A corrupt `gaps.json` must fail
+    loudly — silently rendering "no gaps" would be a false statement about the
+    run, which is worse than an error page.
+
+    Returns `{}` for missing, unparseable, or wrongly-shaped manifests; callers
+    read an empty manifest as unknown provenance, which resolves to demo.
+    """
+
+    try:
+        payload = load_json(directory / "run_manifest.json", {})
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
 def is_demo_manifest(directory: Path) -> bool:
-    manifest = load_json(directory / "run_manifest.json", {})
-    return not isinstance(manifest, dict) or manifest.get("mode") == "demo_fixture"
+    """Unknown provenance resolves to demo, so the banner shows rather than hides."""
+
+    manifest = load_manifest(directory)
+    return not manifest or manifest.get("mode") == "demo_fixture"
 
 
 def artifact_dir() -> tuple[Path, bool]:
@@ -146,7 +170,7 @@ top_payload = load_json(base / "top_gaps.json", [])
 gap_payload = load_json(base / "gaps.json", top_payload)
 signal_payload = load_json(base / "signals.json", [])
 roadmap_payload = load_json(base / "roadmap.json", [])
-manifest = load_json(base / "run_manifest.json", {})
+manifest = load_manifest(base)
 verification_payload = load_json(base / "verification.json", [])
 demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
 

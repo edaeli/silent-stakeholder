@@ -66,6 +66,32 @@ This is the higher-priority deliverable -- bulk calibration is the
 nice-to-have, 100%-adjudicated MISUNDERSTOOD verdicts is the must-ship. See
 `docs/MISUNDERSTOOD_REVIEW.md` for the hand-check done so far.
 
+## v2 — distractors are now near-misses, not gimmes (2026-08-01)
+
+**v1 was a bad labelling set and hand-running three rows proved it.** Distractors
+were sampled uniformly from all 774 roadmap items, so nearly every one landed at
+near-zero similarity and was trivially `none`. Six real matches, twenty-four
+gimmes. The `labeling-protocol` skill warns about exactly that: *"a label set
+drawn only from confident, obvious rows teaches you nothing about the 0.5 bucket
+— which is exactly where a judge will probe."*
+
+**v2 draws each need's distractors from cosine ranks 2–50**, using the pipeline's
+own `need_latent_text` / `roadmap_text` and the same embedder, so every row is a
+pairing the retrieval considered plausible. Measured spread: **cosine 0.548–0.749,
+median 0.622** — against v1's near-zero.
+
+The model's own match now sits camouflaged among near-misses, so there is no
+pattern to game. Example of an informative row: *"recover individual failures
+without restarting"* against *"Media — make sure errors are **reported** as we
+expect"*. Reporting is not recovery — that is the symptom-versus-job judgement
+this project rests on, and a human answering it tells us something.
+
+⚠️ **The answer key now lives outside the repository.** `eval/STATUS.md` was right
+that a filename is not an access control. The stale v1 key
+(`eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json`) is **still committed and now
+also wrong** — it answers a worklist that no longer exists. It should be removed;
+block-e has not deleted it because deletions are the repo owner's call.
+
 ## Current status of `eval/labeling_worklist.json`
 
 **9 pairs**, generated from `examples/demo/gaps.json` -- a synthetic fixture
