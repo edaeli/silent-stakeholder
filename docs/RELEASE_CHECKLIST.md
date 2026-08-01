@@ -97,7 +97,16 @@ Legend: `[x]` verified · `[~]` partially true, caveat stated · `[ ]` not done.
 
 1. Hand-check the 3 `--llm` MISUNDERSTOOD verdicts (blind, two reviewers) before
    any of them is shown or cited. Currently measured, not adjudicated.
-2. Re-run on the pinned `gemini-3.5-flash` with `SC_SAMPLES=5` if quota allows;
+2. ~~Re-run on the pinned `gemini-3.5-flash`~~ — **not achievable on this key.**
+   Measured 2026-08-01: `gemini-3.5-flash` free tier is
+   `GenerateRequestsPerDayPerProjectPerModel` = **20 requests per day**, so a
+   full run (~30 calls for the 5-need packet at `SC_SAMPLES=5`) cannot complete
+   regardless of waiting. `gemini-3.5-flash-lite` is a **per-minute** limit
+   (15/min) that retry backoff rides out, and its structured-output path passes
+   (1.06s, schema honoured). Set `FIRECODE_GEMINI_MODEL=gemini-3.5-flash-lite`
+   to use it. Any LLM run is a **different instrument** from the `PLAN.md` pin
+   and needs an explicit lead re-pin (P0.1 rule 4) — see `REQ-D-06`. Original
+   note follows: re-run with `SC_SAMPLES=5` if quota allows;
    the current `--llm` artifact used `flash-lite` with self-consistency off.
 3. Open audit items outside this lane: need-filter regression and evidence
    contamination (`src/needs.py`), `τ_low` fitting and backend pinning
