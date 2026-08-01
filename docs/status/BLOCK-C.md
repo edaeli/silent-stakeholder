@@ -102,6 +102,23 @@ are stable, their exact supporting membership is not. Quote both numbers.
 `docs/CLUSTER_STABILITY.md` (block-e) measures a different run and mislabels
 which needs ship; `REQ-main-8` records the correction.
 
+## The judge-facing surface is `report.py`, not Streamlit
+
+```
+python report.py --artifacts out/wordpress-open --out report.html
+```
+
+One self-contained HTML file, no network, generated from the same run directory
+the explorer reads — there is no second source of truth. Streamlit stays as the
+interactive analyst tool; it cannot be made to look like a product because its
+own chrome, widgets and type scale show through any styling laid over them, and
+the people we are pitching judge partly on that.
+
+Resampling stability is now a pipeline artifact rather than a doc:
+`--stability N` writes `stability.json`, and both surfaces show a per-finding
+survival figure when it is present and omit the panel when it is not. Off by
+default — it re-runs need inference once per iteration.
+
 ## Now
 Framing-coverage MISUNDERSTOOD gate: **implemented, tested, on `main`.** Next:
 re-measure after Block B's need-text enrichment; keep the merge train running.

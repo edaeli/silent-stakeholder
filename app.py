@@ -209,6 +209,9 @@ signal_payload = load_json(base / "signals.json", [])
 roadmap_payload = load_json(base / "roadmap.json", [])
 manifest = load_manifest(base)
 verification_payload = load_json(base / "verification.json", [])
+# Optional: only runs produced with `--stability N` carry this. Absent is the
+# normal case and the panel simply does not appear.
+stability_payload = load_json(base / "stability.json", {})
 demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
 
 gaps = records(top_payload, ("gaps", "top_gaps", "items"))
@@ -588,6 +591,37 @@ def gap_title(gap: dict[str, Any]) -> str:
     return str(first(gap, "latent_need", "need", "title", default="Untitled need"))
 
 
+STABILITY = stability_payload if isinstance(stability_payload, dict) else {}
+STABILITY_SHIPPED = STABILITY.get("shipped") if isinstance(STABILITY.get("shipped"), dict) else {}
+
+
+def stability_for(gap: dict[str, Any]) -> tuple[str, str, str] | None:
+    """How often this finding reappears when the corpus is resampled.
+
+    Reported first among the numbers on a card when available, because it is the
+    only one that meaningfully separates findings: the evidence score spans about
+    0.06 across a whole run, while this spans 0.18 to 1.00. Returns None when the
+    run was produced without ``--stability``.
+    """
+
+    entry = STABILITY_SHIPPED.get(gap_title(gap))
+    if not isinstance(entry, dict) or entry.get("survival") is None:
+        return None
+    survival = float(entry["survival"])
+    iterations = int(STABILITY.get("iterations") or 0)
+    if survival >= 0.9:
+        band = "Reproducible"
+    elif survival >= 0.6:
+        band = "Mostly stable"
+    else:
+        band = "Fragile"
+    note = f"Reappears in {survival:.0%} of {iterations} resamples of the corpus."
+    jaccard = entry.get("mean_jaccard")
+    if isinstance(jaccard, (int, float)):
+        note += f" Same supporting signals {float(jaccard):.0%} of the time."
+    return band, f"{survival:.0%}", note
+
+
 # --------------------------------------------------------------------------
 # Header
 # --------------------------------------------------------------------------
@@ -706,7 +740,8 @@ with findings_tab:
                 )
 
             st.write("")
-            facts = st.columns(3)
+            stability = stability_for(gap)
+            facts = st.columns(4 if stability else 3)
             # Composed outside the markdown call on purpose: every value reaching
             # raw HTML must be escaped by the helper, and the safety test can only
             # see that when nothing is interpolated at the call site.
@@ -715,7 +750,16 @@ with findings_tab:
                 fact_html("Evidence", evidence_value, evidence_note),
                 unsafe_allow_html=True,
             )
-            facts[1].markdown(
+            column = 1
+            if stability:
+                stability_band, stability_value, stability_note = stability
+                stability_display = f"{stability_band} · {stability_value}"
+                facts[column].markdown(
+                    fact_html("Holds up on resampling", stability_display, stability_note),
+                    unsafe_allow_html=True,
+                )
+                column += 1
+            facts[column].markdown(
                 fact_html(
                     "Opportunity",
                     opportunity_band(opportunity),
@@ -723,8 +767,9 @@ with findings_tab:
                 ),
                 unsafe_allow_html=True,
             )
+            column += 1
             if roadmap_id:
-                facts[2].markdown(
+                facts[column].markdown(
                     fact_html(
                         "Closest roadmap record",
                         roadmap_id,
@@ -733,7 +778,7 @@ with findings_tab:
                     unsafe_allow_html=True,
                 )
             else:
-                facts[2].markdown(
+                facts[column].markdown(
                     fact_html("Closest roadmap record", "None found", "Nothing in the inspected scope."),
                     unsafe_allow_html=True,
                 )
@@ -1112,6 +1157,59 @@ with method_tab:
                         "No feature separates these two — their evidence scores differ only "
                         "through the sigmoid, so the ordering rests on the opportunity score."
                     )
+
+    if STABILITY_SHIPPED:
+        st.divider()
+        st.markdown("#### Does each finding survive resampling the corpus?")
+        st.caption(
+            f"{STABILITY.get('iterations', '?')} subsamples at "
+            f"{float(STABILITY.get('fraction') or 0):.0%} of the corpus, without replacement, "
+            "re-running need inference each time. This is the one measure here that genuinely "
+            "separates findings — the evidence score spans about 0.06 across a whole run and "
+            "never changes the order. It uses no human labels, and it is not a probability."
+        )
+        rows = []
+        for gap in gaps:
+            entry = STABILITY_SHIPPED.get(gap_title(gap))
+            if not isinstance(entry, dict):
+                continue
+            rows.append(
+                {
+                    "Finding": gap_title(gap),
+                    "Reappears": f"{float(entry.get('survival') or 0):.0%}",
+                    "Same supporting signals": f"{float(entry.get('mean_jaccard') or 0):.0%}",
+                    "Signals behind it": entry.get("baseline_signals"),
+                }
+            )
+        if rows:
+            st.dataframe(rows, hide_index=True, width="stretch")
+        st.caption(
+            "The two columns answer different questions. *Reappears* asks whether the need is a "
+            "property of the corpus or of this one draw. *Same supporting signals* asks whether "
+            "the evidence behind it is the same evidence — a need can come back every time on a "
+            "different set of reviews, and reporting only the first column would hide that."
+        )
+        weak = [row for row in rows if float(str(row["Reappears"]).rstrip("%")) < 90]
+        if weak:
+            st.warning(
+                "**Least reproducible finding"
+                + ("s" if len(weak) > 1 else "")
+                + ":** "
+                + ", ".join(f"{row['Finding']} ({row['Reappears']})" for row in weak)
+                + ". Weaker than the rest of the packet and stated here rather than left to be "
+                "found. It is still shown because the ranking is evidence × opportunity, and "
+                "this measure is reported alongside rather than folded into it."
+            )
+        unshipped = STABILITY.get("unshipped")
+        if isinstance(unshipped, dict) and unshipped:
+            st.caption(
+                "Needs that appeared in subsamples but not in the full run — what a different "
+                "draw would have surfaced instead: "
+                + ", ".join(
+                    f"{title} ({float((entry or {}).get('survival') or 0):.0%})"
+                    for title, entry in sorted(unshipped.items())
+                )
+            )
 
     st.divider()
     st.markdown("#### Is the confidence number a probability?")
