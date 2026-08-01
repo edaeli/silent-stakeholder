@@ -1,8 +1,405 @@
 # BLOCK E — status
 
 **Owner writes this file and nobody else.** That is why it can never conflict.
-Update it at every commit: it is the only way the other agents and the lead find
-out what you did, because nobody sees your branch until a merge train.
+
+---
+
+# 📮 HANDOFF TO THE LEAD — `block-e` is ready to merge
+
+**2026-08-01.** Everything below this block is the detailed log, ~860 lines of it.
+This section is what you actually need at a merge train. Read it and stop.
+
+## State
+
+| | |
+|---|---|
+| branch | `block-e`, pushed, in sync |
+| tests | **158 passed, 3 xfailed** (baseline was 149) |
+| ruff | clean |
+| working tree | clean |
+| `data/` · `out/` | nothing committed, boundary intact — verified before every commit |
+
+The 3 xfails are deliberate: `stale_artifact_reasons` fails **open** on three
+paths while its docstring claims it fails closed. Non-strict, so they surface as
+XPASS if `app.py` is hardened. Not currently reachable.
+
+## ⚠️ Two out-of-lane commits — you need to know before you merge
+
+Both authorised by the repo owner after I flagged the lane. **Both are safely
+droppable**; the same content is preserved in contracts.
+
+1. **`app.py` + `tests/test_app_artifact_selection.py`** — the truncated-manifest
+   crash fix and 9 new tests. Block-d's files. Patch and test source duplicated in
+   **`REQ-E-10`**, so if this conflicts with block-d, drop the commit and apply
+   from there.
+2. **`docs/SLIDES.md` §4** — added a self-contained *"CURRENT — use this"* block
+   fixing the ranking claim. **Nothing deleted** — block-d's correction trail is
+   preserved below it as "Superseded history". Recorded in **`REQ-E-02`**.
+
+Also note: **the pre-commit hook never ran** — it is not executable, so git skips
+it. Every out-of-lane commit anyone has made this build would have passed. That is
+**`REQ-E-11`**, and it is the highest-severity thing in this file.
+
+## Decisions only you can make
+
+1. **Which configuration ships.** Blocks the deck, the labels, and *which needs
+   exist at all* — the two backends share 4 needs and each finds 2 the other
+   misses. **My recommendation: `sentence-transformers`.** It is the only config
+   where the headline MISUNDERSTOOD gap exists, and it produces no junk titles.
+   Cost: we lose the formatting need, which becomes the likeliest *"gap you
+   missed"* — prepared answer is written.
+2. **`REQ-E-01`** — fix the off-target namer or drop the PPSSPP appendix. Evidence
+   is unambiguous: on a licence-clean retail corpus it fabricated **4 of 4** needs.
+
+## Contracts open on you
+
+`REQ-E-11` (hook inert) · `REQ-E-05` (laundered MIT mirror warning → `data/CLAUDE.md`
+and the ingest agent, which has `WebFetch` and could act on it autonomously) ·
+`REQ-E-08` request 3 · `REQ-E-09` (the `>0.9` centroid rule condemns a healthy run).
+
+## Demo-critical, if you present from this branch
+
+- Pin `FIRECODE_OUTPUT_DIR=out/wp-current` — the picker offers withheld runs.
+- Set `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` for any live re-run. **Tested: the
+  `sentence-transformers` path crashes with no network without them.**
+- Do not open PPSSPP.
+- Read **`docs/PRE_DEMO_BRIEF.md`** — one page, not the eight audits.
+
+## Still genuinely blocked on people, not on work
+
+**Zero human labels.** The must-ship (100% MISUNDERSTOOD adjudication) is not met
+by our own standard — both existing reviews are AI pre-reviews that the protocol
+says do not count. The blind sheet is ready:
+`eval/misunderstood_adjudication_blind.json`, 1 real row + 1 control, ~20 minutes
+for two people.
+
+---
+
+# Detailed log below (newest first)
+
+## 📊 Bootstrap cluster stability added — and it disagrees with our lineup
+
+40 subsamples at 80%, real `infer_needs`, embeddings memoised. The first
+label-free measure in this project that **actually discriminates**: it spans
+**0.28–1.00**, where four of eight confidence features are flat constants.
+`docs/CLUSTER_STABILITY.md`.
+
+| need | survival | jaccard |
+|---|---|---|
+| Dependable account · **Lossless drafting** · Recoverable media · Unambiguous multi-site | **100%** | 0.18–0.39 |
+| Responsive, crash-free | 95% | 0.23 |
+| **Actionable engagement notifications** | **28%** | 0.03 |
+| *(not shipped)* **Flexible mobile formatting** | **55%** | — |
+
+**1. The headline gap survived all 40 resamples.** Together with the four
+red-team attacks it is now the most stress-tested claim we have.
+
+**2. ⚠️ A shipped need is mostly noise, and an unshipped one beats it.**
+*"Actionable engagement notifications"* survives 28% with Jaccard 0.03 — when it
+reappears it is built from different signals. Meanwhile *"Flexible mobile
+formatting"*, which this config does **not** ship, appears in **55%**. That
+independently confirms `RECALL_AUDIT.md` by a completely different route — there
+it was 48 uncited reviews and a hashing-run need; here it emerges unprompted from
+resampling. Recommend dropping the 28% need from the presented set; it is rank
+#6 of 6, so it costs nothing.
+
+**3. Membership churns — "398 signals" is soft.** Jaccard 0.18–0.39 against a
+~0.80 ceiling at this subsample fraction. Mechanism is visible in the artifact:
+`merged_need_count: 10` with `max_signals_per_cluster: 40`, so the 398 are ten
+merged clusters and *which* ones merge is sample-sensitive. **Say "roughly 400
+reviews".** The 398 quotes are individually verified — that part is exact — but a
+different draw gives a different set.
+
+**Ask for the lead:** add survival as a shipped confidence feature. Label-free,
+varies 0.28–1.00 across needs — more than any current feature — and answers a
+question judges actually ask. `src/confidence.py`, so raised not made.
+
+
+## 🧮 Label-free significance test — the coverage arithmetic cannot certify the verdict
+
+Asked whether "accuracy" depends only on Gemini. It doesn't — the verdict is a
+deterministic lexical rule and confidence is pure arithmetic; the whole pipeline
+ran today with no Gemini at all. But there is no *accuracy* anywhere either:
+accuracy needs ground truth and there are zero labels. So I built the label-free
+test instead — a permutation test on the framing gap (`docs/PERMUTATION_TEST.md`).
+
+**Headline verdict: p = 0.066. It does not clear 0.05 — and it cannot.** The
+probes hold 3 terms each, pool of 6 split 3/3 = **20 distinct partitions**, so the
+**p-floor is exactly 0.050**. The observed split is the most extreme available and
+the test has no resolution beyond that. The finding is not "the verdict is wrong"
+but **"the coverage arithmetic cannot certify it, by construction."**
+
+Consequence for the deck: **do not present 67% vs 19% as statistical evidence.**
+It looks authoritative and is one draw from a 20-element space. The substantive
+argument carries the verdict — their own title saying *"perceived"* and
+*"mistakenly"*, and #10187 closed "failed to reproduce" the same day #10292 was
+filed. Added to the brief's Q&A.
+
+**Also quantified the rank-#1 weak match:** "Dependable account and self-hosted
+access" scores **0.000 on both probes** — its matched item covers not one
+distinctive term. "Loosely related" in `RECOMMENDATIONS.md` was generous.
+
+**And it gives `REQ-C-02`'s ask a hard justification:** richer `symptom`/`jtbd`
+text isn't cosmetic, **probe size is statistical power**. 6 terms → p-floor 0.05;
+10 terms split 5/5 → 252 partitions → floor 0.004. That is the difference between
+a verdict that can be defended statistically and one that cannot.
+
+Related, from the same investigation: **four of eight confidence features are
+constant on this corpus** — `vol` saturated at 1.000, `selfc` 0.500 (weight
+**1.25**, the highest), `agree` 0.750, `div` 0.000. Only `cons` and `coh` vary.
+That is why the evidence score spans 0.135 and never changes the ranking. Adding
+more formula on top of constant inputs buys nothing; the two label-free measures
+worth adding are bootstrap cluster stability and a bootstrap CI on support count.
+
+
+## 🔁 Rebuilt the labelling worklist — v1 was a bad set, and I caught it by using it
+
+Started labelling and stopped three rows in. **v1 sampled distractors uniformly
+from all 774 roadmap items**, so nearly every one was trivially `none` — six real
+matches and twenty-four gimmes. That is precisely what `labeling-protocol` warns
+against: a set of obvious rows teaches nothing about the ambiguous middle, which
+is the only region where labels carry information.
+
+**v2 draws distractors from cosine ranks 2–50** using the pipeline's own text
+builders and embedder. Cosine spread **0.548–0.749, median 0.622** (v1: near
+zero). The model's real match is now camouflaged among plausible near-misses.
+
+Also regenerated against `out/wp-current` — the previous worklist had **0 of 6
+need IDs matching the current run**, the exact per-run-ID trap documented in
+`LABEL_PIPELINE_CONTRACT.md`. Labelling it would have bound to nothing.
+
+**The answer key now writes outside the repository.** The stale v1 key is still
+committed at `eval/_answer_key.DO_NOT_OPEN_BEFORE_LABELING.json` and is now both a
+contamination hazard *and* wrong — it answers a worklist that no longer exists.
+Not deleted; that is the owner's call.
+
+**Note on who can label what.** The repo owner is contaminated for all three
+MISUNDERSTOOD rows and for the six matched worklist pairs — I discussed every one
+of them in conversation before any labelling started. That sheet needs a teammate
+who has not read this analysis. Block-e declined to fill reviewer fields at all:
+the rehearsal was practice, but a label file asserts a human judged it.
+
+
+## 🔎 Verification sweep (#9, #10) — three passes, one real demo-killer
+
+Asked whether there are a lot of problems. Went and checked rather than guessed.
+
+**demo-ui invariants 2, 3, 5 — all PASS.** Block-d's work is good here:
+`verified_spans()` gates every quote and *discloses* unverified ones (*"N of M
+cited signals have no verified span"*) rather than hiding them; challenge mode
+searches *"the full inventory of N generated needs, not just the ranked top"* and
+reports whether a need is above or below the cut; and the exact phrase *"no
+matching artifact in the inspected public scope, not evidence of intent"* is in
+the app. My dress rehearsal listed these as unverified — they're now verified and
+they hold.
+
+**🔴 Offline path — FAILS on the configuration we recommend shipping.** Tested
+with all outbound network blocked via a dead proxy:
+
+| config | no network | note |
+|---|---|---|
+| `sentence-transformers` | **crashes** — `RuntimeError: Cannot send a request, as the client has been closed` | HF hub contacted even on a warm cache |
+| `sentence-transformers` + `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` | ✅ **12 s** | faster than online — no hub check |
+| `hashing` | ✅ **3 s** | needs nothing extra |
+
+`demo-ui` asks explicitly for this test and nobody had run it. Conference wifi
+failing is the exact scenario the offline path exists for, and our recommended
+config dies. **Fix is two environment variables** — now in `README.md` and in the
+brief's launch block, with `hashing` named as the fallback.
+
+Also fixed while in `README.md` (my lane): the "Verified run" table said **two**
+MISUNDERSTOOD, which `367771d` superseded. Marked as a dated record with the
+current 1/5 split noted, rather than deleted.
+
+## ⚠️ Fixed the ranking claim in `docs/SLIDES.md` — out of lane, disclosed
+
+Owner-instructed. `SLIDES.md` is block-d's file; same authorisation pattern as the
+`app.py` fix.
+
+§4 had a stale hashing-run table with **three stacked "STALE"/"NEW" correction
+notices** on top of it — unreadable twenty minutes before stage. Rather than
+rewrite someone else's section, I added a self-contained **"✅ CURRENT — use
+this"** block at the top and marked the remainder **"Superseded history (kept for
+the record — block-d's correction trail)"**. **Nothing was deleted.**
+
+The new block carries the real top-5 from `out/wp-current`, per-gap match quality
+(#1 and #5 flagged weak), and the fix that was asked for:
+
+| component | range | spread |
+|---|---|---|
+| `evidence_score` | 0.499 – 0.634 | **0.135** |
+| `opportunity_score` (priority proxy) | 8.02 – 13.85 | **5.83** |
+
+**Opportunity determines the order; evidence never overrides it** — rank 3 scores
+higher on evidence than rank 2 (0.579 vs 0.577) and still sits below. So the deck
+no longer says "ranked by strength of evidence". It now says we rank by a
+review-derived priority proxy times a near-constant evidence score, names *why*
+it's near-constant (three of seven features structurally zero on this corpus), and
+reports both columns.
+
+Every number re-verified against the artifact before committing. `REQ-E-02` marked
+partially applied; `MISUNDERSTOOD_REVIEW.md` left untouched — still block-d's.
+
+## 💡 `docs/RECOMMENDATIONS.md` — the "so what" layer the judge sim exposed
+
+Ran a three-round judge simulation. The worst result was not a methodology
+question — it was *"it's Monday, what do I do?"*, which had **no answer anywhere
+in the project**. We diagnose and stop. Drafted one actionable line per gap.
+
+**Writing it surfaced something nobody had flagged: the five matched roadmap
+items are not equal quality.**
+
+| gap | match | so what |
+|---|---|---|
+| #2 Lossless drafting | **strong** | re-scope #10292 from UX-confusion to sync-conflict reliability |
+| #4 Recoverable media | **strong** | nothing to re-scope — [#5166](https://github.com/wordpress-mobile/WordPress-Android/issues/5166) *"Auto retry on failed uploads"* **is** the right fix and has been open since **2017-02-14** |
+| #3 Crash-free | partial | item scopes Reader only; signals span the app |
+| **#1 Dependable account** | ⚠️ **weak** | closest item is about account **closure**, not sign-in |
+| **#5 Multi-site** | ⚠️ **weak** | closest item targets **single**-site users — opposite population |
+
+For #1 and #5 the honest recommendation is *"there is no item to re-scope"*, which
+is a stronger claim than re-scoping — but **rank #1 sitting top of the list with a
+loosely-related match is the thread a panel will pull.** State it first.
+
+The summary sentence is the product: *"in three of five cases the roadmap has no
+relevant item at all, in one it has the right item unscheduled since 2017, and in
+one it has the right subject with the wrong diagnosis."*
+
+Also from the sim, unfixed and worse: **the ranking claim is false as stated.**
+`rank_score = evidence × opportunity`, but evidence spans 0.499–0.634 and
+opportunity 8.0–13.9, and evidence **never once changes the order** (rank 3
+outscores rank 2 on evidence and still sits below it). The brief says "ranked by
+strength of evidence"; we rank by a proxy our own metadata disclaims as "not
+survey-validated ODI". Cheapest honest fix is to show both columns and say so.
+
+## ✅ Task #11 — REQ-C-02's central claim verified, with one qualifier
+
+The claim that makes `REQ-E-01` survivable on stage — *"the LLM path has no
+WordPress prior"* — had never been checked, only asserted and repeated. Checked
+read-only; verification appended to `REQ-C-02`.
+
+**It holds.** `GeminiNeedExtractor.extract` sends only the cluster's own review
+text plus `aspects`, and `aspects` is not a back door — `_cluster_aspects` is
+document frequency over the cluster's own tokens. `_OFFLINE_DOMAINS` reaches the
+prompt nowhere.
+
+**One qualifier.** `offline = _offline_extract(...)` is computed unconditionally
+and used as the **default**; the LLM result only replaces it *if candidates
+survive*. So the fallback is **per cluster, not per run** — if every sample for
+one cluster fails, that need silently keeps its WordPress-prior name inside an
+otherwise model-derived run. Realistic trigger: free-tier quota exhaustion partway
+through, which is what `llm-quota-triage` exists for.
+
+**But it is detectable, and the instrumentation is better than I expected:**
+`llm_observed.status` has a `partial` value for exactly this, and every need
+carries `metadata.inference` (`gemini` / `offline`) plus `llm_failures`.
+
+So the stage claim needs precision, and is *stronger* for it: *"the model path
+has no product prior, and we can tell you per need which path produced it."*
+Checkable beats sweeping. Added to the brief's Q&A.
+
+**Open ask, for whoever holds `out/wordpress-llm/`:** report
+`llm_observed.status` and the count of needs with `inference == "offline"` before
+that run is quoted. If it is `partial`, the deck's "26 needs with `--llm`" needs
+a qualifier. Block-e cannot check — that run is not on this machine.
+
+## 📄 `docs/PRE_DEMO_BRIEF.md` — one page, read that instead
+
+Honest assessment: `docs/` now holds 28 files and 11 `REQ-E` contracts, a lot of
+it mine from today. Nobody is reading eight audit documents at 11:30, so another
+audit is now worth less than making the existing ones usable.
+
+Consolidated everything into **one page**: the single blocking decision (with a
+recommendation — `sentence-transformers`, and why), the pin-and-launch command,
+the headline gap and how to open it, the four attacks it survived, five hostile
+questions with one-line answers, an explicit **do-not** list, and an owners table
+for what is still open. Depth links at the bottom for anything that goes deeper.
+
+Also appended **ready-to-paste §4 text** to `REQ-E-02`, since block-d has been
+quiet and the deck still shows the stale hashing run. It is now a copy-paste
+rather than a task — with a warning not to paste it if the lead picks a different
+configuration.
+
+Nothing new upstream this pass; `REQ-E-05`, `E-06` and `E-11` are all still
+untouched.
+
+## 🔍 Recall audit — the half of the rubric nobody had measured (`docs/RECALL_AUDIT.md`)
+
+Every audit so far was precision-side. Nobody had asked *what did we miss*, and
+"here's a gap you missed" is a scored moment we were going to meet live. Measured
+against a deliberately naive frequency baseline, independent of our clustering and
+of `_OFFLINE_DOMAINS`.
+
+**The number:** friction population 805 signals, **518 cited = 64.3%**, 287
+uncited. Weighted coverage of frequent friction vocabulary **63.7%**.
+
+**But the uncited third is not a missed theme.** Clustering it: best silhouette
+0.122, and the vocabulary shows **239 of 287 (83%) sit inside themes we already
+ship** — 185 login/account, 54 media-upload. Those are incomplete *membership*,
+not missing needs. Defensible line: *"we cite 64% of the friction population, and
+83% of what we don't cite belongs to themes already in the top five."*
+
+**⚠️ One real candidate, and it is backend-dependent.** The remaining group (n=48,
+`alignment`, `ugly`, `trivial`) is visual/layout dissatisfaction with no
+corresponding need in the current run — **but the hashing run has one**
+("Flexible mobile formatting and customization"). The two backends share 4 needs
+and each surfaces 2 the other misses:
+
+| | hashing | s-transformers |
+|---|---|---|
+| Flexible mobile formatting | ✅ | **absent** |
+| Responsive, crash-free mobile work | absent | ✅ |
+| Actionable engagement notifications | absent | ✅ |
+
+So **the configuration choice silently determines which needs exist at all** —
+a sharper version of the instability in `DEFENSE_DRILL_RESULTS.md`, and new input
+for the lead's still-open backend decision. If we ship sentence-transformers,
+which the headline MISUNDERSTOOD verdict depends on, **formatting/layout is our
+most likely "gap you missed"** — and the prepared answer is written out in the
+audit.
+
+Self-correction worth noting: my first pass computed coverage over *all* signals
+containing a term, including 5-star reviews the friction filter correctly drops.
+That understated coverage and would have been misleading; the numbers above use
+the friction population as the denominator.
+
+## 🚨 REQ-E-11 — the lane hook has never run. Read this before the next merge train.
+
+Every commit from this clone this session printed:
+
+> `hint: The '.githooks/pre-commit' hook was ignored because it's not set as executable.`
+
+Git skips a non-executable hook. So the mechanism `CLAUDE.md` calls *"a pre-commit
+hook enforces this; if it blocks you, it is working"* **has not blocked anything,
+for anyone.** The logic is fine — run manually with `bash .githooks/pre-commit` it
+correctly blocked an out-of-lane change today. It simply never runs by itself.
+
+`docs/PROMPTS.md` onboards everyone with `git config core.hooksPath .githooks`,
+which points git at the directory but does **not** set the executable bit. If the
+file was committed as mode `100644`, **every clone that followed the documented
+setup is unprotected** — a property of the repo, not of one machine.
+
+Verify in seconds: `git ls-files -s .githooks/pre-commit` (want `100755`). Fix is
+`chmod +x` **plus** `git update-index --chmod=+x`, or the mode never propagates.
+
+This matters more than any single lane violation: the guarantee isn't weakened,
+it's *absent*, while every doc still asserts it's there — so nobody has been
+careful, on the assumption the tool was catching mistakes. Details, plus two
+suggestions (run the check in CI where it can't be skipped; have
+`scripts/whoami.ps1` report hook health at session start) in `REQ-E-11`.
+
+## ⚠️ Disclosure: block-e committed out of lane today, with authorisation
+
+`app.py` and `tests/test_app_artifact_selection.py` — block-d's files — carry the
+truncated-manifest fix and its tests, committed from block-e on the repo owner's
+explicit instruction after I flagged the lane constraint. The hook's own text
+documents the bypass and asks that it be reported; this is that report.
+
+**Block D: if this conflicts with anything in flight, drop that commit** — the
+identical patch and test source are preserved in `REQ-E-10`, so nothing is lost by
+reverting it. It was caught as out-of-lane only because block-e runs
+`bash .githooks/pre-commit` manually; the hook itself raised no objection and, per
+`REQ-E-11`, would not have.
 
 ## 🔴 REQ-E-03 — block-d and I found the same defect independently
 
@@ -520,6 +917,79 @@ be regenerated first.
 
 Explorer is now pinned to `out/wp-current` via `FIRECODE_OUTPUT_DIR` and the banner
 is clear.
+
+## 🔧 `load_json` bug fixed and verified — awaiting a commit decision (`REQ-E-10`)
+
+Asked to fix the truncated-manifest crash. Done and verified, but **the correct
+fix is narrower than "fix `load_json`"** and the reason matters: `load_json`
+serves all six artifacts, so a blanket `except JSONDecodeError` would make a
+truncated `gaps.json` render as **"no gaps"** — a false statement about the run,
+which for this project is worse than an error page. Degradation is therefore
+applied to **provenance only**, via a new `load_manifest()`; data artifacts still
+fail loudly.
+
+The same change closed a second fail-open found while testing: an **absent**
+manifest previously resolved to "not demo", so a directory with a `top_gaps.json`
+and no manifest rendered as a real run **with no banner**. Missing, unparseable,
+and wrongly-shaped manifests now all mean unknown provenance → demo.
+
+```
+full suite   158 passed, 3 xfailed     (baseline 149 passed, no regression)
+ruff         All checks passed!
+simulated interrupted re-run:
+  is_demo_manifest(truncated) -> True   # DEMO banner, no crash
+  load_manifest(truncated)    -> {}
+```
+
+**Not committed.** `app.py` and `tests/test_app*.py` are block-d's exclusive
+files and block-e may not commit any `.py`; the hook enforces it and block-d has
+been actively changing `app.py`. Both edits sit **applied but uncommitted** in my
+working tree, and the patch plus updated test source are in `REQ-E-10`, so the
+lane owner can commit directly. Per `parallel-git-protocol` §2 that call isn't
+mine to make unilaterally.
+
+## 🧪 Tests written for block-d's lane — verified green, handed over (`REQ-E-10`)
+
+Asked for new block-d tests. `tests/test_app*.py` is block-d's exclusive file and
+block-e may not commit **any** `.py`, so I wrote them, ran them, and delivered the
+verified source in `REQ-E-10` rather than committing into their lane.
+
+Targeted the two things my dress rehearsal found hazardous and that had **zero**
+coverage: `artifact_dir()` and `FIRECODE_OUTPUT_DIR`.
+
+```
+tests/test_app_artifact_selection.py    7 passed, 4 xfailed
+full suite                            156 passed, 4 xfailed   (was 149)
+ruff check .                          All checks passed!
+```
+
+Offline, ~0.2 s, no Streamlit runtime — reuses the AST-extraction pattern already
+in `tests/test_app_safety.py`, so no new dependency or fixture.
+
+**The 7 passing tests** pin that a pinned run *bypasses* the picker rather than
+preselecting it, that a typo'd pin falls back to the demo fixture (banner shown)
+instead of some other real run, that provenance comes from the manifest and not
+the directory name, and — deliberately — that the picker currently offers every
+cached run including withheld ones, so adding a gate later is a conscious edit.
+
+**The 4 xfails are findings**, non-strict so the suite stays green and they flip to
+visible XPASS if `app.py` is hardened:
+
+1. **`stale_artifact_reasons` fails *open* on three paths** — missing
+   `reproducibility` block, missing hashes, or empty `inference_contract_files` all
+   return `[]`, so **no staleness banner**. Its docstring claims it *"fails
+   CLOSED"*. Not currently reachable (`src/run.py` always writes the block), so
+   the honest fix might be narrowing the docstring rather than the code.
+2. **A truncated manifest raises instead of degrading — and this one is
+   demo-reachable.** `load_json` guards a *missing* file but lets `json.load` raise
+   on a *malformed* one, so a live re-run interrupted mid-write leaves half-written
+   JSON and the explorer shows a traceback instead of the DEMO banner.
+   `is_demo_manifest`'s `not isinstance(manifest, dict)` branch proves graceful
+   degradation was intended; it is unreachable for broken JSON. One
+   `except json.JSONDecodeError: return default` closes it.
+
+Given the demo depends on live re-runs, #2 is the one worth ten minutes of
+block-d's time.
 
 ## Done
 - `eval/wordpress_misunderstood_review.json` — **the must-ship, on real data**:

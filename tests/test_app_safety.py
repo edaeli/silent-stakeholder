@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import html
 import json
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ def _load_helper(name: str) -> Any:
         for item in tree.body
         if isinstance(item, ast.FunctionDef) and item.name == name
     )
-    namespace: dict[str, Any] = {"hashlib": hashlib, "ROOT": ROOT, "Any": Any}
+    namespace: dict[str, Any] = {"hashlib": hashlib, "html": html, "ROOT": ROOT, "Any": Any}
     exec(  # noqa: S102 - compiling our own source, not user input
         compile(ast.Module(body=[node], type_ignores=[]), "<app-helper>", "exec"),
         namespace,
@@ -256,6 +257,65 @@ def test_no_artifact_content_reaches_raw_html_unescaped() -> None:
     assert not offenders, (
         f"unescaped interpolation into unsafe_allow_html at line(s) {sorted(set(offenders))}"
     )
+
+
+def test_html_builder_helpers_escape_everything_they_interpolate() -> None:
+    """The `*_html` builders must escape, because the test above cannot see inside them.
+
+    Markup is composed by helpers (`quote_html`, `chip_html`, `fact_html`) and the
+    result is passed to ``st.markdown`` as a plain name. That satisfies the
+    call-site check trivially, so without this test the helpers would be an
+    unchecked hole straight through it — and they are exactly where review text
+    and roadmap titles, both attacker-controlled, reach the page.
+    """
+
+    source = (ROOT / "app.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    builders = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name.endswith("_html")
+    ]
+    assert builders, "no *_html builders found; did the markup helpers get renamed?"
+
+    offenders: list[str] = []
+    for builder in builders:
+        for piece in ast.walk(builder):
+            if not isinstance(piece, ast.FormattedValue):
+                continue
+            inner = piece.value
+            escaped = (
+                isinstance(inner, ast.Call)
+                and isinstance(inner.func, ast.Attribute)
+                and inner.func.attr == "escape"
+            )
+            from_lookup = (
+                isinstance(inner, ast.Call)
+                and isinstance(inner.func, ast.Name)
+                and inner.func.id == "verdict_color"
+            )
+            if not (escaped or from_lookup):
+                offenders.append(f"{builder.name}:{getattr(piece, 'lineno', -1)}")
+    assert not offenders, f"unescaped interpolation inside markup builders: {offenders}"
+
+
+def test_review_text_cannot_render_as_markdown() -> None:
+    """A review containing a link or an image must display as text, not render.
+
+    The corpus is public and anyone can publish a review, so review text is
+    attacker-controlled. Rendered as markdown it becomes a clickable link or a
+    remote image beacon on a screen a judge is being asked to trust.
+    """
+
+    quote_html = _load_helper("quote_html")
+    hostile = '[click me](https://evil.example) ![](https://evil.example/x.png) <script>x</script>'
+    rendered = quote_html(hostile)
+
+    assert "<script>" not in rendered
+    assert "&lt;script&gt;" in rendered
+    # The markdown stays literal: escaped into a div, Streamlit never parses it.
+    assert "](https://evil.example)" in rendered
+    assert rendered.startswith('<div class="quote">')
 
 
 def test_demo_fixture_spans_all_verify() -> None:

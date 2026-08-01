@@ -34,9 +34,33 @@ def records(payload: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]:
     return []
 
 
+def load_manifest(directory: Path) -> dict[str, Any]:
+    """Read a run manifest, treating unreadable as *unknown* rather than raising.
+
+    Provenance is a safety signal, so it has to degrade instead of crashing: a
+    live re-run interrupted mid-write leaves truncated JSON, and the explorer
+    must then show the DEMO banner rather than a traceback in front of judges.
+
+    Deliberately NOT applied to data artifacts. A corrupt `gaps.json` must fail
+    loudly — silently rendering "no gaps" would be a false statement about the
+    run, which is worse than an error page.
+
+    Returns `{}` for missing, unparseable, or wrongly-shaped manifests; callers
+    read an empty manifest as unknown provenance, which resolves to demo.
+    """
+
+    try:
+        payload = load_json(directory / "run_manifest.json", {})
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
 def is_demo_manifest(directory: Path) -> bool:
-    manifest = load_json(directory / "run_manifest.json", {})
-    return not isinstance(manifest, dict) or manifest.get("mode") == "demo_fixture"
+    """Unknown provenance resolves to demo, so the banner shows rather than hides."""
+
+    manifest = load_manifest(directory)
+    return not manifest or manifest.get("mode") == "demo_fixture"
 
 
 def artifact_dir() -> tuple[Path, bool]:
@@ -127,15 +151,52 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-      .block-container {max-width: 1240px; padding-top: 2rem;}
-      .eyebrow {letter-spacing:.14em; text-transform:uppercase; color:#64748b;
-                font-size:.74rem; font-weight:700;}
-      .hero {font-size:2.6rem; line-height:1.05; letter-spacing:-.04em; margin:.2rem 0 .5rem;}
-      .subtle {color:#64748b; max-width:820px;}
-      /* .gap-card/.quote/.mono were dropped with the raw-HTML evidence
-         rendering; quotes now use native Streamlit components. */
+      .block-container {max-width: 1180px; padding-top: 1.6rem;}
+
+      /* Product header ------------------------------------------------ */
+      .eyebrow {letter-spacing:.13em; text-transform:uppercase; color:#64748b;
+                font-size:.7rem; font-weight:700;}
+      .hero {font-size:1.9rem; line-height:1.15; letter-spacing:-.025em;
+             font-weight:700; margin:.15rem 0 .35rem;}
+      .subtle {color:#64748b; max-width:760px; font-size:.94rem; line-height:1.5;}
+
+      /* Banners ------------------------------------------------------- */
       .demo {background:#fff7ed; color:#9a3412; border:1px solid #fdba74;
-             padding:.5rem .75rem; border-radius:10px; font-weight:650;}
+             padding:.6rem .85rem; border-radius:8px; font-weight:650;
+             margin:.75rem 0;}
+
+      /* Finding card -------------------------------------------------- */
+      .rank-no {font-size:.72rem; font-weight:800; letter-spacing:.08em;
+                color:#94a3b8; text-transform:uppercase;}
+      .finding-title {font-size:1.16rem; font-weight:680; line-height:1.3;
+                      letter-spacing:-.012em; margin:.1rem 0 .3rem;}
+      .job {color:#475569; font-size:.93rem; line-height:1.5; margin-bottom:.15rem;}
+
+      /* Chips: the verdict in the team's own triage vocabulary --------- */
+      .chip {display:inline-block; padding:.2rem .6rem; border-radius:999px;
+             font-size:.74rem; font-weight:700; letter-spacing:.01em;
+             border:1px solid currentColor; white-space:nowrap;}
+
+      /* Labelled fact, used instead of a bare float ------------------- */
+      .factlabel {font-size:.68rem; letter-spacing:.09em; text-transform:uppercase;
+                  color:#94a3b8; font-weight:700; margin-bottom:.1rem;}
+      .factvalue {font-size:1rem; font-weight:650; line-height:1.25;}
+      .factnote {font-size:.78rem; color:#64748b; line-height:1.35;}
+
+      /* Verified review quote. Rendered from escaped HTML, never markdown,
+         so review text cannot inject a link, an image beacon, or markup. */
+      .quote {border-left:3px solid #cbd5e1; padding:.4rem .8rem; margin:.3rem 0 .6rem;
+              color:#334155; font-size:.92rem; line-height:1.55;
+              background:rgba(148,163,184,.07); border-radius:0 6px 6px 0;
+              white-space:pre-wrap; word-break:break-word;}
+      .sigid {font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+              font-size:.74rem; color:#64748b;}
+
+      @media (prefers-color-scheme: dark) {
+        .job {color:#cbd5e1;}
+        .quote {color:#e2e8f0; border-left-color:#475569;}
+        .subtle, .factnote, .sigid {color:#94a3b8;}
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -146,7 +207,7 @@ top_payload = load_json(base / "top_gaps.json", [])
 gap_payload = load_json(base / "gaps.json", top_payload)
 signal_payload = load_json(base / "signals.json", [])
 roadmap_payload = load_json(base / "roadmap.json", [])
-manifest = load_json(base / "run_manifest.json", {})
+manifest = load_manifest(base)
 verification_payload = load_json(base / "verification.json", [])
 demo_mode = demo_mode or manifest.get("mode") == "demo_fixture"
 
@@ -361,36 +422,230 @@ def verified_spans(gap_id: str) -> tuple[dict[str, str], bool]:
             spans[signal_id] = span
     return spans, True
 
-st.markdown('<div class="eyebrow">Evidence-grounded product intelligence</div>', unsafe_allow_html=True)
-st.markdown('<div class="hero">The Silent Stakeholder</div>', unsafe_allow_html=True)
+# --------------------------------------------------------------------------
+# Presentation helpers
+#
+# Design rule for this whole section: a number reaches the primary surface only
+# if a product manager can act on it. Raw model floats (0.1324, 13.2754) look
+# like precision and carry none -- the evidence scores on a real run span
+# 0.064 end to end, so a reader comparing 0.132 with 0.128 is reading noise.
+# Bands and counts go on the card; the underlying numbers stay one click away
+# in "Method", where they are shown with the diagnostics that qualify them.
+# --------------------------------------------------------------------------
+
+# The verdict names in our schema are internal vocabulary. What a team acts on
+# is their own triage language, so each verdict is rendered as the statement it
+# makes about their board (CLAUDE.md, audience rule 2).
+PLANNING_LANGUAGE: dict[str, tuple[str, str]] = {
+    "IGNORED": (
+        "Not on the board",
+        "No artifact in the inspected public scope addresses this need.",
+    ),
+    "UNDER-PRIORITIZED": (
+        "On the board, parked",
+        "An artifact exists but carries low priority signal — no milestone, or open beyond a year.",
+    ),
+    "MISUNDERSTOOD": (
+        "On the board, aimed at the wrong thing",
+        "An artifact covers the reported symptom but not the job the user is trying to finish.",
+    ),
+    "COVERED": ("Covered", "A public artifact addresses this need."),
+    "REVIEW_REQUIRED": ("Needs review", "No verdict was recorded for this need."),
+    "NO_PUBLIC_MATCH": (
+        "Not on the board",
+        "No artifact in the inspected public scope addresses this need.",
+    ),
+    "ACKNOWLEDGED_UNSCHEDULED": (
+        "On the board, parked",
+        "Acknowledged publicly but not scheduled.",
+    ),
+    "PARTIAL_COVERAGE_HYPOTHESIS": (
+        "On the board, partial coverage",
+        "An artifact touches this area but does not cover the job.",
+    ),
+    "PUBLIC_MATCH": ("Covered", "A public artifact addresses this need."),
+}
+
+
+def planning_language(state: str) -> tuple[str, str]:
+    key = str(state).upper()
+    return PLANNING_LANGUAGE.get(key, (key.replace("_", " ").title(), ""))
+
+
+def chip_html(label: str, color: str) -> str:
+    """A verdict chip. Escapes its label, so artifact text cannot inject markup."""
+
+    return f'<span class="chip" style="color:{verdict_color(color)}">{html.escape(str(label))}</span>'
+
+
+def quote_html(text: str) -> str:
+    """Render a review or roadmap span as text, never as markdown.
+
+    Reviews and issue titles are attacker-controlled: the corpus is public and
+    anyone can publish one. Passing that through ``st.markdown`` would let a
+    review render a clickable link, a remote image beacon, or arbitrary markup
+    on a screen a judge is being asked to trust. Escaping into a styled block
+    keeps the span readable and inert.
+    """
+
+    return f'<div class="quote">{html.escape(str(text))}</div>'
+
+
+def fact_html(label: str, value: str, note: str = "") -> str:
+    """A labelled fact: what it is, what it says, and what qualifies it."""
+
+    parts = [
+        f'<div class="factlabel">{html.escape(str(label))}</div>',
+        f'<div class="factvalue">{html.escape(str(value))}</div>',
+    ]
+    if note:
+        parts.append(f'<div class="factnote">{html.escape(str(note))}</div>')
+    return "".join(parts)
+
+
+def evidence_strength(gap: dict[str, Any]) -> tuple[str, str, str]:
+    """Describe a gap's evidence by what was checked, not by the sigmoid.
+
+    The composite evidence score is unusable as a headline: 58% of its weight
+    sits on features that are constant across every gap on this run, so the
+    scores barely separate. What genuinely differs, and what a skeptical reader
+    can re-check line by line, is how many cited signals carry a quote that was
+    matched against the immutable source text. That is what the card shows.
+
+    Returns (band, headline, qualifier).
+    """
+
+    evidence = gap.get("evidence") if isinstance(gap.get("evidence"), dict) else {}
+    cited = evidence.get("signal_ids") or gap.get("supporting_signal_ids") or []
+    cited_count = len(cited)
+    spans, has_record = verified_spans(str(gap.get("id") or ""))
+    verified = sum(1 for signal_id in cited if str(signal_id) in spans)
+
+    if not has_record:
+        return (
+            "Unverified",
+            "No verification record",
+            f"{cited_count} signals cited, none re-checked against source text. Re-run the pipeline.",
+        )
+    if verified == 0:
+        return ("Unverified", "0 quotes verified", f"{cited_count} signals cited, none matched.")
+
+    complete = verified == cited_count
+    if verified >= 50 and complete:
+        band = "Strong"
+    elif verified >= 10:
+        band = "Moderate"
+    else:
+        band = "Limited"
+
+    headline = f"{verified} verified quotes"
+    if complete:
+        qualifier = f"Every one of the {cited_count} cited signals matched its source review."
+    else:
+        qualifier = (
+            f"{verified} of {cited_count} cited signals matched; "
+            f"{cited_count - verified} did not and are withheld."
+        )
+    return band, headline, qualifier
+
+
+def opportunity_band(score: float) -> str:
+    """Bucket the recorded opportunity score for reading, not for deciding.
+
+    Ranking uses the score itself; these bands only decide the word on the card.
+    Cut points are display choices and are disclosed as such in Method.
+    """
+
+    if score >= 12.0:
+        return "High"
+    if score >= 8.0:
+        return "Moderate"
+    return "Low"
+
+
+def verification_totals() -> tuple[int, int, int]:
+    """(gaps carrying a verification record, valid quotes, total quote checks).
+
+    The header once reported "verified top gaps" as simply the number of ranked
+    gaps, which asserted verification the artifact had not been consulted for.
+    This reads verification.json and reports what it actually says.
+    """
+
+    with_record = valid = checked = 0
+    for gap in gaps:
+        record = verification_by_gap.get(str(gap.get("id") or ""))
+        if not record:
+            continue
+        with_record += 1
+        for report in record.get("quote_reports") or []:
+            if isinstance(report, dict):
+                checked += 1
+                valid += bool(report.get("valid"))
+    return with_record, valid, checked
+
+
+def gap_title(gap: dict[str, Any]) -> str:
+    return str(first(gap, "latent_need", "need", "title", default="Untitled need"))
+
+
+# --------------------------------------------------------------------------
+# Header
+# --------------------------------------------------------------------------
+
 st.markdown(
-    '<div class="subtle">Latent user needs compared with the public engineering roadmap—'
-    "ranked by a priority proxy and defensible evidence, not complaint volume alone.</div>",
+    '<div class="eyebrow">Roadmap gap analysis</div>',
     unsafe_allow_html=True,
 )
+st.markdown('<div class="hero">The Silent Stakeholder</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="subtle">What your users need that your roadmap does not cover — inferred from '
+    "their reviews, checked against your public issues and milestones, and traceable to the "
+    "individual signals that support it.</div>",
+    unsafe_allow_html=True,
+)
+
 if demo_mode:
     st.markdown(
-        '<div class="demo">DEMO DATA — these are synthetic fixtures for interface and contract '
-        "testing, not product findings.</div>",
+        '<div class="demo">DEMO DATA — synthetic fixtures for interface and contract testing. '
+        "These are not product findings.</div>",
         unsafe_allow_html=True,
     )
 
 _stale = stale_artifact_reasons(manifest if isinstance(manifest, dict) else {})
 if _stale:
     st.error(
-        "**Stale artifact.** These results were produced by code or configuration that no "
-        "longer matches this checkout, so the numbers on screen may not be what the pipeline "
-        "would produce now: "
+        "**Stale results.** These were produced by code or configuration that no longer matches "
+        "this checkout, so what is on screen may not be what the pipeline would produce now: "
         + "; ".join(_stale)
         + ". Re-run before presenting."
     )
 
+_with_record, _valid_quotes, _checked_quotes = verification_totals()
+_head = st.columns(4)
+_head[0].metric("Findings", len(gaps), help="Ranked gaps this run is prepared to defend.")
+_head[1].metric(
+    "Quotes verified",
+    f"{_valid_quotes:,}",
+    help=(
+        f"Quotes re-matched against the immutable source text, out of {_checked_quotes:,} checked. "
+        f"{_with_record} of {len(gaps)} findings carry a verification record."
+    ),
+)
+_head[2].metric("User signals analysed", f"{len(signals):,}")
+_head[3].metric("Roadmap records compared", f"{len(roadmap):,}")
+
+if _checked_quotes and _valid_quotes < _checked_quotes:
+    st.warning(
+        f"{_checked_quotes - _valid_quotes} of {_checked_quotes} quote checks failed. "
+        "Those quotes are withheld from every screen and from issue drafts."
+    )
+if gaps and _with_record < len(gaps):
+    st.warning(
+        f"{len(gaps) - _with_record} of {len(gaps)} findings have no verification record. "
+        "Their quotes are hidden until the pipeline is re-run."
+    )
+
 scope = manifest.get("scope", {})
-cols = st.columns(4)
-cols[0].metric("Candidate gaps", len(all_gaps))
-cols[1].metric("Verified top gaps", len(gaps))
-cols[2].metric("Signals inspected", len(signals))
-cols[3].metric("Roadmap records", len(roadmap))
 scope_values = [
     scope.get("product") or scope.get("repository") or scope.get("package_name"),
     scope.get("analysis_mode") or scope.get("signal_window"),
@@ -400,103 +655,115 @@ if isinstance(scope.get("evidence_window"), dict):
     window = scope["evidence_window"]
     scope_values.append(f"{window.get('start', '?')} → {window.get('end', '?')}")
 if any(scope_values):
-    st.caption(
-        "Scope: "
-        + " · ".join(str(value) for value in scope_values if value)
-    )
+    st.caption("Scope: " + " · ".join(str(value) for value in scope_values if value))
 
-(
-    overview_tab,
-    evidence_tab,
-    rank_tab,
-    calibration_tab,
-    challenge_tab,
-    provenance_tab,
-) = st.tabs(
-    ["Top gaps", "Evidence trace", "Why this rank", "Confidence", "Challenge mode", "Provenance"]
-)
+findings_tab, proof_tab, method_tab = st.tabs(["Findings", "Proof", "Method & provenance"])
 
-with overview_tab:
+# --------------------------------------------------------------------------
+# Findings — what the roadmap is missing, and what each one implies
+# --------------------------------------------------------------------------
+
+with findings_tab:
     if not gaps:
-        st.info("No ranked artifact found. Run `python -m src.run demo` or a production pipeline.")
-    for index, gap in enumerate(gaps, start=1):
-        rank = int(first(gap, "rank", default=index))
-        title = str(first(gap, "latent_need", "need", "title", default="Untitled need"))
-        verdict = str(first(gap, "verdict", default="REVIEW_REQUIRED")).upper()
+        st.info(
+            "No ranked results found. Run `python -m src.run demo` for the synthetic fixture, "
+            "or `python -m src.run analyze` against an ingested corpus."
+        )
+
+    for index, gap in enumerate(gaps):
+        rank = int(first(gap, "rank", default=index + 1))
         metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
-        public_state = str(metadata.get("public_planning_state") or verdict).upper()
-        jtbd = str(first(gap, "jtbd", "jtbd_statement", default=""))
+        verdict = str(first(gap, "verdict", default="REVIEW_REQUIRED")).upper()
+        state = str(metadata.get("public_planning_state") or verdict).upper()
+        headline, verdict_note = planning_language(state)
         opportunity = float(first(gap, "opportunity_score", default=0.0))
-        confidence, confidence_kind = confidence_value(gap)
-        score = float(first(gap, "rank_score", "score", default=confidence * opportunity))
+        band, evidence_headline, evidence_note = evidence_strength(gap)
+        roadmap_id = str(first(gap, "matched_roadmap_id", "roadmap_id", default=""))
+        match = roadmap_by_id.get(roadmap_id, {})
+
         with st.container(border=True):
-            left, middle, right = st.columns([6, 2, 2])
-            left.markdown(f"### {rank}. {title}")
-            if jtbd:
-                left.write(jtbd)
-            # `public_state` originates in the artifact, so it is escaped before
-            # reaching raw HTML. The colour comes from a fixed lookup. This is
-            # the only site where non-literal content is interpolated into
-            # markup anywhere in the app.
-            middle.markdown(
-                f"<span style='color:{verdict_color(public_state)};font-weight:800'>"
-                f"{html.escape(public_state.replace('_', ' '))}</span>",
+            left, right = st.columns([7, 3])
+
+            left.markdown(
+                f'<div class="rank-no">Finding {html.escape(str(rank))}</div>',
                 unsafe_allow_html=True,
             )
-            middle.metric("Priority proxy", f"{opportunity:.1f}/20")
-            right.metric("Rank score", f"{score:.3f}")
-            if "uncalibrated" in confidence_kind.casefold():
-                right.caption(f"Evidence score: {confidence:.3f} (uncalibrated)")
+            left.markdown(
+                f'<div class="finding-title">{html.escape(gap_title(gap))}</div>',
+                unsafe_allow_html=True,
+            )
+            jtbd = str(first(gap, "jtbd", "jtbd_statement", default="")).strip()
+            if jtbd:
+                left.markdown(
+                    f'<div class="job">{html.escape(jtbd)}</div>', unsafe_allow_html=True
+                )
+
+            right.markdown(chip_html(headline, state), unsafe_allow_html=True)
+            if verdict_note:
+                right.markdown(
+                    f'<div class="factnote">{html.escape(verdict_note)}</div>',
+                    unsafe_allow_html=True,
+                )
+
+            st.write("")
+            facts = st.columns(3)
+            # Composed outside the markdown call on purpose: every value reaching
+            # raw HTML must be escaped by the helper, and the safety test can only
+            # see that when nothing is interpolated at the call site.
+            evidence_value = f"{band} · {evidence_headline}"
+            facts[0].markdown(
+                fact_html("Evidence", evidence_value, evidence_note),
+                unsafe_allow_html=True,
+            )
+            facts[1].markdown(
+                fact_html(
+                    "Opportunity",
+                    opportunity_band(opportunity),
+                    "Unmet-need score, banded for reading. Exact value in Method.",
+                ),
+                unsafe_allow_html=True,
+            )
+            if roadmap_id:
+                facts[2].markdown(
+                    fact_html(
+                        "Closest roadmap record",
+                        roadmap_id,
+                        str(first(match, "title", default=""))[:110],
+                    ),
+                    unsafe_allow_html=True,
+                )
             else:
-                right.caption(f"{confidence_kind.title()}: {confidence:.3f}")
+                facts[2].markdown(
+                    fact_html("Closest roadmap record", "None found", "Nothing in the inspected scope."),
+                    unsafe_allow_html=True,
+                )
 
             stability = metadata.get("verdict_stability")
             if isinstance(stability, dict) and stability.get("borderline"):
-                margin = stability.get("margin_to_flip")
-                # An absent margin is unknown, not zero. Coercing it to 0.0000
-                # would read as "already flipped", which is a stronger claim
-                # than the artifact supports.
-                margin_text = (
-                    f"moved by {float(margin):.4f}"
-                    if isinstance(margin, (int, float))
-                    else "moved (margin not recorded for this gap)"
-                )
                 st.warning(
-                    f"**Borderline verdict.** Flips to "
-                    f"{stability.get('flips_to', '?')} if the "
-                    f"`{stability.get('governing_gate', '?')}` gate {margin_text}. "
-                    "That gate is an unfitted default — treat this as a soft label."
+                    f"**Borderline.** This reads as *{headline}* today, but flips to "
+                    f"*{planning_language(str(stability.get('flips_to', ''))) [0]}* under a small "
+                    "change to a threshold we have not fitted to labelled data. Treat it as a "
+                    "soft call — see Method."
                 )
 
-            # Every number on a card must be openable in one click, or a judge
-            # will ask about exactly the one that is not.
-            with st.expander("Why this verdict — open the arithmetic"):
-                if isinstance(stability, dict):
-                    st.markdown("**Verdict stability**")
-                    st.caption(str(stability.get("note") or ""))
+            actions = st.columns([2, 2, 6])
+            if actions[0].button("Open the proof", key=f"proof-{index}", width="stretch"):
+                st.session_state["proof_gap"] = index
+            actions[1].download_button(
+                "Issue draft",
+                data=ticket_draft(gap),
+                file_name=f"gap-{gap.get('id', 'draft')}.md",
+                mime="text/markdown",
+                key=f"draft-{index}",
+                width="stretch",
+            )
 
-                breakdown = metadata.get("score_breakdown")
-                if isinstance(breakdown, dict):
-                    st.markdown("**Score arithmetic**")
-                    st.caption(str(breakdown.get("formula") or ""))
-                    caveat = breakdown.get("not_a_probability")
-                    if caveat:
-                        st.info(str(caveat))
-                    terms = breakdown.get("terms") or breakdown.get("contributions")
-                    if isinstance(terms, list) and terms:
-                        st.dataframe(terms, use_container_width=True, hide_index=True)
-                    else:
-                        st.json(
-                            {
-                                k: v
-                                for k, v in breakdown.items()
-                                if k not in {"formula", "not_a_probability", "terms"}
-                            }
-                        )
-
+            with st.expander("Why this reads as a gap"):
+                st.caption(verdict_note)
                 weakest = metadata.get("weakest_assumption")
                 if isinstance(weakest, dict) and weakest.get("factor"):
-                    st.markdown("**Weakest assumption** (stated by us, not left to be found)")
+                    st.markdown("**The weakest part of this finding**, stated by us")
                     st.write(f"{weakest.get('factor')} — {weakest.get('why', '')}")
                     if weakest.get("what_would_change_it"):
                         st.caption(f"What would change it: {weakest['what_would_change_it']}")
@@ -504,38 +771,74 @@ with overview_tab:
                 counter = metadata.get("counterevidence")
                 if isinstance(counter, dict):
                     count = int(counter.get("count") or 0)
-                    st.markdown("**Counterevidence**")
+                    st.markdown("**Evidence against this finding**")
                     if count:
                         st.write(
-                            f"{count} cited signal(s) read as positive about this area "
-                            f"({float(counter.get('share_of_evidence') or 0):.0%} of evidence)."
+                            f"{count} cited signal(s) are positive about this area — "
+                            f"{float(counter.get('share_of_evidence') or 0):.0%} of the evidence."
                         )
-                        for row in counter.get("detail") or []:
-                            if isinstance(row, dict):
-                                sentiment = row.get("sentiment")
-                                shown = f"{float(sentiment):+.2f}" if isinstance(
-                                    sentiment, (int, float)
-                                ) else "—"
-                                st.caption(f"{row.get('id', '?')} · sentiment {shown}")
-                            else:
-                                st.caption(str(row))
                     else:
                         st.caption(
                             "No cited signal contradicts this need "
                             f"({counter.get('basis', 'n/a')})."
                         )
 
-with evidence_tab:
-    selected = st.selectbox(
-        "Select a gap",
-        options=list(range(len(gaps))),
-        format_func=lambda idx: f"#{first(gaps[idx], 'rank', default=idx + 1)} — "
-        f"{first(gaps[idx], 'latent_need', 'need', 'title', default='Untitled')}"
-        if gaps
-        else "No gaps",
-        disabled=not gaps,
-    )
-    if gaps:
+                if isinstance(stability, dict) and stability.get("note"):
+                    st.markdown("**Verdict stability**")
+                    st.caption(str(stability["note"]))
+
+    if all_gaps:
+        st.write("")
+        with st.expander(
+            f"Every candidate need this run produced ({len(all_gaps)}) — including the "
+            f"{max(len(all_gaps) - len(gaps), 0)} that did not make the cut"
+        ):
+            st.caption(
+                "A need below the cut was cut for a recorded reason, not dropped quietly. "
+                "Search the same inventory by keyword in the Proof tab."
+            )
+            top_ids = {str(first(item, "id", default="")) for item in gaps}
+            inventory = []
+            for item in all_gaps:
+                item_id = str(first(item, "id", default=""))
+                item_meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+                item_state = str(
+                    item_meta.get("public_planning_state")
+                    or first(item, "verdict", default="REVIEW_REQUIRED")
+                ).upper()
+                ev = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+                inventory.append(
+                    {
+                        "Need": gap_title(item),
+                        "Reads as": planning_language(item_state)[0],
+                        "Signals cited": len(
+                            ev.get("signal_ids") or item.get("supporting_signal_ids") or []
+                        ),
+                        "Opportunity": opportunity_band(
+                            float(first(item, "opportunity_score", default=0.0))
+                        ),
+                        "In top findings": "yes" if item_id in top_ids else "no",
+                    }
+                )
+            inventory.sort(key=lambda row: (row["In top findings"] != "yes", row["Need"]))
+            st.dataframe(inventory, hide_index=True, width="stretch")
+
+# --------------------------------------------------------------------------
+# Proof — the evidence trace, and the answer to "here is one you missed"
+# --------------------------------------------------------------------------
+
+with proof_tab:
+    if not gaps:
+        st.info("No ranked results to trace.")
+    else:
+        default_index = int(st.session_state.get("proof_gap", 0))
+        default_index = min(max(default_index, 0), len(gaps) - 1)
+        selected = st.selectbox(
+            "Finding",
+            options=list(range(len(gaps))),
+            index=default_index,
+            format_func=lambda idx: f"{first(gaps[idx], 'rank', default=idx + 1)}. {gap_title(gaps[idx])}",
+        )
         gap = gaps[selected]
         evidence = gap.get("evidence", {}) if isinstance(gap.get("evidence"), dict) else {}
         signal_ids = first(
@@ -543,56 +846,72 @@ with evidence_tab:
         )
         spans, has_record = verified_spans(str(gap.get("id") or ""))
 
-        st.markdown("#### Supporting user signals")
+        band, evidence_headline, evidence_note = evidence_strength(gap)
+        st.markdown(f"#### Evidence — {band.lower()}: {evidence_headline}")
+        st.caption(evidence_note)
+
         if not has_record:
             st.error(
-                "**No verification record for this gap.** Quotes are hidden. A quote is "
-                "only shown after `src/verify.py` matches it against the immutable source "
-                "text; without that record there is nothing to prove it was not fabricated. "
-                "Re-run the pipeline so `verification.json` is written."
+                "**No verification record for this finding.** Quotes are hidden. A quote is shown "
+                "only after `src/verify.py` matches it against the immutable source text; without "
+                "that record there is nothing to prove it was not fabricated. Re-run the pipeline "
+                "so `verification.json` is written."
             )
         else:
             shown = hidden = 0
+            budget = 25
             for signal_id in signal_ids or []:
                 source = signals_by_id.get(str(signal_id), {})
                 rating = first(source, "rating", "star", default="—")
                 span = spans.get(str(signal_id))
                 if span:
+                    if shown < budget:
+                        st.markdown(
+                            f'<div class="sigid">{html.escape(str(signal_id))} · '
+                            f"rating {html.escape(str(rating))} · verified</div>",
+                            unsafe_allow_html=True,
+                        )
+                        st.markdown(quote_html(span), unsafe_allow_html=True)
                     shown += 1
-                    # Native components only: model- and user-authored text is
-                    # never interpolated into raw HTML.
-                    st.caption(f"{signal_id} · rating {rating} · verified")
-                    st.markdown(f"> {span}")
                 else:
                     hidden += 1
-                    st.caption(f"{signal_id} · rating {rating}")
-                    st.warning("Quote failed verification and is not displayed.")
+            if shown > budget:
+                st.caption(
+                    f"Showing {budget} of {shown} verified quotes. Every cited ID is recorded in "
+                    "the run artifact; excerpts are capped because the review corpus has an "
+                    "unresolved redistribution licence."
+                )
             if hidden:
                 st.warning(
-                    f"{hidden} of {shown + hidden} cited signals have no verified span. "
-                    "Treat this gap's evidence as incomplete."
+                    f"{hidden} of {shown + hidden} cited signals have no verified span and are "
+                    "not displayed. Treat this finding's evidence as incomplete."
                 )
 
         roadmap_id = str(first(gap, "matched_roadmap_id", "roadmap_id", default=""))
         match = roadmap_by_id.get(roadmap_id, {})
-        st.markdown("#### Closest public roadmap evidence")
+        st.markdown("#### Closest record on the public roadmap")
         if roadmap_id:
-            st.caption(roadmap_id)
             st.markdown(
-                f"> {first(match, 'title', default='Roadmap record unavailable in artifact')}"
+                f'<div class="sigid">{html.escape(roadmap_id)}</div>', unsafe_allow_html=True
             )
+            st.markdown(
+                quote_html(first(match, "title", default="Roadmap record not present in artifact")),
+                unsafe_allow_html=True,
+            )
+        else:
+            st.caption("No roadmap record was close enough to cite.")
         st.caption(
-            "A displayed quote is an exact span matched against the cached source text. "
-            "Absence from the inspected public scope is not proof of a team's private intent."
+            "Absence from the inspected public scope is not proof of a team's private intent. "
+            "We report what the public artifacts show, and say so in those words."
         )
 
         st.markdown("#### Turn this into work")
         st.caption(
-            "A reviewable issue draft carrying the verified evidence, acceptance criteria, "
-            "the weakest assumption and full provenance. Nothing is filed: this app never "
-            "writes to an external repository. Duplicates are keyed on the cited-evidence "
-            f"set (`{evidence_identity(gap)}`), not the title, so rewording the need does "
-            "not create a second issue."
+            "A reviewable issue draft carrying the verified evidence, acceptance criteria, the "
+            "weakest assumption and full provenance. Nothing is filed — this app never writes to "
+            "an external repository. Duplicates are keyed on the cited-evidence set "
+            f"(`{evidence_identity(gap)}`), not the title, so rewording the need does not create "
+            "a second issue."
         )
         draft = ticket_draft(gap)
         st.download_button(
@@ -600,35 +919,107 @@ with evidence_tab:
             data=draft,
             file_name=f"gap-{gap.get('id', 'draft')}.md",
             mime="text/markdown",
+            key="draft-proof",
         )
         with st.expander("Preview the draft"):
             st.code(draft, language="markdown")
 
-with rank_tab:
-    # "Why rank this #1?" is a question the brief promises judges will ask.
-    # The rank is a product of two recorded numbers, so the answer is
-    # arithmetic that decomposes -- not a model's opinion about importance.
+    st.divider()
+    st.markdown("#### “Here is a gap you missed”")
     st.caption(
-        "Rank score = evidence score × priority proxy. Both are recorded per gap, so any "
-        "ordering decomposes into the factor that decided it. Nothing here is a model's "
-        "judgement about importance."
+        f"Searches all {len(all_gaps)} needs this run generated, not just the ranked "
+        f"{len(gaps)}. If a proposed need is not in there at all, that is a recall miss and we "
+        "record it as one rather than improvising an evidence trace."
+    )
+    query = st.text_input(
+        "Describe the need", placeholder="e.g. reliable offline editing", label_visibility="collapsed"
+    )
+    if query:
+        terms = {term for term in query.lower().split() if len(term) > 2}
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for candidate in all_gaps:
+            haystack = " ".join(
+                str(first(candidate, name, default=""))
+                for name in ("latent_need", "need", "jtbd", "jtbd_statement", "symptom")
+            ).lower()
+            hits = sum(term in haystack for term in terms)
+            scored.append((hits / len(terms) if terms else 0.0, candidate))
+        scored.sort(key=lambda pair: (-pair[0], str(first(pair[1], "id", default=""))))
+        matches = [(score, item) for score, item in scored if score > 0][:5]
+        if matches:
+            top_k_ids = {str(first(item, "id", default="")) for item in gaps}
+            for score, item in matches:
+                item_id = str(first(item, "id", default=""))
+                in_top = item_id in top_k_ids
+                item_meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+                item_state = str(
+                    item_meta.get("public_planning_state")
+                    or first(item, "verdict", default="REVIEW_REQUIRED")
+                ).upper()
+                with st.container(border=True):
+                    st.markdown(f"**{gap_title(item)}**")
+                    where = (
+                        f"ranked {first(item, 'rank', default='?')} of {len(gaps)} shown"
+                        if in_top
+                        else "generated, but below the cut"
+                    )
+                    st.caption(f"{planning_language(item_state)[0]} · {where}")
+                    ev = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+                    cited = len(ev.get("signal_ids") or item.get("supporting_signal_ids") or [])
+                    st.caption(f"{cited} signals cited · matches {score:.0%} of your terms")
+                    if not in_top:
+                        weakest = item_meta.get("weakest_assumption")
+                        reason = (
+                            weakest.get("factor")
+                            if isinstance(weakest, dict) and weakest.get("factor")
+                            else "ranked below the cut on evidence × opportunity"
+                        )
+                        st.caption(f"Why it was cut: {reason}")
+        else:
+            best = scored[0][0] if scored else 0.0
+            st.error(
+                f"**Recall miss, measured.** No generated need shares this vocabulary — best "
+                f"term overlap across all {len(all_gaps)} needs is {best:.0%}. We record this as "
+                "a miss rather than improvising an evidence trace for it."
+            )
+
+# --------------------------------------------------------------------------
+# Method & provenance — every number, and what qualifies it
+# --------------------------------------------------------------------------
+
+with method_tab:
+    st.markdown("#### How a finding gets its verdict")
+    st.markdown(
+        "- **On the board, aimed at the wrong thing** is decided first. Each need is split into "
+        "two equal-size, non-overlapping word probes: words unique to the reported symptom, and "
+        "words unique to the job. It fires only when a roadmap record covers most of the symptom "
+        "words while nothing covers most of the job words — same measure and same cutoff on both "
+        "sides, so neither side is favoured by being longer.\n"
+        "- **Not on the board** — the closest roadmap record's similarity falls below the "
+        "configured floor.\n"
+        "- **On the board, parked** — a record matches, but carries low priority signal.\n"
+        "- Only the ambiguous middle goes to a language model, and it must cite a roadmap ID and "
+        "an exact quote to be accepted."
+    )
+
+    st.divider()
+    st.markdown("#### Why this order")
+    st.caption(
+        "Rank = evidence score × opportunity score. Both are recorded per finding, so any "
+        "ordering decomposes into the factor that decided it. No model assigns rank or severity."
     )
     if len(gaps) < 2:
-        st.info("At least two ranked gaps are needed to compare an ordering.")
+        st.info("At least two findings are needed to compare an ordering.")
     else:
         def _label(index: int) -> str:
-            gap = gaps[index]
-            return (
-                f"#{first(gap, 'rank', default=index + 1)} — "
-                f"{first(gap, 'latent_need', 'need', default='Untitled')[:60]}"
-            )
+            return f"{first(gaps[index], 'rank', default=index + 1)}. {gap_title(gaps[index])[:52]}"
 
         pick = st.columns(2)
         a_index = pick[0].selectbox("Higher-ranked", range(len(gaps)), 0, format_func=_label)
         b_index = pick[1].selectbox("Compared with", range(len(gaps)), 1, format_func=_label)
 
         if a_index == b_index:
-            st.info("Pick two different gaps.")
+            st.info("Pick two different findings.")
         else:
             def _parts(gap: dict[str, Any]) -> tuple[float, float, float, list[dict[str, Any]]]:
                 metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
@@ -643,45 +1034,54 @@ with rank_tab:
             a_ev, a_pr, a_total, a_terms = _parts(a_gap)
             b_ev, b_pr, b_total, b_terms = _parts(b_gap)
 
-            cols = st.columns(3)
-            cols[0].markdown("**Evidence score**")
-            cols[0].write(f"{a_ev:.4f} vs {b_ev:.4f}")
-            cols[0].caption(f"Δ {a_ev - b_ev:+.4f}")
-            cols[1].markdown("**Priority proxy**")
-            cols[1].write(f"{a_pr:.3f} vs {b_pr:.3f}")
-            cols[1].caption(f"Δ {a_pr - b_pr:+.3f}")
-            cols[2].markdown("**Rank score**")
-            cols[2].write(f"{a_total:.4f} vs {b_total:.4f}")
-            cols[2].caption(f"Δ {a_total - b_total:+.4f}")
+            st.dataframe(
+                [
+                    {
+                        "": "Evidence score",
+                        "Higher-ranked": round(a_ev, 4),
+                        "Compared": round(b_ev, 4),
+                        "Δ": round(a_ev - b_ev, 4),
+                    },
+                    {
+                        "": "Opportunity score",
+                        "Higher-ranked": round(a_pr, 3),
+                        "Compared": round(b_pr, 3),
+                        "Δ": round(a_pr - b_pr, 3),
+                    },
+                    {
+                        "": "Rank score (product)",
+                        "Higher-ranked": round(a_total, 4),
+                        "Compared": round(b_total, 4),
+                        "Δ": round(a_total - b_total, 4),
+                    },
+                ],
+                hide_index=True,
+                width="stretch",
+            )
 
-            # Naming the deciding factor is the point. The interesting case is
-            # disagreement: the lower-ranked gap can hold the better evidence
-            # and still lose on priority, and that must be said out loud.
             evidence_favours_a = a_ev > b_ev
             priority_favours_a = a_pr > b_pr
             if evidence_favours_a and priority_favours_a:
                 st.success(
-                    "**Both factors agree.** The higher-ranked gap has both the stronger "
-                    "evidence score and the higher priority proxy — the ordering is not "
-                    "resting on one number."
+                    "**Both factors agree.** The higher-ranked finding has both the stronger "
+                    "evidence and the higher opportunity score — the ordering is not resting on "
+                    "one number."
                 )
             elif not evidence_favours_a and priority_favours_a:
                 st.warning(
-                    f"**The factors disagree, and priority decided it.** "
-                    f"`{first(b_gap, 'latent_need', default='the lower-ranked gap')}` actually "
-                    f"holds the *stronger evidence score* ({b_ev:.4f} vs {a_ev:.4f}); it ranks "
-                    f"lower because its priority proxy is {b_pr:.3f} against {a_pr:.3f}. "
-                    "Say this before a judge finds it."
+                    f"**The factors disagree, and opportunity decided it.** "
+                    f"“{gap_title(b_gap)}” actually holds the stronger evidence score; it ranks "
+                    "lower because its opportunity score is smaller. Say this before it is found."
                 )
             elif evidence_favours_a and not priority_favours_a:
                 st.warning(
-                    "**The factors disagree, and evidence decided it.** The higher-ranked gap "
-                    "wins on evidence score despite the lower priority proxy."
+                    "**The factors disagree, and evidence decided it.** The higher-ranked finding "
+                    "wins on evidence despite the lower opportunity score."
                 )
             else:
                 st.error(
-                    "**Both factors favour the lower-ranked gap.** That should be impossible "
-                    "under `evidence × priority` — treat this artifact as suspect."
+                    "**Both factors favour the lower-ranked finding.** That should be impossible "
+                    "under `evidence × opportunity` — treat this artifact as suspect."
                 )
 
             weights = {str(t.get("feature")): t for t in a_terms if isinstance(t, dict)}
@@ -705,41 +1105,41 @@ with rank_tab:
             if rows_out:
                 rows_out.sort(key=lambda row: -abs(float(row["Δ contribution"])))
                 st.markdown("**Which features moved the evidence score** (largest gap first)")
-                st.dataframe(rows_out, hide_index=True)
+                st.dataframe(rows_out, hide_index=True, width="stretch")
                 top = rows_out[0]
                 if float(top["Δ contribution"]) == 0.0:
                     st.caption(
                         "No feature separates these two — their evidence scores differ only "
-                        "through the sigmoid, so the ordering rests on the priority proxy."
-                    )
-                else:
-                    st.caption(
-                        f"`{top['feature']}` is the largest single difference "
-                        f"({float(top['Δ contribution']):+.4f} contribution)."
+                        "through the sigmoid, so the ordering rests on the opportunity score."
                     )
 
-with calibration_tab:
+    st.divider()
+    st.markdown("#### Is the confidence number a probability?")
     calibration = manifest.get("calibration", {})
     calibrated = bool(calibration.get("calibrated"))
-    st.subheader("Probability status")
+    label_count = calibration.get("label_count", 0) or 0
     if calibrated:
         st.success("This run reports cross-fitted calibrated probabilities.")
         c1, c2, c3 = st.columns(3)
-        c1.metric("Human labels", calibration.get("label_count", "—"))
+        c1.metric("Human labels", label_count)
         c2.metric("Brier", f"{calibration.get('brier', 0):.3f}")
         c3.metric("ECE", f"{calibration.get('ece', 0):.3f}")
+        image_path = base / "calibration.png"
+        if image_path.exists():
+            st.image(str(image_path), caption="Out-of-fold reliability diagram")
     else:
         st.warning(
-            "This run contains ranking scores, not probability claims. Add independent human labels "
-            "and run cross-fitted calibration before showing percentages."
+            f"**No — and we do not print one.** This run carries {label_count} human labels, so "
+            "nothing on any screen is shown as a percentage or a probability. Findings are ranked "
+            "by an evidence score, and the cards report what was actually checked (verified quote "
+            "counts) instead of a number that would look like a probability and not be one."
         )
-    image_path = base / "calibration.png"
-    if image_path.exists():
-        st.image(str(image_path), caption="Out-of-fold reliability diagram")
+        st.caption(
+            "To make it a probability: label ~30 need/roadmap pairs blind in "
+            "`eval/labeling_worklist.json`, then fit cross-fitted Platt scaling. Isotonic is not "
+            "selected below 1,000 labels. Until then the honest statement is the one above."
+        )
 
-    # The pipeline measures which features actually separate the gaps and which
-    # sit at one value. Hiding that would leave a judge to discover it; showing
-    # it is the strongest honest answer to "defend this number".
     diagnostics = next(
         (
             gap["metadata"]["feature_diagnostics"]
@@ -750,110 +1150,51 @@ with calibration_tab:
         None,
     )
     if diagnostics:
-        st.subheader("What this score is actually made of")
-        constant = diagnostics.get("constant_features") or {}
-        discriminating = diagnostics.get("discriminating_features") or {}
-        weight_constant = diagnostics.get("weight_on_constant_features")
-
-        left, right = st.columns(2)
-        if isinstance(weight_constant, (int, float)):
-            left.metric("Weight on non-discriminating features", f"{float(weight_constant):.0%}")
-        score_range = diagnostics.get("evidence_score_range")
-        if isinstance(score_range, (int, float)):
-            right.metric("Evidence-score spread", f"{float(score_range):.3f}")
-
-        if constant:
-            st.markdown(
-                f"**Constant on this run ({len(constant)}):** these carry no discriminating "
-                "information here and are reported rather than renormalized away."
-            )
-            st.dataframe(
-                [{"feature": k, "value": v} for k, v in sorted(constant.items())],
-                hide_index=True,
-            )
-        if discriminating:
-            st.markdown(f"**Discriminating ({len(discriminating)}):** these separate the gaps.")
-            st.dataframe(
-                [{"feature": k, "spread": v} for k, v in sorted(discriminating.items())],
-                hide_index=True,
-            )
-        note = diagnostics.get("note")
-        if note:
-            st.caption(str(note))
-    if gaps:
-        chart_rows = []
-        for gap in gaps:
-            features = gap.get("confidence_features") or gap.get("features", {})
-            if isinstance(features, dict):
-                chart_rows.append(
-                    {
-                        "gap": f"#{first(gap, 'rank', default='?')}",
-                        **{str(k): float(v) for k, v in features.items()},
-                    }
+        with st.expander("What the evidence score is actually made of"):
+            constant = diagnostics.get("constant_features") or {}
+            discriminating = diagnostics.get("discriminating_features") or {}
+            weight_constant = diagnostics.get("weight_on_constant_features")
+            left, right = st.columns(2)
+            if isinstance(weight_constant, (int, float)):
+                left.metric(
+                    "Weight on features that do not vary", f"{float(weight_constant):.0%}"
                 )
-        if chart_rows:
-            st.bar_chart(chart_rows, x="gap", stack=False)
-
-with challenge_tab:
-    st.caption(
-        f"Searches the full inventory of {len(all_gaps)} generated needs, not just the "
-        f"ranked top {len(gaps)}. A need below the cut was cut for a measurable reason — "
-        "that reason is the answer, not an improvised evidence trace."
-    )
-    query = st.text_input("A judge proposes a missing need", placeholder="e.g. reliable offline editing")
-    if query:
-        terms = {term for term in query.lower().split() if len(term) > 2}
-        # Coverage of the judge's terms, normalized so a long query cannot
-        # out-score a short one. Still lexical: see REQ-D-05 for the embedding
-        # retrieval this should eventually share with the pipeline.
-        scored: list[tuple[float, dict[str, Any]]] = []
-        for gap in all_gaps:
-            haystack = " ".join(
-                str(first(gap, name, default=""))
-                for name in ("latent_need", "need", "jtbd", "jtbd_statement", "symptom")
-            ).lower()
-            hits = sum(term in haystack for term in terms)
-            scored.append((hits / len(terms) if terms else 0.0, gap))
-        scored.sort(key=lambda pair: (-pair[0], str(first(pair[1], "id", default=""))))
-        matches = [(score, gap) for score, gap in scored if score > 0][:5]
-        if matches:
-            top_k_ids = {str(first(g, "id", default="")) for g in gaps}
-            for score, gap in matches:
-                gap_id = str(first(gap, "id", default=""))
-                in_top = gap_id in top_k_ids
-                rank = first(gap, "rank", default=None)
-                where = f"ranked #{rank} of {len(gaps)} shown" if in_top else "below the cut"
+            score_range = diagnostics.get("evidence_score_range")
+            if isinstance(score_range, (int, float)):
+                right.metric("Spread across all findings", f"{float(score_range):.3f}")
+            if constant:
                 st.markdown(
-                    f"**{first(gap, 'latent_need', 'need', default='Untitled')}** — "
-                    f"{first(gap, 'verdict', default='REVIEW_REQUIRED')} · {where}"
+                    f"**Constant on this run ({len(constant)}).** These carry no discriminating "
+                    "information here. We report them rather than renormalising them away."
                 )
-                metadata = gap.get("metadata") if isinstance(gap.get("metadata"), dict) else {}
-                bits = [f"term coverage {score:.0%}"]
-                evidence_ids = (gap.get("evidence") or {}).get("signal_ids") or []
-                if evidence_ids:
-                    bits.append(f"{len(evidence_ids)} cited signals")
-                matched_roadmap = first(gap, "matched_roadmap_id", "roadmap_id", default="")
-                if matched_roadmap:
-                    bits.append(f"nearest roadmap `{matched_roadmap}`")
-                score_value, score_kind = confidence_value(gap)
-                bits.append(f"{'uncalibrated ' if 'uncalibrated' in score_kind else ''}{score_value:.3f}")
-                st.caption(" · ".join(bits))
-                if not in_top:
-                    weakest = metadata.get("weakest_assumption")
-                    reason = (
-                        weakest.get("factor")
-                        if isinstance(weakest, dict) and weakest.get("factor")
-                        else "ranked below the top-k cut on evidence score × priority proxy"
-                    )
-                    st.caption(f"Why it was cut: {reason}")
-        else:
-            best = scored[0][0] if scored else 0.0
-            st.error(
-                f"**Measured recall miss.** No generated need shares this vocabulary "
-                f"(best term coverage across all {len(all_gaps)} needs: {best:.0%}). "
-                "Record it as a miss — do not improvise an evidence trace."
-            )
+                st.dataframe(
+                    [{"feature": k, "value": v} for k, v in sorted(constant.items())],
+                    hide_index=True,
+                    width="stretch",
+                )
+            if discriminating:
+                st.markdown(f"**Discriminating ({len(discriminating)}).** These separate findings.")
+                st.dataframe(
+                    [{"feature": k, "spread": v} for k, v in sorted(discriminating.items())],
+                    hide_index=True,
+                    width="stretch",
+                )
+            note = diagnostics.get("note")
+            if note:
+                st.caption(str(note))
 
-with provenance_tab:
-    st.json(manifest or {"status": "No run manifest found", "artifact_directory": str(base)})
+    with st.expander("Display bands, stated plainly"):
+        st.markdown(
+            "Cards show bands, not raw floats, because the underlying spread is too small to read "
+            "as a difference. The cut points are display choices and are not used for ranking:\n\n"
+            "- **Opportunity** — High ≥ 12, Moderate ≥ 8, Low below, on the recorded 0–20 score.\n"
+            "- **Evidence** — Strong = at least 50 verified quotes and every cited signal "
+            "verified; Moderate = at least 10 verified; Limited = fewer; Unverified = no "
+            "verification record.\n\n"
+            "Ranking uses the recorded scores themselves, which are in the comparison table above."
+        )
+
+    st.divider()
+    st.markdown("#### Provenance")
     st.caption(f"Artifact directory: {base}")
+    st.json(manifest or {"status": "No run manifest found", "artifact_directory": str(base)})

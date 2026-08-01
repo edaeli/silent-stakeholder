@@ -46,6 +46,11 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 1. **Cluster → ABSA → second-order LLM lift.** One LLM call per *cluster*, not per review, producing
    `{latent_need, jtbd_statement, kano_class, symptom, supporting_signal_ids}`. Frequency is one
    confidence feature, not the answer.
+   **The shipped packet does not take this path.** The canonical run is offline —
+   `run_manifest.json` records `llm.backend: disabled` — so its needs come from the deterministic
+   template frame in `src/needs.py`, not from a model. Say that before a judge opens the manifest
+   and finds it. The LLM path is real and exercised (§5 quotes a 25-need `--llm` run), but it is
+   not what produced the five gaps in §4.
 2. **Deterministic verdict gate.** MISUNDERSTOOD is decided **first**, and *not* by comparing two
    cosines — that rule was measured and found structurally unreachable (§5). Instead each need is
    split into two **disjoint, equal-size** term probes: words unique to the symptom, words unique to
@@ -68,6 +73,61 @@ signals.json + roadmap.json → needs.json → gaps.json → (verify) → top_ga
 
 ## 4. Top-gap walkthrough
 
+> # ✅ CURRENT — use this. Everything below it is superseded history.
+>
+> **Run:** `out/wp-current` · `--embedding sentence-transformers --mode exploratory_snapshot`
+> · 2,974 signals / 774 open roadmap items · manifest hashes match the checkout, no staleness banner.
+> **6 needs → 5 UNDER-PRIORITIZED / 1 MISUNDERSTOOD.**
+>
+> | # | verdict | need | closest public roadmap item | match |
+> |---|---|---|---|---|
+> | 1 | UNDER-PRIORITIZED | Dependable account and self-hosted access | #19018 *self-serve account **closure*** | ⚠️ weak |
+> | **2** | **MISUNDERSTOOD** | **Lossless drafting and publishing** | **#10292 *"**Perceived** content loss when users **mistakenly** overwrite…"*** | **strong** |
+> | 3 | UNDER-PRIORITIZED | Responsive, crash-free mobile work | #13936 *App crashes on Reader* | partial |
+> | 4 | UNDER-PRIORITIZED | Recoverable media uploads | #5166 *[Media] Auto retry on failed uploads* — **open since 2017-02-14** | strong |
+> | 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #14403 *hide setting for **single**-site users* | ⚠️ weak |
+>
+> ### What the ranking is actually computed from — say this, don't be caught by it
+>
+> `rank_score = evidence_score × opportunity_score`. Measured spread across the six:
+>
+> | component | range | spread |
+> |---|---|---|
+> | `evidence_score` (feature-derived) | 0.499 – 0.634 | **0.135** |
+> | `opportunity_score` (review-derived **priority proxy**) | 8.02 – 13.85 | **5.83** |
+>
+> **Opportunity determines the order; evidence never overrides it.** Rank 3 scores
+> *higher* on evidence than rank 2 (0.579 vs 0.577) and still sits below it.
+>
+> So do **not** say "ranked by strength of evidence." Say:
+>
+> > *"Ranked by a review-derived priority proxy, multiplied by an evidence score
+> > that is near-constant on this corpus — because three of its seven features are
+> > structurally zero here: one signal source, no LLM sampling. We report both
+> > columns rather than one number, and the proxy is a heuristic, not validated ODI."*
+>
+> That is honest, it is checkable from the artifact, and it pre-empts the sharpest
+> question available against this deck.
+>
+> ### Why #1 is #1 — including the part that hurts
+>
+> Highest opportunity (13.85) on 139 signals. **But its closest roadmap item is
+> about account *closure*, not sign-in** — a weak match. State that first: it means
+> there is no item to re-scope, which is a *stronger* claim than mis-scoped
+> coverage. Leaving a panel to find it is how you lose the room.
+>
+> **Lead the walkthrough with #2, not #1.** The misframing is quotable from
+> WordPress's own title, and #10187 — same reproduction steps — was closed *"Failed
+> to reproduce"* on 2019-07-26, with #10292 filed **the same day** re-titled.
+> Follow with #4: the right fix, unscheduled for nine years.
+>
+> Per-gap actions: `docs/RECOMMENDATIONS.md`. Full attack record:
+> `docs/HEADLINE_GAP_REDTEAM.md`.
+
+---
+
+### Superseded history below (kept for the record — block-d's correction trail)
+
 Real run, this pass: `src.ingest` + `src.run analyze --embedding hashing --mode exploratory_snapshot`
 against the actual WordPress corpus. Ingestion counts (2,974 signals / 774 roadmap items)
 independently match `docs/status/BLOCK-C.md` exactly, confirming determinism across two machines.
@@ -78,14 +138,21 @@ and public roadmap text only, never a raw review quote.
 
 | Rank | Verdict | Need | Closest public roadmap match |
 |---|---|---|---|
-| 1 | IGNORED | Dependable account and self-hosted access | "Site Picker screen duplicated instance in back stack" (open, low priority) |
-| 2 | UNDER-PRIORITIZED | Recoverable media uploads | "Slow thumbnail loading time when selecting media..." (open, low priority) |
-| 3 | IGNORED | Lossless drafting and publishing | "Jetpack Android app cannot upload media or display Media Library..." (open, low priority) |
-| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | "History: Initial revision is not recorded" (open, low priority) |
-| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | "Remote Preview operation and Progress Dialog management" (open, low priority) |
+| 1 | IGNORED | Dependable account and self-hosted access | #17771 "Site Picker screen duplicated instance in back stack" (open, `[Pri] Low`) |
+| 2 | IGNORED | Lossless drafting and publishing | #23095 "Jetpack Android app cannot upload media or display Media Library..." (open, no milestone) |
+| 3 | UNDER-PRIORITIZED | Recoverable media uploads | #13906 "Slow thumbnail loading time when selecting media..." (open, no milestone, >1yr) |
+| 4 | UNDER-PRIORITIZED | Flexible mobile formatting and customization | #16999 "History: Initial revision is not recorded" (open, `[Pri] Medium`) |
+| 5 | UNDER-PRIORITIZED | Unambiguous multi-site management | #10141 "Remote Preview operation and Progress Dialog management" (open, no milestone, >1yr) |
 
-**Why #1:** highest opportunity score of the five (13.47) with no material public coverage — closest
+**Why #1:** highest opportunity score of the five (13.28) with no material public coverage — closest
 match similarity (0.345) sits below `τ_low` (0.38), so IGNORED, not a volume story.
+
+> **On rows 4 and 5 — disclose this before you are asked.** #16999 carries an explicit `[Pri] Medium`
+> label, yet we report it as the match for an UNDER-PRIORITIZED verdict. Our priority parser does not
+> read bracketed labels (`has_explicit_priority: false` in the artifact), so the tier was derived from
+> "no milestone" and "open > 1 year" instead. Tracked in
+> `docs/contracts/REQ-main-6-bracketed-priority-labels.md`. The verdict may still be right, but the
+> label is evidence against it and we show it rather than dropping the column.
 
 **Ranking is decomposable — open it if asked.** Rank score is `evidence × priority`, both recorded
 per gap, so any ordering opens into arithmetic in the app's *Why this rank* tab rather than being
@@ -104,10 +171,11 @@ when the two disagree — competitors that let a model assign rank have nothing 
 > **6-gap 3/3/0** shape predates the REQ-E-03/E-08 fixes and the junk-need kill: **do not quote it.**
 > The rejected LLM-run verdicts and the old 34-need figures are not release facts.
 
-**Full verdict split (5 needs):** 2 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD**. The closest
-gap to MISUNDERSTOOD ("Dependable account…") sits at symptom-term coverage 46% vs. job-term coverage
-22% — short of the 50% majority either way, and its overall similarity is also below `τ_low`, so it
-lands as IGNORED, not a near-miss. Full pool-sensitivity table in §5.
+**Full verdict split (5 needs):** 2 IGNORED / 3 UNDER-PRIORITIZED / **0 MISUNDERSTOOD** — confirms
+`docs/status/BLOCK-C.md`'s pool-10 measurement independently. The closest gap to MISUNDERSTOOD
+("Dependable account…") sits at symptom-term coverage 46% vs. job-term coverage 22% — short of the
+50% majority either way, and its overall similarity is also below `τ_low`, so it lands as IGNORED,
+not a near-miss. Full pool-sensitivity table in §5.
 
 **Real, verified MISUNDERSTOOD illustration (demo corpus):** block-d's `src.run analyze` run over
 synthetic ExamplePress data shipped one genuine MISUNDERSTOOD verdict — "Recoverable media uploads"
@@ -242,8 +310,11 @@ to the embedding backend and we pin one.*
 
 **Source:** `docs/status/BLOCK-C.md` (integration lead), correcting `docs/blocks/BLOCK-E.md`'s
 earlier design-phase number. **Independently re-derived this pass** (§4) by running `python -m
-src.run analyze --embedding hashing --mode exploratory_snapshot` locally — the 0-of-6 MISUNDERSTOOD
-result and the ingestion counts both match `docs/status/BLOCK-C.md` exactly on a second machine.
+src.run analyze --embedding hashing --mode exploratory_snapshot --as-of 2026-08-01T00:00:00Z`
+locally — the 0-of-5 MISUNDERSTOOD result, the ranked order, and the ingestion counts all match
+`docs/status/BLOCK-C.md` exactly on a second machine. Re-reproduced against the pinned packet at
+`2026-07-31T22:59:51Z` (`run_manifest.generated_at`): 5 gaps · 2 IGNORED / 3 UNDER-PRIORITIZED /
+0 MISUNDERSTOOD, `llm.backend: disabled`, `calibrated: false`, `label_count: 0`.
 
 ---
 
@@ -305,7 +376,7 @@ Confidence on this run is `null` on every gap, same as WordPress — that part b
   (superseded by the pinned 5-gap release packet for anything about the *current* corpus).
 - Current retrieval-pool-sensitivity table (5b): `docs/status/BLOCK-C.md`, dated 2026-07-31,
   **independently reproduced** by block-e running `src.ingest` + `src.run analyze` locally the same
-  day — same 2,974 signals / 774 roadmap items, same 0-of-6 MISUNDERSTOOD result.
+  day — same 2,974 signals / 774 roadmap items, same 0-of-5 MISUNDERSTOOD result.
 - §4 real top-5, verdict split, and #6 "gap you missed": block-e's local run, 2026-07-31 (not
   committed — `data/CLAUDE.md` boundary — reproducible with the `README.md` command in §4).
 - Ablation/evaluation metric definitions: `docs/EVALUATION_PROTOCOL.md`.
