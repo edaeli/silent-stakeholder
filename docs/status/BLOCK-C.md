@@ -27,6 +27,35 @@ Rules that follow:
 4. If the Gemini key or filled labels arrive before freeze, the lead re-pins
    explicitly; nobody silently swaps the packet.
 
+### Resampling stability of the pinned five (measured 2026-08-01, `REQ-main-8`)
+
+40 subsamples at 80% without replacement, real `infer_needs`, `HashingEmbedder`,
+pinned config. The baseline reproduces the packet's five needs exactly.
+
+| Packet rank | Need | Survival | Mean Jaccard |
+|---|---|---|---|
+| 1 | Dependable account and self-hosted access | **100%** | 0.23 |
+| 2 | Lossless drafting and publishing | **100%** | 0.33 |
+| 3 | Recoverable media uploads | **100%** | 0.17 |
+| 4 | **Flexible mobile formatting and customization** | **42%** | 0.14 |
+| 5 | Unambiguous multi-site management | 95% | 0.07 |
+
+Two consequences, both to be said before they are asked:
+
+- **The headline is the most stress-tested claim we have.** "Lossless drafting
+  and publishing" reappears in 40 of 40 resamples, on top of surviving the
+  0-of-774 coverage sweep.
+- **Rank 4 is the weak one and ships anyway.** It reappears in 42% of resamples
+  and rests on 40 supporting signals against the headline's 484. Kept in the
+  packet deliberately — re-shaping to a top-4 an hour before freeze costs more
+  than the disclosure — but it is disclosed, not defended.
+
+Jaccard is low (0.07–0.33) for *every* need, including the 100% ones: the needs
+are stable, their exact supporting membership is not. Quote both numbers.
+
+`docs/CLUSTER_STABILITY.md` (block-e) measures a different run and mislabels
+which needs ship; `REQ-main-8` records the correction.
+
 ## Now
 Framing-coverage MISUNDERSTOOD gate: **implemented, tested, on `main`.** Next:
 re-measure after Block B's need-text enrichment; keep the merge train running.
